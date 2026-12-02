@@ -106,7 +106,9 @@ def register_core() -> None:
         """Design vector → element grid (keep 1, void 0, outside 0); one design field per entry of
         material.phases or interpolation.phases (tensor_phases; field-major), else one. angle {location: element |
         global, bounds: [lo, hi], start, keep_angle (degrees), rmin}: a fibre-angle design block after the density
-        block (2-D, interpolation tensor_phases; with several phases one angle turns every phase with rotate true);
+        block (interpolation tensor_phases; with several phases one angle turns every phase with rotate true); in
+        3-D the fibre direction: azimuth (bounds, start, keep_angle) and elevation (elevation_bounds,
+        elevation_start, keep_elevation; degrees), for phases transversely isotropic about their axis 1;
         density false: the density is not designed (one phase only)."""
         ip = ctx.config.get("interpolation") or {}
         ph = ip.get("phases") if ip.get("type") == "tensor_phases" else ctx.material.get("phases")
@@ -122,12 +124,11 @@ def register_core() -> None:
         if n != 1 and not density:
             raise ValueError(f"an angle block with density false and {n} phases is not supported: which phase fills "
                              "the part is undefined (design the density, or use one phase)")
-        if ctx.domain.dim != 2:
-            raise ValueError("an angle block is 2-D only (3-D orientation is not implemented)")
         return OrientedEmbed(ctx.domain, AngleBlock.from_degrees(angle), density=density, n_fields=n)
 
-    register("link", "embed", embed, types={"angle": None}, units={"angle": "degrees (bounds, start, keep_angle); "
-                                                                            "rmin in elements"})
+    register("link", "embed", embed, types={"angle": None},
+             units={"angle": "degrees (bounds, start, keep_angle, elevation_bounds, elevation_start, "
+                             "keep_elevation); rmin in elements"})
     register("link", "density_filter", DensityFilter, context=("domain",), types={"rmin": float},
              units={"rmin": "elements"})
     register("link", "heaviside_projection", HeavisideProjection)

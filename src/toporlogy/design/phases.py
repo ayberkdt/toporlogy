@@ -33,6 +33,7 @@ One phase: E = E_min + t^p (E_1 − E_min), the operations of :class:`~toporlogy
 """
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
@@ -42,7 +43,8 @@ import torch
 
 from toporlogy.core.domain import Domain, require_grid
 from toporlogy.core.material_field import (FIELD_REQUESTS, PLANES, MaterialField, PhaseMaterial,
-                                           as_phase_materials, rotate_in_plane)
+                                           as_phase_materials, fibre_constants, rotate_in_plane,
+                                           stiffness_along)
 from toporlogy.references import cite
 
 __all__ = ["Phase", "MultiPhaseSIMP", "TensorPhases", "MIXING_RULES", "phase_fractions", "phase_labels",
@@ -237,7 +239,10 @@ class TensorPhases(torch.nn.Module):
 
     2-D: each phase's tensor is reduced to (3, 3) by ``plane`` (stress | strain) first; a designed fibre angle
     (:class:`~toporlogy.design.orientation.OrientedEmbed`, :meth:`attach_angle`) turns the phases with
-    ``rotate = True`` element by element (C_void follows the turned phases). ``frac`` is applied once, to C.
+    ``rotate = True`` element by element (C_void follows the turned phases). 3-D: a designed fibre direction (the
+    projector field a ⊗ a) gives each phase with ``rotate = True`` the stiffness
+    :func:`~toporlogy.core.material_field.stiffness_along` (such a phase must be transversely isotropic about its
+    axis 1, or isotropic). ``frac`` is applied once, to C.
 
     ``forward`` returns the informational scalar grid trace(C_e) / trace(C_ref) (C_ref the phase of largest trace,
     0 outside the part) for ``Study`` and publishes the :class:`~toporlogy.core.material_field.MaterialField`, which
@@ -275,6 +280,7 @@ class TensorPhases(torch.nn.Module):
                                                             dtype=torch.float64))
         self.ref_trace = float(np.trace(Ds, axis1=1, axis2=2).max())
         self.angle_source: Any = None
+        self._fibre: dict[int, np.ndarray] = {}
         self.field: MaterialField | None = None
         self._fresh = False
         self.n_published = 0
@@ -288,11 +294,18 @@ class TensorPhases(torch.nn.Module):
         """Take the angle field from ``source`` (an :class:`~toporlogy.design.orientation.OrientedEmbed`) at every
         forward pass; sets the source's period from the turned phases and returns it."""
         from toporlogy.design.orientation import angle_period
-        if self.dim != 2:
-            raise ValueError("a designed angle is 2-D only")
         turned = [self.D[i].numpy() for i, p in enumerate(self.phases) if p.rotate]
         if not turned:
             raise ValueError("no phase has rotate = true: the angle block would not change the material")
+        if self.dim == 3:
+            fibre = {i: fibre_constants(self.D[i].numpy()) for i, p in enumerate(self.phases) if p.rotate}
+            if all(abs(c[2]) <= 1e-12 * abs(c).max() and abs(c[4]) <= 1e-12 * abs(c).max()
+                   and abs(c[3] - c[1]) <= 1e-12 * abs(c).max() for c in fibre.values()):
+                raise ValueError("every phase with rotate true is isotropic: the fibre direction would not change "
+                                 "the material (zero gradient)")
+            self._fibre = fibre
+            self.angle_source = source
+            return math.pi
         period = angle_period(turned)
         given = source.angle_block.period
         if given is not None and abs(given - period) > 1e-12:
@@ -323,8 +336,11 @@ class TensorPhases(torch.nn.Module):
 
     # ------------------------------------------------------------------ mixing
     def phase_stiffness(self, theta: torch.Tensor | None = None) -> list[torch.Tensor]:
-        """Element-level stiffness of each phase: (k, k), or (n, k, k) turned by ``theta`` (n,) for the phases
-        with rotate = True."""
+        """Element-level stiffness of each phase: (k, k), or (n, k, k) turned by ``theta`` for the phases with
+        rotate = True: 2-D angles (n,), 3-D fibre projectors (n, 3, 3)."""
+        if theta is not None and self.dim == 3:
+            return [stiffness_along(self._fibre[i], theta) if p.rotate else self.D[i]
+                    for i, p in enumerate(self.phases)]
         return [rotate_in_plane(self.D[i], theta) if (theta is not None and p.rotate) else self.D[i]
                 for i, p in enumerate(self.phases)]
 
@@ -371,9 +387,7 @@ class TensorPhases(torch.nn.Module):
         t = self._fields(xphys).reshape(self.n_fields, -1)[:, self.active_idx]
         th = None
         if theta is not None:
-            if self.dim != 2:
-                raise ValueError("a designed angle is 2-D only")
-            th = theta.reshape(-1)[self.active_idx]
+            th = theta.reshape(-1)[self.active_idx] if self.dim == 2 else theta.reshape(-1, 3, 3)[self.active_idx]
         fr = self.frac_active.to(t.dtype)
         C = self.stiffness_of(t, th) * fr[:, None, None]
         scale = torch.diagonal(C, dim1=-2, dim2=-1).sum(-1) / self.ref_trace

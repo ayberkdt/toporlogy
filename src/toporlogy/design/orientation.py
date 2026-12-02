@@ -1,5 +1,5 @@
-"""Fibre angle as a design block (2-D), named design blocks and their flat vector (02_MATERIAL_DESIGN §1, §3;
-record docs/olcumler/malzeme_tasarimi.md).
+"""Fibre angle as a design block (2-D, and the fibre direction in 3-D), named design blocks and their flat vector
+(02_MATERIAL_DESIGN §1, §3; record docs/olcumler/malzeme_tasarimi.md).
 
 Angle variable
 --------------
@@ -44,7 +44,25 @@ output is ``(m, *domain.shape)``. One angle field turns every phase with ``rotat
 implemented). ``density=False`` needs one phase (with several, which phase fills the part is undefined). Record:
 docs/olcumler/faz_aci_onkayit.md.
 
-3-D orientation is not implemented (refused).
+3-D fibre direction
+-------------------
+In 3-D the block holds two variables per design element (or two global ones): the azimuth θ about z from x
+(``bounds``, ``start``, ``keep_angle``) and the elevation φ from the x-y plane (``elevation_bounds``,
+``elevation_start``, ``keep_elevation``; default ±90°), a = (cos φ cos θ, cos φ sin θ, sin φ). The defaults cover
+every fibre direction once (a and −a are the same fibre). What the chain publishes is not an angle but the
+orientation projector A = a ⊗ a (domain.shape + (3, 3)), which
+:func:`toporlogy.core.material_field.stiffness_along` turns into the stiffness of a phase transversely isotropic
+about its axis 1: no frame about the fibre and no sign of a enter, so the poles φ = ±90° are not singular for the
+material (θ is then not determined, a degenerate parametrisation, not a degenerate material).
+
+The filter (:class:`OrientationTensorFilter`, ``rmin``) is the 3-D form of the 2-D one: it filters the six
+components of A with the density filter's cone weights and keeps the principal part P = ã ⊗ ã of the filtered
+Ã, written without eigenvectors from the largest eigenvalue λ₁ (torch ``eigvalsh``, whose derivative v vᵀ needs no
+gap between the two smaller eigenvalues): P = (Ã² − s Ã + q I) / (λ₁² − λ₁ s + q), s = tr Ã − λ₁, q = c₂ − λ₁ s,
+c₂ = ½ ((tr Ã)² − tr Ã²). The order parameter (3λ₁ − tr Ã) / (2 tr Ã) ∈ [0, 1] (:attr:`~OrientationTensorFilter.
+coherence`) says how well the neighbourhood agrees; P is not differentiable where λ₁ is a repeated eigenvalue
+(no preferred direction), the 3-D form of the 2-D weakness at ρ̃ → 0. Pre-registered checks:
+docs/olcumler/aci3d_onkayit.md.
 """
 from __future__ import annotations
 
@@ -61,7 +79,8 @@ from toporlogy.core.material_field import rotate_in_plane
 from toporlogy.design.chain import DensityFilter, Embed
 
 __all__ = ["angle_period", "wrap_angle", "directional_modulus", "directional_compliance_derivative",
-           "PeriodicAngleFilter", "AngleBlock", "DesignBlock", "DesignLayout", "OrientedEmbed", "StaleFieldError"]
+           "fibre_direction", "PeriodicAngleFilter", "OrientationTensorFilter", "AngleBlock", "DesignBlock",
+           "DesignLayout", "OrientedEmbed", "StaleFieldError"]
 
 
 class StaleFieldError(RuntimeError):
@@ -131,11 +150,52 @@ class PeriodicAngleFilter(torch.nn.Module):
         return torch.where(m, out, theta)
 
 
+def fibre_direction(theta: torch.Tensor, phi: torch.Tensor) -> torch.Tensor:
+    """a = (cos φ cos θ, cos φ sin θ, sin φ) (..., 3) from the azimuth θ and the elevation φ (radians)."""
+    c = torch.cos(phi)
+    return torch.stack([c * torch.cos(theta), c * torch.sin(theta), torch.sin(phi)], -1)
+
+
+class OrientationTensorFilter(torch.nn.Module):
+    """3-D: fibre directions a (domain.shape + (3,)) → the principal projector P of the filtered A = a ⊗ a
+    (domain.shape + (3, 3); module notes). ``coherence`` holds the last order parameter (domain.shape, 0 outside the
+    part, no gradient)."""
+
+    def __init__(self, domain: Domain, rmin: float, backend: str = "auto") -> None:
+        super().__init__()
+        require_grid(domain, "OrientationTensorFilter")
+        if domain.dim != 3:
+            raise ValueError("OrientationTensorFilter is the 3-D filter (2-D: PeriodicAngleFilter)")
+        self.filter = DensityFilter(domain, rmin, backend=backend)
+        self.register_buffer("mask", torch.as_tensor(domain.active))
+        self.coherence: torch.Tensor | None = None
+
+    def forward(self, a: torch.Tensor) -> torch.Tensor:
+        A = a[..., :, None] * a[..., None, :]
+        f = {(i, j): self.filter(A[..., i, j]) for i in range(3) for j in range(i, 3)}
+        rows = [torch.stack([f[(min(i, j), max(i, j))] for j in range(3)], -1) for i in range(3)]
+        At = torch.stack(rows, -2)
+        m = self.mask[..., None, None]
+        At = torch.where(m, At, A)                       # outside the part: the unfiltered (unused) value
+        lam = torch.linalg.eigvalsh(At)[..., -1]
+        tr = torch.diagonal(At, dim1=-2, dim2=-1).sum(-1)
+        A2 = At @ At
+        c2 = 0.5 * (tr * tr - torch.diagonal(A2, dim1=-2, dim2=-1).sum(-1))
+        s = tr - lam
+        q = c2 - lam * s
+        eye = torch.eye(3, dtype=At.dtype)
+        P = (A2 - s[..., None, None] * At + q[..., None, None] * eye) / (lam * lam - lam * s + q)[..., None, None]
+        with torch.no_grad():
+            self.coherence = torch.where(self.mask, (3.0 * lam - tr) / (2.0 * tr), torch.zeros_like(lam))
+        return torch.where(m, P, A)
+
+
 @dataclass(frozen=True)
 class AngleBlock:
     """Settings of an angle design block: ``location`` "element" | "global"; ``bounds`` (θ_lo, θ_hi) and ``start``
     and ``keep_angle`` in radians; ``rmin`` (elements) of the periodic filter, None = unfiltered; ``period`` of
-    the material (:func:`angle_period`), set by the interpolation when None."""
+    the material (:func:`angle_period`), set by the interpolation when None. 3-D only: the elevation
+    ``elevation_bounds`` (default (−π/2, π/2) when None), ``elevation_start`` and ``keep_elevation`` (module notes)."""
 
     location: str = "element"
     bounds: tuple[float, float] = (-math.pi / 2, math.pi / 2)
@@ -143,6 +203,9 @@ class AngleBlock:
     keep_angle: float = 0.0
     rmin: float | None = None
     period: float | None = None
+    elevation_bounds: tuple[float, float] | None = None
+    elevation_start: float | None = None
+    keep_elevation: float | None = None
 
     def __post_init__(self) -> None:
         if self.location not in ("element", "global"):
@@ -156,25 +219,55 @@ class AngleBlock:
             raise ValueError("a global angle has nothing to filter (rmin must be None)")
         if self.rmin is not None and not self.rmin > 0:
             raise ValueError("angle rmin > 0 is required")
+        elo, ehi = self.elevation
+        if not ehi > elo:
+            raise ValueError("elevation bounds: hi > lo is required")
+        if not elo <= (self.elevation_start or 0.0) <= ehi:
+            raise ValueError("elevation start must lie within the elevation bounds")
+
+    @property
+    def elevation(self) -> tuple[float, float]:
+        """Elevation bounds (radians), the default when not given."""
+        b = self.elevation_bounds if self.elevation_bounds is not None else (-math.pi / 2, math.pi / 2)
+        return float(b[0]), float(b[1])
+
+    @property
+    def has_elevation(self) -> bool:
+        """True when any elevation setting was given (3-D only)."""
+        return any(v is not None for v in (self.elevation_bounds, self.elevation_start, self.keep_elevation))
 
     @classmethod
     def from_degrees(cls, spec: Mapping[str, Any]) -> AngleBlock:
         """From a mapping in degrees ``{location, bounds: [lo, hi], start, keep_angle, rmin}``."""
-        allowed = {"location", "bounds", "start", "keep_angle", "rmin"}
+        allowed = {"location", "bounds", "start", "keep_angle", "rmin", "elevation_bounds", "elevation_start",
+                   "keep_elevation"}
         unknown = set(spec) - allowed
         if unknown:
             raise ValueError(f"angle: unknown key(s) {sorted(unknown)}; allowed {sorted(allowed)}")
         b = spec.get("bounds", (-90.0, 90.0))
         if len(b) != 2:
             raise ValueError("angle bounds: [lo, hi] in degrees")
+        eb = spec.get("elevation_bounds")
+        if eb is not None and len(eb) != 2:
+            raise ValueError("angle elevation_bounds: [lo, hi] in degrees")
         r = spec.get("rmin")
+
+        def rad(key: str) -> float | None:
+            v = spec.get(key)
+            return None if v is None else math.radians(float(v))
         return cls(str(spec.get("location", "element")), (math.radians(float(b[0])), math.radians(float(b[1]))),
                    math.radians(float(spec.get("start", 0.0))), math.radians(float(spec.get("keep_angle", 0.0))),
-                   None if r is None else float(r))
+                   None if r is None else float(r), None,
+                   None if eb is None else (math.radians(float(eb[0])), math.radians(float(eb[1]))),
+                   rad("elevation_start"), rad("keep_elevation"))
 
     def s_of(self, theta: float) -> float:
         lo, hi = self.bounds
         return (float(theta) - lo) / (hi - lo)
+
+    def s_of_elevation(self, phi: float) -> float:
+        lo, hi = self.elevation
+        return (float(phi) - lo) / (hi - lo)
 
 
 @dataclass(frozen=True)
@@ -244,14 +337,15 @@ class OrientedEmbed(Embed):
     angle block (n_design or 1)] → density grid (keep 1, void 0, outside 0, as :class:`Embed`; ``(n_fields,
     *domain.shape)`` for several fields); the angle field θ̃ (domain.shape, radians) is computed in the same call
     and kept for :meth:`take`. ``density=False`` (one field only): the density is not designed (every active
-    element 1) and the vector is the angle block alone. 2-D only."""
+    element 1) and the vector is the angle block alone. 3-D: the vector ends with the elevation block, and what
+    :meth:`take` returns is the orientation projector field a ⊗ a (module notes)."""
 
     design_mask: torch.Tensor
 
     def __init__(self, domain: Domain, angle: AngleBlock, density: bool = True, n_fields: int = 1) -> None:
         super().__init__(domain, n_fields=n_fields)
-        if domain.dim != 2:
-            raise ValueError("the angle design block is 2-D only (3-D orientation is not implemented)")
+        if domain.dim == 2 and angle.has_elevation:
+            raise ValueError("an elevation is 3-D only (a 2-D angle block has the in-plane angle alone)")
         if not density and self.n_fields > 1:
             raise ValueError(f"density false with {self.n_fields} phases: which phase fills the part is undefined "
                              "(design the density, or use one phase)")
@@ -261,32 +355,47 @@ class OrientedEmbed(Embed):
             raise ValueError("an element angle block needs design elements")
         blocks = [("density", self.n_fields * domain.n_design if self.density else 0, "element", "1"),
                   ("angle", n_ang, angle.location, "rad")]
+        if domain.dim == 3:
+            blocks.append(("elevation", n_ang, angle.location, "rad"))
         self.layout = DesignLayout(blocks)
         self.n_in = self.layout.size
         self.register_buffer("design_mask", torch.as_tensor(domain.design))
-        self.angle_filter: PeriodicAngleFilter | None = None
+        self.angle_filter: PeriodicAngleFilter | OrientationTensorFilter | None = None
         self._domain = domain
         self._angle: torch.Tensor | None = None
         self._fresh = False
         self.n_published = 0
-        if angle.period is not None:
+        if domain.dim == 3:
+            if angle.period is not None and abs(angle.period - math.pi) > 1e-12:
+                raise ValueError("a 3-D fibre direction has no material period to set (a and -a are one fibre)")
+            self.set_period(math.pi)
+        elif angle.period is not None:
             self.set_period(angle.period)
 
     def set_period(self, period: float) -> None:
-        """Period of the material's θ dependence (the interpolation calls this with :func:`angle_period`)."""
+        """Period of the material's θ dependence (the interpolation calls this with :func:`angle_period`; in 3-D
+        the constructor sets π, the sign of the fibre)."""
         self.period = float(period)
         if self.angle_block.rmin is not None:
-            self.angle_filter = PeriodicAngleFilter(self._domain, self.angle_block.rmin, self.period)
+            self.angle_filter = PeriodicAngleFilter(self._domain, self.angle_block.rmin, self.period) \
+                if self._domain.dim == 2 else OrientationTensorFilter(self._domain, self.angle_block.rmin)
 
-    def angle_raw(self, s: torch.Tensor) -> torch.Tensor:
-        """Unfiltered angle grid (radians) from the angle block ``s``."""
-        lo, hi = self.angle_block.bounds
+    def _raw(self, s: torch.Tensor, bounds: tuple[float, float], keep: float) -> torch.Tensor:
+        lo, hi = bounds
         th = lo + (hi - lo) * s
         if self.angle_block.location == "global":
             return th.reshape(()) * torch.ones(self.shape, dtype=s.dtype)
-        g = torch.full(self.shape, float(self.angle_block.keep_angle), dtype=s.dtype).reshape(-1)
+        g = torch.full(self.shape, float(keep), dtype=s.dtype).reshape(-1)
         g = g.index_put((self.idx,), th)
         return g.reshape(self.shape)
+
+    def angle_raw(self, s: torch.Tensor) -> torch.Tensor:
+        """Unfiltered angle grid (radians) from the angle block ``s`` (3-D: the azimuth)."""
+        return self._raw(s, self.angle_block.bounds, self.angle_block.keep_angle)
+
+    def elevation_raw(self, s: torch.Tensor) -> torch.Tensor:
+        """3-D: unfiltered elevation grid (radians) from the elevation block ``s``."""
+        return self._raw(s, self.angle_block.elevation, self.angle_block.keep_elevation or 0.0)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         if x.numel() != self.n_in:
@@ -297,10 +406,17 @@ class OrientedEmbed(Embed):
                              "this link, or pass AngleBlock(period=...))")
         parts = self.layout.split(x)
         th = self.angle_raw(parts["angle"])
-        if self.angle_filter is not None:          # filtered, then non-design elements reset (as Passive does)
-            th = torch.where(self.design_mask, self.angle_filter(th),
-                             torch.full_like(th, float(self.angle_block.keep_angle)))
-        self._angle, self._fresh = th, True
+        if self._domain.dim == 3:
+            a = fibre_direction(th, self.elevation_raw(parts["elevation"]))
+            field = a[..., :, None] * a[..., None, :]
+            if self.angle_filter is not None:      # filtered, then non-design elements reset (as Passive does)
+                field = torch.where(self.design_mask[..., None, None], self.angle_filter(a), field)
+        else:
+            field = th
+            if self.angle_filter is not None:      # filtered, then non-design elements reset (as Passive does)
+                field = torch.where(self.design_mask, self.angle_filter(th),
+                                    torch.full_like(th, float(self.angle_block.keep_angle)))
+        self._angle, self._fresh = field, True
         self.n_published += 1
         if self.density:
             if self.n_fields == 1:
@@ -323,5 +439,8 @@ class OrientedEmbed(Embed):
         """Start vector from a density start (n_fields · n_design, field-major): the angle block at ``start``."""
         n_ang = self.layout["angle"].size
         parts = {"angle": np.full(n_ang, self.angle_block.s_of(self.angle_block.start))}
+        if "elevation" in self.layout:
+            parts["elevation"] = np.full(n_ang, self.angle_block.s_of_elevation(self.angle_block.elevation_start
+                                                                                or 0.0))
         parts["density"] = np.asarray(x_design, float).reshape(-1) if self.density else np.zeros(0)
         return self.layout.join(parts)
