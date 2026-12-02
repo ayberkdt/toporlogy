@@ -14,6 +14,15 @@ run again. Failed runs are not cached (a failure may be transient; it is run aga
 Outputs of a run (names usable as objectives and requirements): ``objective``, every constraint by its name,
 ``iterations``, ``seconds``, ``grey_fraction``, ``max_violation``.
 
+Parallel runs
+-------------
+``ConfigEvaluator(..., workers=k)`` with k > 1 runs the cache misses of one batch in k worker processes (spawn
+start method, each with the parent's number of torch threads, so a run computes what it computes serially). The
+lookups, the cache commits, the rows and the ``on_run`` calls stay in the main process and in the order of the
+points; a configuration that appears twice in a batch is run once and the repeat is a cache hit, as in a serial
+batch. Only the default runner can be sent to a worker (a custom ``runner`` needs ``workers=1``). Pre-registered
+checks: ``docs/olcumler/kullanilabilirlik_onkayit.md`` (KU4).
+
 Verification: ``tests/toporlogy/test_exploration_runs.py`` (records C1-C3, C5 of ``docs/olcumler/kesif_onkayit.md``).
 """
 from __future__ import annotations
@@ -23,6 +32,7 @@ import json
 import math
 import shutil
 import time
+from concurrent.futures import ProcessPoolExecutor
 from collections.abc import Callable, Mapping, Sequence
 from functools import lru_cache
 from pathlib import Path
@@ -187,9 +197,15 @@ class ConfigEvaluator:
     def __init__(self, raw: Mapping[str, Any], cache: RunCache, *, base_overrides: Sequence[str] = (),
                  fidelity_overrides: Mapping[str, Sequence[str]] | None = None, source: str | None = None,
                  on_run: Callable[[dict[str, Any]], None] | None = None,
-                 runner: Callable[..., dict[str, Any]] | None = None) -> None:
+                 runner: Callable[..., dict[str, Any]] | None = None, workers: int = 1) -> None:
         """``raw``: the configuration before overrides; ``on_run``: called with each row; ``runner``: defaults to
-        :func:`~toporlogy.execution.runner.run_setup`."""
+        :func:`~toporlogy.execution.runner.run_setup`; ``workers``: processes for the runs of a batch (module
+        notes)."""
+        if isinstance(workers, bool) or not isinstance(workers, int) or workers < 1:
+            raise ValueError(f"workers: an integer >= 1, got {workers!r}")
+        if workers > 1 and runner is not None:
+            raise ValueError("workers > 1 runs the default runner in worker processes; a custom runner needs workers=1")
+        self.workers = workers
         self.raw, self.cache = dict(raw), cache
         self.base_overrides = list(base_overrides)
         self.fidelity_overrides = {k: list(v) for k, v in (fidelity_overrides or {}).items()}
@@ -210,8 +226,54 @@ class ConfigEvaluator:
         return resolve(apply_overrides(self.raw, self.overrides(point, fidelity)))
 
     def __call__(self, points: list[dict[str, float]], fidelity: str) -> list[dict[str, Any]]:
-        """One result row per point (:meth:`one`)."""
-        return [self.one(p, fidelity) for p in points]
+        """One result row per point (:meth:`one`; the runs of the batch in parallel with ``workers`` > 1)."""
+        if self.workers == 1 or len(points) < 2:
+            return [self.one(p, fidelity) for p in points]
+        return self._parallel(points, fidelity)
+
+    def _parallel(self, points: list[dict[str, float]], fidelity: str) -> list[dict[str, Any]]:
+        import multiprocessing
+
+        import torch
+        plan: list[tuple[str, Mapping[str, Any], Any, float]] = []
+        jobs: dict[str, tuple[dict[str, Any], Path, list[str]]] = {}
+        for p in points:
+            t0 = time.perf_counter()
+            try:
+                resolved = self.resolved(p, fidelity)
+            except ConfigError:
+                plan.append(("one", p, None, t0))
+                continue
+            key = config_hash(resolved)
+            if self.cache.lookup(resolved) is not None or key in jobs:
+                plan.append(("one", p, None, t0))       # a cache hit (a repeat: after the first run is committed)
+                continue
+            jobs[key] = (resolved, self.cache.prepare(resolved), self.overrides(p, fidelity))
+            plan.append(("run", p, key, t0))
+        done: dict[str, tuple[str, Any, float]] = {}
+        if jobs:
+            ctx = multiprocessing.get_context("spawn")
+            threads = torch.get_num_threads()
+            with ProcessPoolExecutor(max_workers=min(self.workers, len(jobs)), mp_context=ctx) as ex:
+                futs = {k: ex.submit(_run_in_worker, r, str(f), self.source, ov, threads)
+                        for k, (r, f, ov) in jobs.items()}
+                for k, fut in futs.items():
+                    done[k] = fut.result()
+        rows = []
+        for kind, pt, key, t0 in plan:
+            if kind == "one":
+                rows.append(self.one(pt, fidelity))
+                continue
+            resolved, folder, ov = jobs[key]
+            status, value, seconds = done[key]
+            if status == "error":
+                shutil.rmtree(folder, ignore_errors=True)
+                rows.append(self._failed(pt, fidelity, value, t0))
+                continue
+            self.cache.commit(resolved, folder, ov)
+            self.stats["runs"] += 1
+            rows.append(self._done(pt, fidelity, value, folder, "run", seconds))
+        return rows
 
     def one(self, point: Mapping[str, Any], fidelity: str) -> dict[str, Any]:
         """Result row of one point: from the cache when a complete entry exists, from a new run otherwise."""
@@ -259,6 +321,21 @@ class ConfigEvaluator:
         if self.on_run is not None:
             self.on_run({"point": dict(point), "fidelity": fidelity, **row})
         return row
+
+
+def _run_in_worker(resolved: dict[str, Any], folder: str, source: str | None, overrides: list[str],
+                   threads: int) -> tuple[str, Any, float]:
+    """One run in a worker process: ("ok", summary, seconds) or ("error", "<type>: <message>", seconds)."""
+    import torch
+
+    from toporlogy.execution.runner import run_setup
+    torch.set_num_threads(threads)
+    t0 = time.perf_counter()
+    try:
+        summary = run_setup(build(resolved), Path(folder), source=source, overrides=overrides)
+    except Exception as e:  # noqa: BLE001 - a failed analysis is a record, not the end of the exploration
+        return "error", f"{type(e).__name__}: {e}", time.perf_counter() - t0
+    return "ok", summary, time.perf_counter() - t0
 
 
 def objectives_from(minimize: Sequence[str], maximize: Sequence[str]) -> tuple[Objective, ...]:

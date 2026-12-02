@@ -217,10 +217,11 @@ def register_core() -> None:
 
     # ---------------------------------------------------------------- optimizers
     def oc(ctx: BuildContext, move: float = 0.2, l1: float = 0.0, l2: float = 1e9, bisection_tol: float = 1e-4,
-           max_bisect: int = 80, dv_scale: float | None = None) -> OC:
-        """Optimality criteria (one constraint); dv_scale null = number of active elements (classic bisection)."""
+           max_bisect: int = 80, dv_scale: float | None = None, max_cycles: int = 200) -> OC:
+        """Optimality criteria; volume-like constraints without a state solve, one (classic bisection) or several
+        (multipliers coordinate-wise, at most max_cycles cycles); dv_scale null = number of active elements."""
         return OC(move=move, l1=l1, l2=l2, bisection_tol=bisection_tol, max_bisect=max_bisect,
-                  dv_scale=float(ctx.domain.n_active) if dv_scale is None else dv_scale)
+                  dv_scale=float(ctx.domain.n_active) if dv_scale is None else dv_scale, max_cycles=max_cycles)
 
     register("optimizer", "oc", oc)
     register("optimizer", "mma", "toporlogy.optimizers.mma:MMA")

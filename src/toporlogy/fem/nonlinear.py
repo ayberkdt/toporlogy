@@ -809,6 +809,25 @@ class NonlinearElasticity:
         """Forget the monotone cutoff floor and the last cutoffs (a new optimisation)."""
         self._cutoff_floor, self._last_cutoffs = None, None
 
+    def checkpoint_state(self) -> dict[str, Any]:
+        """The run state an optimisation checkpoint must carry (:mod:`toporlogy.optimization.checkpoint`): warm start,
+        monotone cutoff floor, last cutoffs, model epoch and log, solve counters."""
+        return {"warm": None if self._warm is None else self._warm.copy(), "cutoff_floor": self._cutoff_floor,
+                "last_cutoffs": None if self._last_cutoffs is None else list(self._last_cutoffs),
+                "model_epoch": int(self.model_epoch), "model_log": [(int(n), list(a), list(b))
+                                                                    for n, a, b in self.model_log],
+                "n_solves": int(self.n_solves), "n_adjoint_solves": int(self.n_adjoint_solves)}
+
+    def restore_checkpoint_state(self, state: dict[str, Any]) -> None:
+        """Write a :meth:`checkpoint_state` back (a physics of the same configuration)."""
+        warm = state["warm"]
+        self._warm = None if warm is None else np.asarray(warm, float).copy()
+        self._cutoff_floor = state["cutoff_floor"]
+        self._last_cutoffs = None if state["last_cutoffs"] is None else list(state["last_cutoffs"])
+        self.model_epoch = int(state["model_epoch"])
+        self.model_log = [(int(n), list(a), list(b)) for n, a, b in state["model_log"]]
+        self.n_solves, self.n_adjoint_solves = int(state["n_solves"]), int(state["n_adjoint_solves"])
+
     def _check_loads(self, E_active: np.ndarray, F: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         E = check_moduli(E_active, self.n_elements)
         if not self._kinematics_checked:

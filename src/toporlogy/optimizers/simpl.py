@@ -30,6 +30,13 @@ density, after filter and projection), evaluated through the chain by ``constrai
 :class:`~toporlogy.optimizers.oc.OC`; the shift is found by bisection. For a constraint that is linear in x both
 coincide. The constraint must not decrease when x increases (volume-like).
 
+Several volume-like constraints (a library extension, not from the paper): ψ⁺ = ψ½ − Σ_j μ_j a_j with
+a_j = ∂g_j/∂x / max(∂g_j/∂x) (≥ 0) and the μ_j found coordinate-wise
+(:func:`toporlogy.optimizers._multipliers.gauss_seidel_multipliers`, relative tolerance ``shift_tol``, at most
+``max_cycles`` cycles; ``last_cycles``, ``n_unconverged`` report them). With one constraint the uniform shift above
+is unchanged (it is not the a_j form: a uniform shift also for a filtered volume). Pre-registered checks:
+``docs/olcumler/kullanilabilirlik_onkayit.md`` (KU5).
+
 Not covered (open in the literature as far as the search went): general nonlinear constraints such as stress or
 local volume. A 2026 preprint treats several linear volume constraints (multi-material).
 """
@@ -40,6 +47,7 @@ from collections.abc import Callable
 
 import numpy as np
 
+from toporlogy.optimizers._multipliers import check_volume_like, gauss_seidel_multipliers
 from toporlogy.optimizers.base import Optimizer
 from toporlogy.references import cite
 
@@ -90,6 +98,8 @@ class SiMPL(Optimizer):
         Tolerance of the bisection on the shift c (absolute, in latent units).
     psi_max : float
         |ψ| is clipped to this value (x within about exp(−psi_max) of the bounds).
+    max_cycles : int
+        Coordinate cycles of the multipliers with several constraints (module notes).
 
     Attributes
     ----------
@@ -102,12 +112,12 @@ class SiMPL(Optimizer):
     """
 
     name = "SiMPL"
-    max_constraints = 1
+    max_constraints = None
     needs_constraint_fn = True
 
     def __init__(self, line_search: str = "armijo", c1: float = 1e-4, max_backtrack: int = 10,
                  alpha_min: float = 1e-12, alpha_max: float = 1e12, shift_tol: float = 1e-10,
-                 psi_max: float = 30.0) -> None:
+                 psi_max: float = 30.0, max_cycles: int = 200) -> None:
         if line_search not in _LINE_SEARCH:
             raise ValueError(f"line_search: one of {_LINE_SEARCH}")
         if not (0 < c1 < 1 and max_backtrack >= 0 and 0 < alpha_min < alpha_max and shift_tol > 0 and psi_max > 0):
@@ -116,6 +126,10 @@ class SiMPL(Optimizer):
         self.line_search, self.c1, self.max_backtrack = line_search, float(c1), int(max_backtrack)
         self.alpha_min, self.alpha_max = float(alpha_min), float(alpha_max)
         self.shift_tol, self.psi_max = float(shift_tol), float(psi_max)
+        if int(max_cycles) < 1:
+            raise ValueError(f"max_cycles >= 1 is required, got {max_cycles}")
+        self.max_cycles = int(max_cycles)
+        self.last_cycles, self.n_unconverged = 0, 0
         self.needs_value_fn = line_search != "none"
         self.n_inner_total = 0
         self.n_line_search_failures = 0
@@ -126,6 +140,7 @@ class SiMPL(Optimizer):
         self.k = 0
         self.alpha = float("nan")
         self.last_shift = 0.0
+        self.last_shifts: np.ndarray | None = None
         self._prev: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None     # x, ψ, ∇f of the previous step
 
     def restart(self) -> None:
@@ -163,6 +178,21 @@ class SiMPL(Optimizer):
                 hi = mid
         return x_of(hi), hi
 
+    def _project_several(self, psi_half: np.ndarray, directions: np.ndarray,
+                         constraint_fn: Callable[[np.ndarray], np.ndarray]) -> tuple[np.ndarray, float]:
+        """x(μ) = sigmoid(clip(ψ½ − Σ_j μ_j a_j)) with the smallest feasible μ (module notes); returns x and Σ μ_j."""
+        lim = self.psi_max
+
+        def x_of(mu: np.ndarray) -> np.ndarray:
+            return sigmoid(np.clip(psi_half - mu @ directions, -lim, lim))
+        start = self.last_shifts if self.last_shifts is not None and len(self.last_shifts) == len(directions) \
+            else np.ones(len(directions))
+        rel = self.shift_tol / max(1.0, float(np.max(start)))
+        mu, cycles, ok = gauss_seidel_multipliers(x_of, constraint_fn, start, rel, self.max_cycles, who="SiMPL")
+        self.last_shifts, self.last_cycles = mu, cycles
+        self.n_unconverged += 0 if ok else 1
+        return x_of(mu), float(mu.sum())
+
     def _trial_alpha(self, x: np.ndarray, psi: np.ndarray, grad: np.ndarray) -> float:
         if self._prev is None:
             gmax = float(np.max(np.abs(grad)))
@@ -181,12 +211,13 @@ class SiMPL(Optimizer):
         x = np.asarray(x, float)
         grad = np.asarray(df0, float).reshape(x.size)
         dg = np.atleast_2d(np.asarray(dg, float))
-        if dg.shape[0] != 1:
-            raise ValueError("SiMPL handles exactly one (volume-type) constraint")
         if constraint_fn is None:
             raise ValueError("SiMPL needs constraint_fn (the shift is found on the constraint through the chain)")
-        if float(dg.min()) < -1e-12 * max(float(np.abs(dg).max()), 1e-300):
+        if dg.shape[0] > 1:
+            check_volume_like(dg, "SiMPL")
+        elif float(dg.min()) < -1e-12 * max(float(np.abs(dg).max()), 1e-300):
             raise ValueError("SiMPL needs a volume-like constraint (dg/dx >= 0 everywhere)")
+        directions = None if dg.shape[0] == 1 else dg / np.maximum(dg.max(axis=1, keepdims=True), 1e-300)
         if self.needs_value_fn and self.value_fn is None:
             raise ValueError("SiMPL with a line search needs value_fn (Study sets it)")
         self.k += 1
@@ -195,7 +226,10 @@ class SiMPL(Optimizer):
         tries = 0
         while True:
             psi_half = psi - alpha * grad
-            xnew, shift = self._project(psi_half, constraint_fn)
+            if directions is None:
+                xnew, shift = self._project(psi_half, constraint_fn)
+            else:
+                xnew, shift = self._project_several(psi_half, directions, constraint_fn)
             if self.line_search == "none" or self.value_fn is None:
                 break
             fnew = float(self.value_fn(xnew)[0])
