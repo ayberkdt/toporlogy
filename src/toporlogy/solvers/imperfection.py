@@ -28,20 +28,34 @@ Readings of the path
   of the critical vector); its λ over λ_cr is the knockdown factor. None when the path has none up to its end (a
   stable symmetric bifurcation).
 
+Branch jumps
+------------
+With a small imperfection the imperfect path passes close to the complementary path (the one of the opposite
+imperfection); an arc-length step larger than their distance jumps onto it, and the "limit point" found is then an
+index change between two paths (seen on model A at a = −1e-4 with ds = 0.01: from u = −1e-4, λ = 0.5 to u = +5.9e-4,
+λ = 1.2; ``burkulma_kusur_tani.txt``). On the path that starts at x = 0 the mode amplitude keeps the sign of ``a``
+(its linear part is a λ / (λ_cr − λ) below λ_cr), so :func:`imperfection_study` treats a change of sign of δ as a jump:
+it follows the path again with ds and ds_max divided by 4, up to ``refine`` times, and raises
+:class:`~toporlogy.solvers.continuation.ContinuationError` (code ``branch_jump``) when the jump persists. The test is
+a necessary condition only: a jump to a path with δ of the same sign is not detected. δ is a Euclidean projection and
+also holds the projection of the fundamental path on φ̂; that part is zero when the two are orthogonal (an
+antisymmetric mode of a symmetric structure, as the column of the tests), and where it is not, a very small ``a``
+can make the test misfire.
+
 Path-dependent problems are refused by the location step (:func:`~toporlogy.solvers.continuation.locate_critical`).
 """
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 import numpy as np
 
 from toporlogy.references import cite
-from toporlogy.solvers.continuation import (ArcLengthSettings, ContinuationPath, CriticalPoint, CriticalSettings,
-                                            TangentSpectrum, arc_length, find_critical, full_tangent,
-                                            locate_critical)
+from toporlogy.solvers.continuation import (ArcLengthSettings, ContinuationError, ContinuationPath, CriticalPoint,
+                                            CriticalSettings, TangentSpectrum, arc_length, find_critical,
+                                            full_tangent, locate_critical)
 from toporlogy.solvers.newton import Linearization
 
 __all__ = ["ImperfectProblem", "imperfection_load", "mode_amplitude", "SouthwellFit", "southwell",
@@ -144,7 +158,8 @@ def first_limit_point(problem: Any, path: ContinuationPath, spectrum: TangentSpe
 @dataclass
 class ImperfectionResult:
     """``amplitude`` a, ``lam_cr`` of the perfect structure, the imperfect ``path`` and its ``delta``, the first
-    ``limit`` point (or None) and ``knockdown`` = λ_limit / λ_cr (or None)."""
+    ``limit`` point (or None), ``knockdown`` = λ_limit / λ_cr (or None) and the ``settings`` of the path that was kept
+    with the number of ``refinements`` (step divisions by 4 after a branch jump, module notes)."""
 
     amplitude: float
     lam_cr: float
@@ -152,19 +167,37 @@ class ImperfectionResult:
     delta: np.ndarray
     limit: CriticalPoint | None
     knockdown: float | None
+    settings: ArcLengthSettings
+    refinements: int
+
+
+def _jumped(delta: np.ndarray, amplitude: float) -> bool:
+    return bool(np.any(np.sign(delta[1:]) == -np.sign(amplitude)))
 
 
 @cite("koiter_1945", note="imperfection sensitivity of the post-buckling path; text not read")
 def imperfection_study(problem: Any, phi: np.ndarray, lam_cr: float, amplitude: float, settings: ArcLengthSettings,
                        spectrum: TangentSpectrum | None = None, lam_stop: float = 1.2,
-                       stop: Callable[[np.ndarray, float], bool] | None = None) -> ImperfectionResult:
+                       stop: Callable[[np.ndarray, float], bool] | None = None, refine: int = 4) -> ImperfectionResult:
     """Follow ``problem`` with the mode imperfection of amplitude ``a`` from x = 0, λ = 0 (arc length) until λ ≥
-    ``lam_stop`` · λ_cr, ``stop`` or the end of ``settings``; locate the first limit point (module notes)."""
+    ``lam_stop`` · λ_cr, ``stop`` or the end of ``settings``; refine the step after a branch jump (up to ``refine``
+    times) and locate the first limit point (module notes)."""
+    if not (isinstance(refine, int) and refine >= 0):
+        raise ValueError(f"refine: an integer >= 0, got {refine!r}")
     spec = spectrum or TangentSpectrum()
     imp = ImperfectProblem(problem, imperfection_load(problem, phi, amplitude, lam_cr))
     n = len(imp.load)
     until = stop or (lambda x, lam: lam >= lam_stop * lam_cr)
-    path = arc_length(imp, np.zeros(n), 0.0, settings, until, spectrum=spec)
-    limit = first_limit_point(imp, path, spec)
-    return ImperfectionResult(float(amplitude), float(lam_cr), path, mode_amplitude(path, phi), limit,
-                              None if limit is None else limit.lam / lam_cr)
+    st = settings
+    for k in range(refine + 1):
+        if k:
+            st = replace(st, ds=st.ds / 4, ds_min=None if st.ds_min is None else st.ds_min / 4,
+                         ds_max=None if st.ds_max is None else st.ds_max / 4)
+        path = arc_length(imp, np.zeros(n), 0.0, st, until, spectrum=spec)
+        delta = mode_amplitude(path, phi)
+        if not _jumped(delta, amplitude):
+            limit = first_limit_point(imp, path, spec)
+            return ImperfectionResult(float(amplitude), float(lam_cr), path, delta, limit,
+                                      None if limit is None else limit.lam / lam_cr, st, k)
+    raise ContinuationError(f"imperfection_study: the mode amplitude changes sign (a jump to the complementary path) "
+                            f"after {refine} step refinements; last ds {st.ds:.3g}", "branch_jump", "sign", path)

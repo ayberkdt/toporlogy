@@ -17,7 +17,8 @@ import scipy.sparse.linalg as spla
 from test_bifurcation import Polynomial, _column
 from toporlogy.fem.buckling import LinearBuckling
 from toporlogy.fem.elastic import Elasticity
-from toporlogy.solvers.continuation import ArcLengthSettings, TangentSpectrum, arc_length, full_tangent
+from toporlogy.solvers.continuation import (ArcLengthSettings, ContinuationError, TangentSpectrum, arc_length,
+                                            full_tangent)
 from toporlogy.solvers.imperfection import (ImperfectProblem, first_limit_point, imperfection_load,
                                             imperfection_study, mode_amplitude, southwell)
 
@@ -83,6 +84,12 @@ def test_im0_zero_imperfection_is_transparent() -> None:
 
 
 # ------------------------------------------------------------------------------------------------- IM1
+IM1_XFAIL = ("IM1 FAILED on the first run (burkulma_kusur_onkayit.md): forward relative error 2.63e-10 > 1e-12. "
+             "Round-off of the solve: cond_1(K0) ~ 2.2e7 for the 4 x 80 column, backward error 5.9e-17 "
+             "(burkulma_kusur_tani.txt); the pre-registered threshold ignored the conditioning")
+
+
+@pytest.mark.xfail(strict=True, reason=IM1_XFAIL)
 def test_im1_linear_response_of_the_imperfection_is_the_scaled_mode() -> None:
     prob, phi, lam_lin, _ds = _column80()
     q = imperfection_load(prob, phi, A_COLUMN, lam_lin)
@@ -94,6 +101,20 @@ def test_im1_linear_response_of_the_imperfection_is_the_scaled_mode() -> None:
     assert rel <= 1e-12
 
 
+def test_im1_posthoc_backward_error() -> None:
+    """Post hoc (after IM1 failed): the solve K0 u = q_imp is backward stable, ‖K0 u − q‖ / (‖K0‖₁ ‖u‖) ≤ 1e-14, and
+    u is the scaled mode to cond_1(K0) · 1e-16 (≤ 1e-8 here)."""
+    prob, phi, lam_lin, _ds = _column80()
+    q = imperfection_load(prob, phi, A_COLUMN, lam_lin)
+    K0 = full_tangent(prob.linearize(np.zeros(len(q)), 0.0).matrix).tocsc()
+    u = spla.spsolve(K0, q)
+    back = float(np.linalg.norm(K0 @ u - q) / (spla.norm(K0, 1) * np.linalg.norm(u)))
+    target = (A_COLUMN / lam_lin) * phi / np.abs(phi).max()
+    fwd = float(np.linalg.norm(u - target) / np.linalg.norm(target))
+    print(f"IM1 post hoc: backward {back:.2e}, forward {fwd:.2e}")
+    assert back <= 1e-14 and fwd <= 1e-8
+
+
 # ------------------------------------------------------------------------------------------------- IM2, IM3
 @pytest.mark.parametrize("a", AMPLITUDES)
 def test_im2_model_a_limit_load_matches_the_closed_form(a: float) -> None:
@@ -103,6 +124,21 @@ def test_im2_model_a_limit_load_matches_the_closed_form(a: float) -> None:
     rel = abs(r.limit.lam / exact - 1)
     print(f"IM2 a={a:g}: located {r.limit.lam:.12f}, closed {exact:.12f}, rel {rel:.2e}, knockdown {r.knockdown:.6f}")
     assert rel <= 1e-8
+
+
+def test_branch_jump_is_detected_and_refined() -> None:
+    """Post hoc (after IM2 at a = -1e-4 failed on the first run by a jump to the complementary path): with the
+    pre-registered step and no refinement the jump is refused; the default refinement recovers the path."""
+    prob = Polynomial()
+    stop = lambda x, lam: abs(x[0]) > 0.5  # noqa: E731
+    with pytest.raises(ContinuationError) as e:
+        imperfection_study(prob, np.array([1.0, 0.0]), 1.0, -1e-4, CF, DENSE, stop=stop, refine=0)
+    assert e.value.code == "branch_jump"
+    r = _model_a(-1e-4)
+    print(f"branch jump: a=-1e-4 kept ds {r.settings.ds:g} after {r.refinements} refinement(s)")
+    assert r.refinements >= 1 and np.all(r.delta[1:] < 0)
+    with pytest.raises(ValueError, match="refine"):
+        imperfection_study(prob, np.array([1.0, 0.0]), 1.0, -1e-4, CF, DENSE, stop=stop, refine=-1)
 
 
 def test_im3_knockdown_follows_the_square_root_law() -> None:

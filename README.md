@@ -424,6 +424,7 @@ constraints:
 | Heat conduction, modal analysis (eigenfrequencies with KS aggregation of repeated eigenvalues) | conduction second order on three grids; first bending frequency 0.997–1.001 of Euler–Bernoulli (H8IM) | `test_fem_mms_extended.py`, `test_modal.py` |
 | Newton and path following (`solvers.newton`, `solvers.continuation`: load control, displacement control, Crisfield arc length), failure codes, line search with residual or energy merit | shallow truss snap-through against its closed form; FE arch: arc length = displacement control to 7.3e-15 | [`nonlineer_cozucu.md`](docs/olcumler/nonlineer_cozucu.md) |
 | Critical points on the path (`solvers.continuation`: `find_critical`, `locate_critical`, limit / bifurcation classification by tangent inertia, `switch_branch`) | symmetric and asymmetric bifurcation and limit point against closed forms; FE column and the arch: its bifurcation is found and the secondary branch followed; 22 passed, 4 strict xfails (A1/A2: arc length lands exactly on the singular point; FC4 load 1.4e-9 > 1e-9) | [`catallanma_onkayit.md`](docs/olcumler/catallanma_onkayit.md) |
+| Imperfection sensitivity (`solvers.imperfection`: mode-shaped load imperfection, imperfect path, first limit point, Southwell) | asymmetric two-DOF model: limit loads = closed form to ≤ 6.5e-12 at a = −1e-4, −1e-3, −1e-2, exponent 0.476; 4 × 80 column: no limit point to 1.005 λ_lin, Southwell λ_lin − 5.1e-4, a − 8.3e-4; 12 passed, 1 strict xfail (IM1 forward error 2.6e-10 > 1e-12, cond(K₀) 2.2e7) | [`burkulma_kusur_onkayit.md`](docs/olcumler/burkulma_kusur_onkayit.md) |
 | Design sensitivities of J2 plasticity (`NonlinearElasticity.solve` with a stateful model: discrete path adjoint over the load increments; response `PlasticDissipation`, Python API) | against central differences: linear hardening 1.9e-8, Voce 3.0e-8, H8 9.8e-8; elastic path = `Elasticity` to 6e-13; the last-tangent shortcut is off by 1–2 % (PS6 strict xfail), so it is not used | [`plastik_duyarlilik_onkayit.md`](docs/olcumler/plastik_duyarlilik_onkayit.md) |
 | General-mesh FEM (`fem.mesh`: Q4, Q9, T3, T6, H8, T4, T10; signed-Jacobian check, tags, boundary facets, nonzero Dirichlet, consistent tractions, reactions, rigid-mode rank check); Taylor–Hood u-p (T6-T3, Q9-Q4, T10-T4) | `Mesh.from_domain` = grid path (K ≤ 8.9e-16, u ≤ 1.3e-13); scikit-fem on seven elements (K ≤ 7.1e-16); optimal MMS rates on distorted meshes; Taylor–Hood removes the volumetric locking that Q4/T3/H8/T4 show at ν = 0.4999 | [`fem_genel.md`](docs/olcumler/fem_genel.md) |
 | Periodic homogenisation (`fem.homogenization`): effective stiffness and conductivity, element sensitivities, kinematic (KUBC) and static (SUBC) bounds, post step `homogenize` | homogeneous cell = D to 1e-12; two-phase laminates = Backus closed form (2-D, 3-D) to 1e-10; Hill–Mandel; Voigt/Reuss and SUBC ≤ PBC ≤ KUBC; tiling invariance; gradients ≤ 1e-6; Study responses `effective_stiffness` / `effective_poisson`: value exact, gradient 2.9e-9 | [`homojenlestirme_onkayit.md`](docs/olcumler/homojenlestirme_onkayit.md) |
@@ -502,6 +503,13 @@ or a clamped edge. Such a peak must not be compared with an allowable.
   The modes are tracked between iterations by MAC and subspace angle (`optimization.mode_tracking`). Mesh series
   give a verdict: the Euler column and a column embedded in a void design domain converge (order 2), the wall
   with a singular clamp end does not.
+- **Imperfection and post-buckling path** (`solvers.imperfection`, analysis only). A load imperfection in the shape
+  of the buckling mode, (a/λ_cr) K₀ φ̂, whose linear response at λ_cr is a; the imperfect path is followed by arc
+  length on the geometrically non-linear model, with the mode amplitude, the first limit point (knockdown λ/λ_cr)
+  and the Southwell estimate of λ_cr. A sign change of the mode amplitude is taken as a jump to the complementary
+  path and the step is refined. Verified: the limit loads of an asymmetric two-DOF model equal the closed form to
+  ≤ 6.5e-12 (knockdown exponent 0.476 over a = 1e-4 … 1e-2; Koiter's ½ is the limit); on the 4 × 80 column the
+  path passes 1.005 λ_lin without a limit point and Southwell gives λ_lin to −5.1e-4.
 
 **Geometry transfer.** `post.chain.record_chain` records every step from density to surface (volume, bodies and
 voids, local thickness, overshoot of the CAD envelope, watertightness) as PASS / FAIL / MEASURED / UNVERIFIED /
@@ -511,7 +519,9 @@ replace the T10 re-analysis. Correcting the volume alone does not fix stress or 
 by 10 % and the peak von Mises stress by 21 %.
 
 Records: [`malzeme_modelleri.md`](docs/olcumler/malzeme_modelleri.md),
-[`burkulma_geometri.md`](docs/olcumler/burkulma_geometri.md), `test_buckling*.py`, `test_independent_buckling.py`.
+[`burkulma_geometri.md`](docs/olcumler/burkulma_geometri.md),
+[`burkulma_kusur_onkayit.md`](docs/olcumler/burkulma_kusur_onkayit.md), `test_buckling*.py`,
+`test_independent_buckling.py`, `test_imperfection.py`.
 
 ## Keeping the part in one body
 
@@ -643,7 +653,9 @@ Three categories are kept apart, as in 08 of the research plan:
     the optimiser's constraint slightly violated (1.008–1.029), and with the integration-point maximum the regional
     + robust run exceeds the limit (1.28). One mesh, one problem, singular corner.
 - **Buckling.**
-  - Linear bifurcation only; no imperfection or post-buckling path.
+  - The buckling response in the optimiser is linear bifurcation only. The imperfect path (`solvers.imperfection`)
+    is an analysis on a given design: no response, no YAML entry, one mode-shaped load imperfection, no geometric
+    (distorted mesh) imperfection.
   - A 2-D plane model cannot buckle out of its plane.
   - Plain `Elasticity` only.
   - No regularisation against localised modes: `exclude` moves a singular localisation rather than removing it.
@@ -681,8 +693,8 @@ Three categories are kept apart, as in 08 of the research plan:
   - MMA has no global convergence guarantee: a variable with an interior optimum and no active constraint can end
     in a two-cycle (seen on the fibre angle); GCMMA removes it at the cost of extra solves.
   - OC and SiMPL handle exactly one constraint that needs no state solve.
-- **Not provided:** contact, damage, post-buckling, de-homogenisation, laminated plate and shell elements, STEP or other B-rep
-  output (STL/PLY/OBJ only).
+- **Not provided:** contact, damage, post-buckling design (the imperfect path is an analysis), de-homogenisation,
+  laminated plate and shell elements, STEP or other B-rep output (STL/PLY/OBJ only).
 
 The research plan and its status are in [`docs/gelistirme_plani.md`](docs/gelistirme_plani.md) and
 [`docs/yol_haritasi_2026-11-18.md`](docs/yol_haritasi_2026-11-18.md). The method decisions are in

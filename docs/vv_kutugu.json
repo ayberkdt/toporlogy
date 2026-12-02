@@ -1106,6 +1106,16 @@
    "nodeid": "tests/toporlogy/test_stress_regions.py::test_rr2_three_realisation_gradient_against_central_differences",
    "reason": "merkezi fark h = 1e-6 yuvarlama bölgesinde: en büyük göreli 5,33e-6 (üç gerçekleşme, üç durum çözümü)",
    "resolution": "POST HOC: Richardson (h = 1e-3), aynı eşik: 1,73e-8 (test_rr2_posthoc_richardson)"
+  },
+  {
+   "kind": "pre-registered check failed",
+   "model_backend": "solvers.imperfection.imperfection_load + scipy spsolve (CPU)",
+   "risk": "low",
+   "record": "docs/olcumler/burkulma_kusur_onkayit.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_imperfection.py::test_im1_linear_response_of_the_imperfection_is_the_scaled_mode",
+   "reason": "ileri göreli hata 2,63e-10 > 1e-12: çözümün yuvarlaması, cond_1(K0) ~ 2,2e7 (4 x 80 kolon); eşik koşul sayısını hesaba katmamış",
+   "resolution": "POST HOC: geri hata 5,9e-17 ≤ 1e-14 ve ileri hata ≤ 1e-8 (test_im1_posthoc_backward_error)"
   }
  ],
  "skips": [

@@ -65,3 +65,38 @@ bilmiyorum.
 
 Yerelleşmiş modlara karşı düzenleme (`exclude` tekil yerelleşmeyi taşıyor, kaldırmıyor) bu birimde yok. Kusurlu yol
 bir analiz aracıdır: optimizasyon yanıtı değil, YAML girişi yok.
+
+## Sonuç (2026-12-02; ön kayıt `6f051d2`'de, ilk koşudan önce)
+
+İlk koşu (`burkulma_kusur_ilk_kosu.txt`): 8 passed, 3 failed.
+
+| # | Durum | Ölçülen |
+|:---|:---|:---|
+| IM0 | PASS | bit düzeyinde |
+| IM1 | **FAIL** (strict xfail) | ileri göreli hata 2,63e-10 > 1e-12 |
+| IM2 a = −1e-2 | PASS | 5,2e-15 |
+| IM2 a = −1e-3 | PASS | 9,6e-13 |
+| IM2 a = −1e-4 | **FAIL** ilk koşuda → PASS (değişiklikten sonra) | ilk koşu: `locate_critical`'ın kısıtlı çözümü yakınsamadı; değişiklikten sonra 6,45e-12 |
+| IM3 | **FAIL** ilk koşuda (IM2'ye bağlı) → PASS | 0,4761 |
+| IM4 | PASS | 5 nokta; λ_S/λ_lin − 1 = −5,13e-4, a_S/a − 1 = −8,28e-4 |
+| IM5 | PASS | kolon 66 nokta, λ/λ_lin 1,00516'da δ = 11,67, sınır noktası yok, δ kesin artan; model A a = +1e-3 λ 1,205'e kadar sınır noktası yok |
+| IM6, IM7 | PASS | |
+
+Tanı (post hoc, `burkulma_kusur_tani.txt`):
+
+* **IM1.** cond₁(K₀) ≈ 2,2e7 (4 × 80 kolon), geri hata 5,9e-17: ileri hata çözümün yuvarlaması. Ön kayıtlı eşik koşul
+  sayısını hesaba katmamış. Post hoc (`test_im1_posthoc_backward_error`): geri hata ≤ 1e-14, ileri hata ≤ 1e-8.
+* **IM2 a = −1e-4.** Yol sınır noktasına hiç varmadı: ds = 0,01'lik ikinci adım u = −1e-4, λ = 0,5'ten tamamlayıcı
+  yola (u = +5,9e-4, λ = 1,2) atladı; bulunan "kritik nokta" iki yol arasındaki bir indeks değişimiydi. Küçük kusurda
+  iki yol arasındaki uzaklık ~√|a| ölçeğinde, ön kayıtlı adım ondan büyük.
+
+**İlk koşudan sonra değişen (eşikler değişmedi):** `imperfection_study`, mod genliğinin işaret değiştirmesini (x = 0'dan
+başlayan yolda δ, a'nın işaretini korur) tamamlayıcı yola atlama sayar; adımı 4'e bölerek yeniden izler (en çok
+`refine` = 4 kez), atlama sürerse `ContinuationError` (`branch_jump`). Sonuçta `settings` ve `refinements` var. Test
+bir gerek koşul: işareti aynı bir yola atlama görülmez; δ Öklid izdüşümü olduğundan temel yolun φ̂ üzerindeki izdüşümü
+sıfır değilse çok küçük a'da yanlış alarm verebilir (modül notları). Post hoc kontrol `test_branch_jump_is_detected_and_refined`:
+ön kayıtlı adımla `refine = 0` atlamayı reddeder, varsayılanla a = −1e-4 bir incelmeden sonra (ds = 0,0025) yolu bulur.
+
+İkinci koşu (`burkulma_kusur_ikinci_kosu.txt`): 12 passed, 1 xfailed (IM1; `docs/vv_kutugu.json`).
+
+Öngörüler: IM4 doğru (−5,1e-4, FC1'in farkıyla aynı mertebe). IM5 doğru (δ = 11,7, öngörü 10–15); yol 66 noktaya sığdı.

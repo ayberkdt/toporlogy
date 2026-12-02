@@ -8820,6 +8820,28 @@
    "class": "BlackBoxTransfer"
   }
  },
+ "toporlogy.solvers.imperfection": {
+  "ImperfectProblem": {
+   "attrs": [
+    "linearize",
+    "solve"
+   ],
+   "class": "ImperfectProblem"
+  },
+  "ImperfectionResult": {
+   "attrs": [],
+   "class": "ImperfectionResult"
+  },
+  "SouthwellFit": {
+   "attrs": [],
+   "class": "SouthwellFit"
+  },
+  "first_limit_point": "first_limit_point(problem,path,spectrum,settings)",
+  "imperfection_load": "imperfection_load(problem,phi,amplitude,lam_cr)",
+  "imperfection_study": "imperfection_study(problem,phi,lam_cr,amplitude,settings,spectrum,lam_stop,stop,refine)",
+  "mode_amplitude": "mode_amplitude(path,phi)",
+  "southwell": "southwell(lam,delta,window)"
+ },
  "toporlogy.solvers.newton": {
   "CODES": "<tuple>",
   "LinearSolveFailure": {

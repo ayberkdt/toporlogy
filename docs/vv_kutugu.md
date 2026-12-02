@@ -2,7 +2,7 @@
 
 `tests/toporlogy/test_catalog_ledger.py` bu kütüğü toplanan testlerle karşılaştırır: her xfail strict (XPASS koşuyu kırar), kütük toplanan strict xfail listesiyle ve test kaynaklarındaki atlama noktalarıyla birebir aynı. Beklenen başarısızlık PASS sayılmaz; atlanan bir arka ucun testi NOT VERIFIED'dır. Yeniden üretim: `python tests/toporlogy/test_catalog_ledger.py --write`.
 
-Toplam 110 strict xfail (27 tanesi yavaş pakette), 25 atlama noktası.
+Toplam 111 strict xfail (27 tanesi yavaş pakette), 25 atlama noktası.
 
 Risk düzeyleri: **low** ölçüt ya da kontrolün kendisi; kod sonucu başka testle doğrulanmış; **medium** açıklanmamış sayısal fark ya da referans yeniden üretilemiyor; **high** kullanıcıya görünen sessiz kabul (yanlış sonuç üretebilir).
 
@@ -120,6 +120,7 @@ Risk düzeyleri: **low** ölçüt ya da kontrolün kendisi; kod sonucu başka te
 | `test_stress_regions.py::test_rs3_region_gradients_against_central_differences[spatial]` | pre-registered check failed | stress_regions + VonMises, Study.evaluate (CPU, torch autograd) | merkezi fark h = 1e-6 yuvarlama bölgesinde: en büyük göreli 2,07e-5; değişmemiş düz kısıt aynı h'de 2,53e-6 (gerilme_bolgesel_fd_tani.txt) | low | POST HOC: Richardson (h = 1e-3), aynı eşik: 3,50e-8 (test_rs3_posthoc_richardson) | docs/olcumler/gerilme_bolgesel_onkayit.md | — |
 | `test_stress_regions.py::test_rs3_region_gradients_against_central_differences[stress_level]` | pre-registered check failed | stress_regions + VonMises, Study.evaluate (CPU, torch autograd) | merkezi fark h = 1e-6 yuvarlama bölgesinde: en büyük göreli 3,86e-6; değişmemiş düz kısıt aynı h'de 2,53e-6 | low | POST HOC: Richardson (h = 1e-3), aynı eşik: 1,82e-8 | docs/olcumler/gerilme_bolgesel_onkayit.md | — |
 | `test_stress_regions.py::test_rr2_three_realisation_gradient_against_central_differences` | pre-registered check failed | stress_regions + VonMises, Study.evaluate (CPU, torch autograd) | merkezi fark h = 1e-6 yuvarlama bölgesinde: en büyük göreli 5,33e-6 (üç gerçekleşme, üç durum çözümü) | low | POST HOC: Richardson (h = 1e-3), aynı eşik: 1,73e-8 (test_rr2_posthoc_richardson) | docs/olcumler/gerilme_bolgesel_onkayit.md | — |
+| `test_imperfection.py::test_im1_linear_response_of_the_imperfection_is_the_scaled_mode` | pre-registered check failed | solvers.imperfection.imperfection_load + scipy spsolve (CPU) | ileri göreli hata 2,63e-10 > 1e-12: çözümün yuvarlaması, cond_1(K0) ~ 2,2e7 (4 x 80 kolon); eşik koşul sayısını hesaba katmamış | low | POST HOC: geri hata 5,9e-17 ≤ 1e-14 ve ileri hata ≤ 1e-8 (test_im1_posthoc_backward_error) | docs/olcumler/burkulma_kusur_onkayit.md | — |
 
 ## 2. Atlama noktaları
 
