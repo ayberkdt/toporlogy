@@ -1,0 +1,80 @@
+......F.....................x........................................... [ 47%]
+.F..s..xx.x.....x.x........................................xx.......x... [ 95%]
+.xx....                                                                  [100%]
+================================== FAILURES ===================================
+________________ test_internal_imports_follow_the_layer_rules _________________
+
+    def test_internal_imports_follow_the_layer_rules() -> None:
+        bad = []
+        for a, b in sorted(edges()):
+            la, lb = layer(a), layer(b)
+            if la != lb and lb not in ALLOWED[la] and (a, b) not in EXCEPTIONS:
+                bad.append(f"{a} ({la}) -> {b} ({lb})")
+>       assert not bad, "imports against the layer rules (docs/gelistirme_plani.md §4.3):\n" + "\n".join(bad)
+E       AssertionError: imports against the layer rules (docs/gelistirme_plani.md §4.3):
+E         fem.follower (physics) -> boundary (boundary)
+E         fem.follower (physics) -> boundary.part (boundary)
+E       assert not ['fem.follower (physics) -> boundary (boundary)', 'fem.follower (physics) -> boundary.part (boundary)']
+
+tests\toporlogy\test_architecture.py:122: AssertionError
+__________________ test_ledger_lists_exactly_the_skip_sites ___________________
+
+    def test_ledger_lists_exactly_the_skip_sites() -> None:
+        listed = {(s["file"], s["site"]) for s in ledger()["skips"]}
+        found = skip_sites()
+>       assert not found - listed, f"skip sites missing from docs/vv_kutugu.json: {sorted(found - listed)}"
+E       AssertionError: skip sites missing from docs/vv_kutugu.json: [('tests/toporlogy/test_step_export.py', 'needs_reader = pytest.mark.skipif(not READER, reason="TOPORLOGY_STEP_READER (a Python with gmsh) not set")')]
+E       assert not ({('tests/toporlogy/test_baseline.py', 'pytest.skip("post steps need the post extra (pyvista)")'), ('tests/toporlogy/te...es_investigation.py', 'pytest.skip(f"{name}: pair {want} not reached under the memory rule (last {last_pair})")'), ...} - {('tests/toporlogy/test_baseline.py', 'pytest.skip("post steps need the post extra (pyvista)")'), ('tests/toporlogy/te...es_investigation.py', 'pytest.skip(f"{name}: pair {want} not reached under the memory rule (last {last_pair})")'), ...})
+
+tests\toporlogy\test_catalog_ledger.py:107: AssertionError
+============================== warnings summary ===============================
+tests/toporlogy/test_sweep_post.py::test_sweep_post_real[r5_onebody]
+  D:\Masaustu\Topology Optimization\src\toporlogy\optimization\study.py:507: MMASubproblemWarning: MMA step 1: the subproblem dual did not converge (ABNORMAL_TERMINATION_IN_LNSRCH, 2 L-BFGS-B iterations, residual 1.88e-01 > 1.2e-06); the step uses the last multipliers
+    xnew = self.optimizer.step(x, ev.f0, ev.df0, ev.g, ev.dg, cfn)
+
+tests/toporlogy/test_sweep_post.py::test_sweep_post_real[r5_onebody]
+  D:\Masaustu\Topology Optimization\src\toporlogy\optimization\study.py:507: MMASubproblemWarning: MMA step 3: the subproblem dual did not converge (ABNORMAL_TERMINATION_IN_LNSRCH, 3 L-BFGS-B iterations, residual 1.68e-01 > 1.2e-06); the step uses the last multipliers
+    xnew = self.optimizer.step(x, ev.f0, ev.df0, ev.g, ev.dg, cfn)
+
+tests/toporlogy/test_sweep_post.py::test_sweep_post_real[r5_onebody]
+  D:\Masaustu\Topology Optimization\src\toporlogy\optimization\study.py:507: MMASubproblemWarning: MMA step 9: the subproblem dual did not converge (ABNORMAL_TERMINATION_IN_LNSRCH, 4 L-BFGS-B iterations, residual 9.56e-02 > 1.1e-06); the step uses the last multipliers
+    xnew = self.optimizer.step(x, ev.f0, ev.df0, ev.g, ev.dg, cfn)
+
+tests/toporlogy/test_sweep_post.py::test_sweep_post_real[r5_onebody]
+  D:\Masaustu\Topology Optimization\src\toporlogy\optimization\study.py:507: MMASubproblemWarning: MMA step 17: the subproblem dual did not converge (ABNORMAL_TERMINATION_IN_LNSRCH, 4 L-BFGS-B iterations, residual 6.37e-02 > 1.1e-06); the step uses the last multipliers
+    xnew = self.optimizer.step(x, ev.f0, ev.df0, ev.g, ev.dg, cfn)
+
+tests/toporlogy/test_sweep_post.py::test_sweep_post_real[r5_onebody]
+  D:\Masaustu\Topology Optimization\src\toporlogy\optimization\study.py:507: MMASubproblemWarning: MMA step 19: the subproblem dual did not converge (ABNORMAL_TERMINATION_IN_LNSRCH, 4 L-BFGS-B iterations, residual 6.24e-02 > 1.1e-06); the step uses the last multipliers
+    xnew = self.optimizer.step(x, ev.f0, ev.df0, ev.g, ev.dg, cfn)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  could not import 'gmsh': No module named 'gmsh'
+cuda     NOT VERIFIED  no test of this backend was selected
+baseline bitwise       reference environment: x, xphys and geometry files compared bit for bit
+  lbracket_bore3d        max relative difference 0.00e+00
+  cantilever3d           max relative difference 0.00e+00
+  split_connectivity2d   max relative difference 0.00e+00
+  mbb2d                  max relative difference 0.00e+00
+  symmetric_am3d         max relative difference 0.00e+00
+  multiload3d            max relative difference 0.00e+00
+  eigenfrequency2d       max relative difference 0.00e+00
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+=========================== short test summary info ===========================
+SKIPPED [1] tests\toporlogy\test_post_cantilever.py:24: could not import 'gmsh': No module named 'gmsh'
+XFAIL tests/toporlogy/test_units.py::test_u8_compliance_in_mm_and_n_scales_exactly - pre-registered U8 (1e-12 relative) FAILED on the first run: the compliance ratio differs from 1000^2 / 210000 by 3.75e-12 relative. Not verified why; the moduli and loads scale exactly (post hoc test below), so the solve's rounding (cond K about 1e8-1e11 with Emin) is the likely source, which the threshold did not provide for
+XFAIL tests/toporlogy/test_sweep_post.py::test_sweep_post_real[r3_bores] - Hausdorff 0.79 h_f (> 0.6 h_f)
+XFAIL tests/toporlogy/test_sweep_post.py::test_sweep_post_real[r2_mbb] - volume -1.67 % (> 1 %), Hausdorff 0.72 h_f (> 0.6 h_f)
+XFAIL tests/toporlogy/test_sweep_post.py::test_sweep_post_analytic[p05_thin_plate] - volume vs exact solid +5.6 % (1.25-element plate; vs target -1.0 %)
+XFAIL tests/toporlogy/test_sweep_post.py::test_sweep_post_real[r1_cantilever] - T10/voxel compliance ratio 0.972 -> 0.865 between tet sizes 1.0 h and 0.5 h (12.4 % > 5 %)
+XFAIL tests/toporlogy/test_sweep_post.py::test_sweep_post_real[r4_robust] - Hausdorff 0.67 h_f (> 0.6 h_f)
+XFAIL tests/toporlogy/test_buckling_geometry.py::test_a6_exclusion_result_depends_on_the_zone_size - A6 pre-registered check failed (first run 2026-11-26): lambda1(r = 0.1) / lambda1(r = 0.025) - 1 = 9.7e-5 (bound >= 0.10): once the clamp-end mode is removed the mode sits at the opening corner, away from every zone
+XFAIL tests/toporlogy/test_buckling_geometry.py::test_gc8_staircase_compliance_against_the_nominal_series_bar - GC8 pre-registered check failed (first run 2026-11-26): staircase h = 1/4 compliance 0.67561, nominal series value 0.625 (+8.1 %, bound 5 %); post-hoc in burkulma_geometri.md
+XFAIL tests/toporlogy/test_buckling_geometry.py::test_rl2b_whole_cluster_aggregate_is_differentiable - RL2b pre-registered check failed (first run 2026-11-26): whole-cluster asymmetry 1.079e-5 > 1e-5 and AD vs FD 1.16e-6 > 1e-6; post-hoc in burkulma_geometri.md
+XFAIL tests/toporlogy/test_buckling_geometry.py::test_gc4_neck_thickness - GC4 pre-registered check failed (first run 2026-11-26): neck centre-line local thickness 4.084-4.569 at the threshold stage, 4.084-4.343 final (bound 4 +- 0.5)
+XFAIL tests/toporlogy/test_buckling_geometry.py::test_sp2_low_stress_exponent_produces_a_spurious_mode - SP2 pre-registered check failed (first run 2026-11-26): pg = 1 gives lambda1 ratio 0.768 (bound <= 0.5) and a mode-1 low-density share 0.026 (bound >= 0.5): no spurious mode on this design
+FAILED tests/toporlogy/test_architecture.py::test_internal_imports_follow_the_layer_rules
+FAILED tests/toporlogy/test_catalog_ledger.py::test_ledger_lists_exactly_the_skip_sites
+2 failed, 137 passed, 1 skipped, 11 xfailed, 5 warnings in 1425.32s (0:23:45)

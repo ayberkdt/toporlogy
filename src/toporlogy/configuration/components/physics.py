@@ -114,9 +114,9 @@ def register_physics() -> None:
                                      cutoff_max=cutoff_max, density_exponent=density_exponent, policy=cutoff_policy)
         follower: tuple[Any, ...] = ()
         if follower_where is not None:
-            from toporlogy.fem.follower import FollowerPressure
-            follower = (FollowerPressure.on_selection(d, checked_selector(ctx, follower_where, "follower_where"),
-                                                      float(follower_p), "follower_pressure"),)
+            from toporlogy.boundary.loads import follower_pressure
+            follower = (follower_pressure(d, checked_selector(ctx, follower_where, "follower_where"),
+                                          float(follower_p), "follower_pressure"),)
         elif follower_p != 0.0:
             raise ValueError("follower_p needs follower_where (a selector)")
         return NonlinearElasticity(d, cs.fixed, nu=ctx.material["nu"], material=material,

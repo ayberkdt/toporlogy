@@ -1,0 +1,19 @@
+[{'tag': 1, 'mass': 454.3831161732699, 'faces': 17465}] [{'tag': 1, 'mass': 454383116173.2712, 'faces': 17465}]
+..sphere {'faces': 18236, 'holes': 0, 'breps': 1, 'triangles': 18236, 'area_rel': 0.0, 'volume_rel': 2.220446049250313e-15, 'plane_err': 5.598281907745425e-17}
+.{'mm': 47.99999999999999, 'cm': 47999.99999999999, 'm': 47999999999.99999}
+.holed_block {'faces': 10, 'holes': 2, 'breps': 1, 'triangles': 192, 'area_rel': 0.0, 'volume_rel': 2.220446049250313e-16, 'plane_err': 0.0} {'path': 'C:\\Users\\ayber\\AppData\\Local\\Temp\\pytest-of-ayber\\pytest-3042\\test_st4_opencascade_reads_the0\\holed_block.step', 'volumes': [{'tag': 1, 'mass': 47.99999999999999, 'faces': 10}], 'surfaces': 10, 'bbox': [-1e-07, -1e-07, -1e-07, 5.0000001, 5.0000001, 2.0000001]}
+.tube {'faces': 17465, 'holes': 0, 'breps': 1, 'triangles': 17472, 'area_rel': -5.551115123125783e-16, 'volume_rel': 5.6621374255882984e-14, 'plane_err': 2.4435347317717523e-10} {'path': 'C:\\Users\\ayber\\AppData\\Local\\Temp\\pytest-of-ayber\\pytest-3042\\test_st4_opencascade_reads_the1\\tube.step', 'volumes': [{'tag': 1, 'mass': 454.3831161732699, 'faces': 17465}], 'surfaces': 17465, 'bbox': [1.36554055171013, 1.365500044801237, 1.9067359115025835, 12.63465619565257, 12.634637337276233, 8.093814602203265]}
+.tube {'faces': 17465, 'holes': 0, 'breps': 1, 'triangles': 17472, 'area_rel': -5.551115123125783e-16, 'volume_rel': 5.6621374255882984e-14, 'plane_err': 2.4435347317717523e-10}
+.holed_block {'faces': 10, 'holes': 2, 'breps': 1, 'triangles': 192, 'area_rel': 0.0, 'volume_rel': 2.220446049250313e-16, 'plane_err': 0.0}
+.sphere {'faces': 18236, 'holes': 0, 'breps': 1, 'triangles': 18236, 'area_rel': 0.0, 'volume_rel': 2.220446049250313e-15, 'plane_err': 5.598281907745425e-17} {'path': 'C:\\Users\\ayber\\AppData\\Local\\Temp\\pytest-of-ayber\\pytest-3042\\test_st4_opencascade_reads_the2\\sphere.step', 'volumes': [{'tag': 1, 'mass': 699.2665809507822, 'faces': 18236}], 'surfaces': 18236, 'bbox': [2.477420880530748, 2.477420873592733, 2.4774210937713974, 13.522579163295125, 13.522579164005046, 13.522579160421685]}
+.two_cubes {'faces': 12, 'holes': 0, 'breps': 2, 'triangles': 96, 'area_rel': 0.0, 'volume_rel': 0.0, 'plane_err': 0.0} {'path': 'C:\\Users\\ayber\\AppData\\Local\\Temp\\pytest-of-ayber\\pytest-3042\\test_st4_opencascade_reads_the3\\two_cubes.step', 'volumes': [{'tag': 1, 'mass': 7.999999999999998, 'faces': 6}, {'tag': 2, 'mass': 7.999999999999998, 'faces': 6}], 'surfaces': 12, 'bbox': [-1e-07, -1e-07, -1e-07, 5.0000001, 2.0000001, 2.0000001]}
+.two_cubes {'faces': 12, 'holes': 0, 'breps': 2, 'triangles': 96, 'area_rel': 0.0, 'volume_rel': 0.0, 'plane_err': 0.0}
+.sphere 18236 18236 6049355
+tube 17465 17472 5808030
+...
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+14 passed in 104.00s (0:01:43)

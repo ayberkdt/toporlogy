@@ -591,6 +591,7 @@
      "stl",
      "ply"
     ],
+    "length_unit": null,
     "name": "part",
     "print_stock": true,
     "type": "export"

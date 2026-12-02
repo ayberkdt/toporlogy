@@ -75,7 +75,8 @@ from toporlogy.boundary.constrained import (
 )
 from toporlogy.boundary.loads import (
     Applied, BearingLoad, BodyForce, BodyForceCompliance, Load, NodalForces, PointLoad, Pressure, RemoteForce,
-    RemoteMoment, SurfaceForce, Torque, Traction, body_force_matrix, design_load_solve, rigid_distribution,
+    RemoteMoment, SurfaceForce, Torque, Traction, body_force_matrix, design_load_solve, follower_pressure,
+    rigid_distribution,
 )
 from toporlogy.boundary.report import (
     CheckReport, Issue,
@@ -92,7 +93,7 @@ __all__ = [
     "Support", "Fixed", "Roller", "SymmetrySupport", "PinnedBore", "ElasticSupport",
     # loads
     "Load", "Applied", "NodalForces", "PointLoad", "SurfaceForce", "Traction", "Pressure", "BearingLoad",
-    "RemoteForce", "RemoteMoment", "Torque", "BodyForce",
+    "RemoteForce", "RemoteMoment", "Torque", "BodyForce", "follower_pressure",
     # cases, physics, checks
     "LoadCase", "Combination", "BoundaryConditions", "ConstraintSet", "ConstrainedElasticity", "PerCaseSupports",
     "Issue", "CheckReport", "part_info", "PartInfo", "rigid_distribution", "reaction_forces",

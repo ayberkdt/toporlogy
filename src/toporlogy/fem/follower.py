@@ -14,7 +14,8 @@ At u = 0 both give −p A n / (corners) per corner, the nodal load of ``Pressure
 The load stiffness is not symmetric in general (it is for a pressure on a closed surface), so a solver of
 :class:`~toporlogy.fem.nonlinear.NonlinearElasticity` with follower loads factors the full tangent by sparse LU. The
 pressure does not depend on the design: the design gradient has no load term, the adjoint solve uses the
-transposed tangent. Pre-registered checks: ``docs/olcumler/takipci_yuk_onkayit.md``.
+transposed tangent. Faces from a selector: :func:`toporlogy.boundary.loads.follower_pressure`. Pre-registered
+checks: ``docs/olcumler/takipci_yuk_onkayit.md``.
 """
 from __future__ import annotations
 
@@ -45,7 +46,8 @@ class FollowerPressure:
     """Pressure ``p`` on boundary ``facets`` that follows the deformed surface (module notes).
 
     ``facets``: node numbers, (n, 2) edges in 2-D or (n, 4) faces in 3-D, oriented as in the module notes (use
-    :meth:`on_selection` to take the complete surface faces of a selection with that orientation)."""
+    :func:`toporlogy.boundary.loads.follower_pressure` to take the complete surface faces of a selection with that
+    orientation)."""
 
     def __init__(self, domain: Domain, facets: Any, p: float, name: str | None = None) -> None:
         require_grid(domain, "FollowerPressure")
@@ -74,32 +76,6 @@ class FollowerPressure:
         self._rows = np.repeat(self.dofs, nc * dim, axis=1).ravel()
         self._cols = np.tile(self.dofs, (1, nc * dim)).ravel()
         assert len(self._rows) == nd * nc * dim
-
-    @classmethod
-    def on_selection(cls, domain: Domain, where: Any, p: float, name: str | None = None) -> FollowerPressure:
-        """The complete surface faces of selector ``where`` (as :class:`~toporlogy.boundary.loads.Pressure`), each
-        oriented so that its right-hand normal is the outward staircase normal."""
-        from toporlogy.boundary import EmptySelectionError
-        from toporlogy.boundary.part import PartInfo
-        info = PartInfo(domain)
-        nodes = where.select(info)
-        sel, _ = info.patch(nodes, False)
-        if not len(sel):
-            raise EmptySelectionError(f"{name or 'FollowerPressure'}: the selection contains no complete surface face")
-        F, N, _, _ = info.faces
-        fac, nrm = F[sel], N[sel]
-        X = domain.node_coords()
-        if domain.dim == 2:
-            t = X[fac[:, 1]] - X[fac[:, 0]]
-            flip = np.einsum("ij,ij->i", t @ _J.T, nrm) < 0
-            fac = np.where(flip[:, None], fac[:, ::-1], fac)
-        else:
-            fac = fac[:, [0, 1, 3, 2]]                    # lexicographic corners → a cycle
-            a = X[fac[:, 1]] - X[fac[:, 0]]
-            b = X[fac[:, 3]] - X[fac[:, 0]]
-            flip = np.einsum("ij,ij->i", np.cross(a, b), nrm) < 0
-            fac = np.where(flip[:, None], fac[:, ::-1], fac)
-        return cls(domain, fac, p, name)
 
     # ------------------------------------------------------------------ element level
     def _current(self, u: np.ndarray) -> np.ndarray:

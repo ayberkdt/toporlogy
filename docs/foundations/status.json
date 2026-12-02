@@ -524,7 +524,7 @@
   "core.properties (new)",
   "core.viscoelastic, core.creep, core.viscoplastic, core.spectral, core.cure (new); core.anisotropy aggregate_moduli, universal_anisotropy_index, zener_ratio",
   "fem.mesh.history.HistoryProblem (new); optimization.viscoelastic_topology (new)",
-  "gaps round 1: solvers.imperfection (new); TransientHeat.march / Newmark.march and physics option checkpoint_every; Result.converged now also requires feasibility (behaviour change); OC and SiMPL accept several volume-like constraints (max_cycles, n_unconverged); checkpoints carry a physics state when the physics provides checkpoint_state(); ConfigEvaluator(workers=k) and explore --workers; fem.mesh.problem refuses a non-positive thickness"
+  "gaps round 1: solvers.imperfection (new); TransientHeat.march / Newmark.march and physics option checkpoint_every; Result.converged now also requires feasibility (behaviour change); OC and SiMPL accept several volume-like constraints (max_cycles, n_unconverged); checkpoints carry a physics state when the physics provides checkpoint_state(); ConfigEvaluator(workers=k) and explore --workers; fem.mesh.problem refuses a non-positive thickness; fem.follower.FollowerPressure and boundary.loads.follower_pressure (new), NonlinearElasticity(follower=...), physics option follower_where / follower_p; core.material_field.fibre_constants / stiffness_along, design.orientation.fibre_direction / OrientationTensorFilter, the 3-D angle block (elevation_bounds / elevation_start / keep_elevation); post.write_step (new), export_result(length_unit=), export step formats step and length_unit"
  ],
  "runs": [
   "collect-only f1ff694: 2584 collected, exit 0",

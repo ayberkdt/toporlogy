@@ -12,12 +12,12 @@ import scipy.sparse.linalg as spla
 from scipy.optimize import brentq
 
 from toporlogy.boundary import Pressure, SurfaceNodes, Where
+from toporlogy.boundary.loads import follower_pressure
 from toporlogy.boundary.part import PartInfo
 from toporlogy.configuration.build import build_setup
 from toporlogy.configuration.registry import ConfigError
 from toporlogy.core.constitutive import J2Plasticity, LinearElastic
 from toporlogy.core.domain import Domain
-from toporlogy.fem.follower import FollowerPressure
 from toporlogy.fem.nonlinear import NonlinearConvergenceError, NonlinearElasticity
 
 HERE = Path(__file__).resolve().parent
@@ -67,7 +67,7 @@ def test_fl0_default_path_is_bit_identical_to_the_code_before_the_change() -> No
 def test_fl1_reference_load_equals_the_dead_face_pressure(dim: int, which: str) -> None:
     d = _domains()[dim - 2]
     where = _right(float(d.shape[0] * d.h)) if which == "right" else SurfaceNodes()
-    fol = FollowerPressure.on_selection(d, where, 0.7).force(np.zeros(d.ndof))
+    fol = follower_pressure(d, where, 0.7).force(np.zeros(d.ndof))
     dead = _dead(d, where, 0.7)
     assert np.abs(fol - dead).max() <= 1e-14 * np.abs(dead).max()
 
@@ -76,7 +76,7 @@ def test_fl1_reference_load_equals_the_dead_face_pressure(dim: int, which: str) 
 @pytest.mark.parametrize("dim", [2, 3])
 def test_fl2_load_stiffness_against_central_differences(dim: int) -> None:
     d = _domains()[dim - 2]
-    fp = FollowerPressure.on_selection(d, SurfaceNodes(), 0.7)
+    fp = follower_pressure(d, SurfaceNodes(), 0.7)
     u = _random_u(d, 1)
     K = fp.stiffness(u).toarray()
     step = 1e-6
@@ -94,7 +94,7 @@ def test_fl2_load_stiffness_against_central_differences(dim: int) -> None:
 @pytest.mark.parametrize("dim", [2, 3])
 def test_fl3_forces_turn_with_a_rigid_rotation(dim: int) -> None:
     d = _domains()[dim - 2]
-    fp = FollowerPressure.on_selection(d, SurfaceNodes(), 0.7)
+    fp = follower_pressure(d, SurfaceNodes(), 0.7)
     u = _random_u(d, 2)
     Q = _rotation(d)
     X = d.node_coords()
@@ -111,12 +111,12 @@ def test_fl4_closed_surface_is_balanced_and_symmetric_an_open_one_is_not(dim: in
     d = _domains()[dim - 2]
     p = 0.7
     u = _random_u(d, 3)
-    closed = FollowerPressure.on_selection(d, SurfaceNodes(), p)
+    closed = follower_pressure(d, SurfaceNodes(), p)
     area = len(closed.facets) * (d.h * d.thickness if dim == 2 else d.h * d.h)
     assert np.linalg.norm(closed.resultant(u)) <= 1e-12 * p * area
     K = closed.stiffness(u).toarray()
     asym = np.abs(K - K.T).max() / np.abs(K).max()
-    Ko = FollowerPressure.on_selection(d, _right(float(d.shape[0] * d.h)), p).stiffness(u).toarray()
+    Ko = follower_pressure(d, _right(float(d.shape[0] * d.h)), p).stiffness(u).toarray()
     asym_open = np.abs(Ko - Ko.T).max() / np.abs(Ko).max()
     print(f"FL4 {dim}-D: closed {asym:.2e}, open {asym_open:.2e}")
     assert asym <= 1e-12
@@ -139,7 +139,7 @@ def _bar_supports(d: Domain) -> np.ndarray:
 def _bar_stretch(d: Domain, p: float, follower: bool) -> tuple[float, float]:
     L = float(d.shape[0] * d.h)
     where = _right(L)
-    fol = (FollowerPressure.on_selection(d, where, p),) if follower else ()
+    fol = (follower_pressure(d, where, p),) if follower else ()
     ph = NonlinearElasticity(d, _bar_supports(d), nu=NU, material="svk", load_steps=4, rtol=1e-12, follower=fol)
     F = np.zeros(d.ndof) if follower else _dead(d, where, p)
     U = ph.solve_numpy(np.ones(ph.n_elements), F)[:, 0]
@@ -184,7 +184,7 @@ def _cantilever(p: float = 0.05) -> tuple[NonlinearElasticity, np.ndarray, np.nd
     X = d.node_coords()
     left = np.flatnonzero(np.isclose(X[:, 0], 0.0))
     top = Where(lambda Y: Y[:, 1] >= 4.0 - 1e-9, label="top")
-    fp = FollowerPressure.on_selection(d, top, p)
+    fp = follower_pressure(d, top, p)
     ph = NonlinearElasticity(d, (2 * left[:, None] + np.arange(2)).ravel(), nu=NU, material="svk", load_steps=4,
                              rtol=1e-12, follower=(fp,))
     tip = np.flatnonzero(np.isclose(X[:, 0], 12.0))
@@ -242,7 +242,7 @@ def test_fl8_refusals() -> None:
     X = d.node_coords()
     left = np.flatnonzero(np.isclose(X[:, 0], 0.0))
     fixed = (2 * left[:, None] + np.arange(2)).ravel()
-    fp = FollowerPressure.on_selection(d, _right(6.0), 0.01)
+    fp = follower_pressure(d, _right(6.0), 0.01)
     with pytest.raises(ValueError, match="finite-strain"):
         NonlinearElasticity(d, fixed, material=LinearElastic(np.eye(3)), follower=(fp,))
     with pytest.raises(ValueError):

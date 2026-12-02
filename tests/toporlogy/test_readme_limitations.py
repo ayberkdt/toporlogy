@@ -49,15 +49,32 @@ def _export_refuses(fmt: str) -> bool:
     return False
 
 
+def _step_refuses_cavity() -> bool:
+    import tempfile
+
+    import numpy as np
+
+    from toporlogy.post import write_step
+    from toporlogy.post.export import voxel_surface
+    m = np.ones((3, 3, 3), bool)
+    m[1, 1, 1] = False
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            write_step(Path(tmp) / "cavity.step", *voxel_surface(m))
+        except ValueError as e:
+            return "volume" in str(e)
+    return False
+
+
 def _continuation_refuses_follower() -> bool:
     import numpy as np
 
     from toporlogy.boundary import SurfaceNodes
     from toporlogy.core.domain import Domain
-    from toporlogy.fem.follower import FollowerPressure
+    from toporlogy.boundary.loads import follower_pressure
     from toporlogy.fem.nonlinear import NonlinearElasticity
     d = Domain((3, 2), h=1.0)
-    ph = NonlinearElasticity(d, [0, 1, 6, 7], follower=(FollowerPressure.on_selection(d, SurfaceNodes(), 0.01),))
+    ph = NonlinearElasticity(d, [0, 1, 6, 7], follower=(follower_pressure(d, SurfaceNodes(), 0.01),))
     try:
         ph.continuation_problem(np.ones(ph.n_elements), np.zeros(d.ndof))
     except ValueError as e:
@@ -79,7 +96,8 @@ PAIRS: list[tuple[str, Callable[[], bool]]] = [
      lambda: not any("plastic" in n or "dissipation" in n for n in REGISTRY.names("response"))),
     ("No contact.", lambda: not any("contact" in n for n in REGISTRY.names("load"))),
     ("they are not in path following (`continuation_problem` refuses them)", _continuation_refuses_follower),
-    ("STEP or other B-rep output (STL/PLY/OBJ only)", lambda: _export_refuses("step")),
+    ("IGES or a STEP of smooth (NURBS) surfaces", lambda: _export_refuses("iges")),
+    ("refuses a part with an inner cavity", _step_refuses_cavity),
     ("Branch switching follows one vector at a multiple critical point",
      lambda: hasattr(continuation, "switch_branch")),
 ]

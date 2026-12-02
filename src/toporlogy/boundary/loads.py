@@ -9,6 +9,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from toporlogy.core.domain import Domain
 from toporlogy.fem.elastic import Elasticity
+from toporlogy.fem.follower import FollowerPressure
 from toporlogy.geometry import Bore
 from toporlogy.optimization.responses import EvalContext, Response
 from typing import Any
@@ -338,6 +339,32 @@ def _bearing_vectors(er: np.ndarray, A: np.ndarray, F: np.ndarray, axis: np.ndar
             g -= np.outer(w / w.sum(), g.sum(axis=0) - Fr)          # exact resultant (tiny correction)
             f += g
     return f
+
+
+
+def follower_pressure(domain: Domain, where: Selector, p: float, name: str | None = None) -> FollowerPressure:
+    """:class:`~toporlogy.fem.follower.FollowerPressure` ``p`` on the complete surface faces of selector ``where``
+    (the faces :class:`Pressure` loads), each oriented so that its right-hand normal is the outward staircase
+    normal."""
+    info = PartInfo(domain)
+    nodes = where.select(info)
+    sel, _ = info.patch(nodes, False)
+    if not len(sel):
+        raise EmptySelectionError(f"{name or 'FollowerPressure'}: the selection contains no complete surface face")
+    F, N, _, _ = info.faces
+    fac, nrm = F[sel], N[sel]
+    X = domain.node_coords()
+    if domain.dim == 2:
+        t = X[fac[:, 1]] - X[fac[:, 0]]
+        flip = np.einsum("ij,ij->i", t @ np.array([[0.0, -1.0], [1.0, 0.0]]), nrm) < 0     # J t, J = [[0, 1], [-1, 0]]
+        fac = np.where(flip[:, None], fac[:, ::-1], fac)
+    else:
+        fac = fac[:, [0, 1, 3, 2]]                    # lexicographic corners -> a cycle
+        a = X[fac[:, 1]] - X[fac[:, 0]]
+        b = X[fac[:, 3]] - X[fac[:, 0]]
+        flip = np.einsum("ij,ij->i", np.cross(a, b), nrm) < 0
+        fac = np.where(flip[:, None], fac[:, ::-1], fac)
+    return FollowerPressure(domain, fac, p, name)
 
 
 class BearingLoad(Load):

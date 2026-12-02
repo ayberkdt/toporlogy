@@ -1323,6 +1323,13 @@
    "backend": "sympy (manufactured source)",
    "covers": "NH2/NH3 manufactured-solution convergence",
    "status_when_skipped": "NOT VERIFIED"
+  },
+  {
+   "file": "tests/toporlogy/test_step_export.py",
+   "site": "needs_reader = pytest.mark.skipif(not READER, reason=\"TOPORLOGY_STEP_READER (a Python with gmsh) not set\")",
+   "backend": "gmsh / OpenCASCADE (ayrı yorumlayıcı, TOPORLOGY_STEP_READER)",
+   "covers": "STEP dosyasının bağımsız okunması: hacim, yüz sayısı, birim (ST4, ST5, ST9'un OpenCASCADE yarısı)",
+   "status_when_skipped": "NOT VERIFIED"
   }
  ]
 }

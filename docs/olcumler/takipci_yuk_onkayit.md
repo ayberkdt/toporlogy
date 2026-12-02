@@ -71,3 +71,11 @@ katı); sorun takipçi koduna özgü değil.
 **İlk koşudan sonra eklenen (post hoc):** `test_fl7_posthoc_design_gradient_at_a_load_the_solver_reaches`, aynı
 eşiklerle p = 0,005: adjoint 7,19e-10, transpozesiz 8,61e-2 (`takipci_yuk_fl7_posthoc.txt`). Ön kayıtlı FL7 strict
 xfail (`NonlinearConvergenceError`) ve `docs/vv_kutugu.json`'da.
+
+**Sonradan düzeltilen (2026-12-02, STEP turunun regresyon koşusunda bulundu, `step_cikti_regresyon.txt`):**
+`test_architecture.py::test_internal_imports_follow_the_layer_rules` kırıldı: `FollowerPressure.on_selection`
+fizik katmanından (`fem.follower`) sınır katmanını (`boundary`, `boundary.part`) içe aktarıyordu. Bu turun FL
+regresyon koşusu mimari testini içermediği için kaçtı. Seçiciden yüz kuran kod değişmeden
+`boundary.loads.follower_pressure(domain, where, p, name)`'e taşındı; `on_selection` kaldırıldı, bütün çağıranlar
+(YAML fiziği, testler) güncellendi. Sayısal davranış aynı; FL testleri taşımadan sonra yeniden koşuldu
+(`step_cikti_regresyon2.txt`).

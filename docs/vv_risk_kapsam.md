@@ -4,15 +4,15 @@ Kaynak: `tests/toporlogy/_vv_layers.py` (dosya → katman sınıflaması elle, d
 
 | Katman | core | geometry | boundary | design | fem | solvers | optimization | optimizers | configuration | execution | post | references |
 |:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| U unit / property | 43/661 | 3/30 | 1/11 | 14/175 | 24/320 | 7/102 | 29/402 | 7/110 | 11/139 | 4/34 | 5/68 | — |
+| U unit / property | 43/661 | 3/30 | 1/11 | 14/175 | 24/320 | 7/102 | 29/402 | 7/110 | 12/147 | 4/34 | 6/76 | — |
 | MP material point | 41/568 | — | — | 10/150 | 24/257 | 2/44 | 22/251 | 7/115 | 8/109 | 1/13 | 4/55 | — |
 | EL element patch / quadrature | 14/182 | — | — | 3/32 | 21/283 | 3/53 | 6/74 | 3/36 | 3/40 | 2/23 | 3/40 | — |
 | AS assembly / BC / reactions | 14/192 | 1/23 | 7/77 | 2/59 | 21/268 | 7/98 | 4/90 | 2/59 | 3/49 | — | 1/20 | — |
 | AN analytical / MMS | 54/757 | — | 1/11 | 10/155 | 61/708 | 12/177 | 39/484 | 9/143 | 14/186 | 3/36 | 3/44 | — |
-| IS independent solver / implementation | 31/366 | — | 1/14 | 5/104 | 38/490 | 11/185 | 14/174 | 4/86 | 6/99 | 2/23 | 1/24 | — |
+| IS independent solver / implementation | 31/366 | — | 1/14 | 5/104 | 38/490 | 11/185 | 14/174 | 4/86 | 7/107 | 2/23 | 2/32 | — |
 | OG optimization / KKT / gradient | 36/389 | — | 4/40 | 21/241 | 54/527 | 7/98 | 66/639 | 28/319 | 32/341 | 10/106 | 3/54 | — |
-| E2E end-to-end geometry | 4/56 | 5/39 | — | 2/13 | 7/85 | — | 12/108 | 1/21 | 5/51 | 2/23 | 11/91 | — |
-| IC integration / compatibility | 19/177 | 2/34 | 4/30 | 13/147 | 25/229 | 1/4 | 27/260 | 11/134 | 37/346 | 19/167 | 1/8 | 1/11 |
+| E2E end-to-end geometry | 4/56 | 5/39 | — | 2/13 | 7/85 | — | 12/108 | 1/21 | 6/59 | 2/23 | 12/99 | — |
+| IC integration / compatibility | 19/177 | 2/34 | 4/30 | 13/147 | 25/229 | 1/4 | 27/260 | 11/134 | 38/354 | 19/167 | 3/20 | 1/11 |
 | PF performance | — | — | 2/25 | 1/14 | 4/45 | 3/37 | 4/27 | 1/14 | 2/22 | 1/1 | — | — |
 
 Boş hücreler (açık risk adayı; her biri bir risk değildir, örn. `references` için çoğu katman anlamsız):
@@ -200,6 +200,7 @@ Katman sınıflaması (dosya → katmanlar):
 - `test_spectral_second.py`: U, AN, IS
 - `test_speedups.py`: IS, OG, PF
 - `test_start_design.py`: U, IC
+- `test_step_export.py`: U, IS, E2E, IC
 - `test_strength.py`: MP
 - `test_stress.py`: AN, OG
 - `test_stress_lbracket.py`: OG, E2E

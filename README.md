@@ -63,7 +63,7 @@ pip install -e ".[post,fast,mesh,dev]" # everything
 
 | Extra | Adds | Needed for |
 |:---|:---|:---|
-| `post` | pyvista, vtk, numba | surfaces, manufacturing checks, STL/PLY/OBJ export |
+| `post` | pyvista, vtk, numba | surfaces, manufacturing checks, STL/PLY/OBJ and faceted STEP export |
 | `fast` | pypardiso | MKL PARDISO direct solver (SuperLU otherwise) |
 | `mesh` | gmsh | tetrahedral (T10) re-analysis of the finished part |
 | `plot` | matplotlib | plots |
@@ -298,7 +298,7 @@ module, class and config component has one name: there are no alias modules and 
 | Preliminary design | `optimization` (`design_space`, `surrogate`, `acquisition`, `history_matching`, `exploration`), `execution.exploration_runs` | Gaussian-process (Kriging) surrogate with REML hyperparameters and closed-form leave-one-out; recursive two-fidelity co-Kriging; log expected improvement, probability of feasibility, 2-D expected hypervolume improvement; history-matching waves that rule out the space that cannot meet the requirements; diverse candidates verified by real runs; a run cache keyed by the resolved config and the source code |
 | Optimisation | `optimizers`, `optimization.study` | OC and SiMPL (volume-like constraints, one or several), MMA and GCMMA (any number of constraints), β continuation, multiplier updates, move-limit control; run folders with git revision |
 | Configuration | `configuration` (`registry`, `catalog`, `units`) | YAML components; schema version and unit-checked values; versioned catalogs of elements, physics, solvers, benchmarks and materials; a compatibility matrix checked at build time |
-| Post-processing | `post` | density → signed distance → topology-preserving opening/closing → exact functional faces → smooth surface (optionally clipped to the exact CAD envelope) → manufacturing checks → T10 re-analysis with a mesh-convergence verdict → STL/PLY/OBJ; symmetry report |
+| Post-processing | `post` | density → signed distance → topology-preserving opening/closing → exact functional faces → smooth surface (optionally clipped to the exact CAD envelope) → manufacturing checks → T10 re-analysis with a mesh-convergence verdict → STL/PLY/OBJ, faceted STEP; symmetry report |
 
 ## Materials and tensors
 
@@ -444,6 +444,7 @@ constraints:
 | One-way thermoelasticity (`fem.thermoelastic`), differentiable in modulus, conductivity and thermal load | free and constrained expansion (plane stress, plane strain, 3-D), rotated orthotropic α, layered conduction to 1e-12; design gradient to central differences; cutting either coupling chain is detected | [`termoelastisite_onkayit.md`](docs/olcumler/termoelastisite_onkayit.md) |
 | Transient heat (`fem.transient_heat`, θ-method) and Newmark structural dynamics (`fem.dynamics_newmark`, Rayleigh damping), both differentiable through time; `Study` physics `transient_heat` and `dynamics_newmark` with `transient_thermal_compliance` and `dynamic_compliance` | backward Euler order 1.00, Crank–Nicolson 2.00, conservation to 1e-12; Newmark energy conserved to 1e-12, damping decay to 1.3e-4, order 2 against the modal solution; in `Study`: value = direct run (≤ 7.4e-16), design gradient 6.1e-11 – 3.7e-10 | [`gecici_isi_onkayit.md`](docs/olcumler/gecici_isi_onkayit.md), [`newmark_onkayit.md`](docs/olcumler/newmark_onkayit.md), [`gecici_study_onkayit.md`](docs/olcumler/gecici_study_onkayit.md) |
 | Memory-bounded transient adjoint (physics option `checkpoint_every`: the response is summed during the march, segments run again in the backward pass) | default path bit-identical to the code before the change; value ≤ 1.9e-16 and gradient ≤ 3.0e-15 from the default for m = 1 … N + 5; held autograd memory at N = 64, m = 8: 1.3 % (heat) and 0.8 % (Newmark) of the default, solves 2 × | [`gecici_checkpoint_onkayit.md`](docs/olcumler/gecici_checkpoint_onkayit.md) |
+| STEP output (`post.write_step`, `export` step `formats: [step]`) | STL/PLY/OBJ export bit for bit unchanged; written points = the mesh vertices bit for bit; face areas and divergence volume = the triangle mesh to 5.7e-14; every loop edge once in each direction; OpenCASCADE (gmsh 4.15.2, separate interpreter) reads one solid per body with the written face count and the mesh volume to 1e-9, and scales cm / m by 1e3 / 1e9; a holed voxel block becomes 10 faces, two with a hole | [`step_cikti_onkayit.md`](docs/olcumler/step_cikti_onkayit.md) |
 | 3-D fibre direction (`angle` block in 3-D, `OrientationTensorFilter`, `stiffness_along`) | 2-D angle path bit for bit unchanged; Spencer form = rotated tensor 1.0e-15; off-axis modulus = closed form 1.0e-15; homogeneous off-axis bar compliance 5.1e-14 (after a float32 fix in the test's reference); design gradient 3.0e-8 – 6.6e-8, also at a uniform aligned start (1.1e-8); a direction-only cantilever ends 17 % below fibres along x, but its mean alignment 0.87 misses the pre-registered 0.9 (strict xfail) | [`aci3d_onkayit.md`](docs/olcumler/aci3d_onkayit.md) |
 | Several phases with their own tensors and one fibre-angle field (`tensor_phases` + `angle` block) | one phase or no rotation = the earlier paths bit for bit; design gradient ≤ 4.4e-7 in 11 of 12 cases, 2.43e-6 in one (MA2 strict xfail: finite-difference round-off; Richardson 1.8e-7) | [`faz_aci_onkayit.md`](docs/olcumler/faz_aci_onkayit.md) |
 | Mass properties (`core.mass_properties`): mass, centre, inertia tensor, differentiable | closed forms, parallel-axis theorem, superposition to 1e-12 | [`kutle_ozellikleri_onkayit.md`](docs/olcumler/kutle_ozellikleri_onkayit.md) |
@@ -717,7 +718,9 @@ Three categories are kept apart, as in 08 of the research plan:
     are found one coordinate at a time (non-linear Gauss–Seidel): no convergence proof, and exhausted cycles are
     counted in `n_unconverged`. Tested on two region volumes of one MBB mesh.
 - **Not provided:** contact, damage, post-buckling design (the imperfect path is an analysis), de-homogenisation,
-  laminated plate and shell elements, STEP or other B-rep output (STL/PLY/OBJ only).
+  laminated plate and shell elements, IGES or a STEP of smooth (NURBS) surfaces. The STEP output is a faceted B-rep
+  (coplanar triangles merge into one flat face; a curved region stays one face per triangle, about 330 bytes per
+  triangle) and refuses a part with an inner cavity; it was read back with OpenCASCADE only.
 
 The research plan and its status are in [`docs/gelistirme_plani.md`](docs/gelistirme_plani.md) and
 [`docs/yol_haritasi_2026-11-18.md`](docs/yol_haritasi_2026-11-18.md). The method decisions are in

@@ -180,7 +180,7 @@ post  - post-processing step after the run (11)
   connectivity_gate     threshold=0.5  connectivity=face  robust_thresholds=[0.3, 0.7]
                         erosion=true  voids=fail  repair=none  section=2
   discrete_check        volume=constraint  threshold=0.5  max_ratio=null
-  export                formats=["stl"]  name=part  print_stock=true
+  export                formats=["stl"]  name=part  print_stock=true  length_unit=null
   finalize              preserve=null  name=part  write=true  upsample=4  interp_order=1
                         sigma=null [length]  volume_match=threshold  level=0.5
                         r_open=null [length]  max_open_loss=0.02  r_close=null [length]
