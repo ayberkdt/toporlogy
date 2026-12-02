@@ -2094,6 +2094,7 @@
      "adaptive": null,
      "aggregate": "max",
      "cases": null,
+     "clustering": "stress_level",
      "criterion": null,
      "exclude": [
       {
@@ -2111,6 +2112,8 @@
      ],
      "parameter": 8.0,
      "q": 0.5,
+     "realisations": null,
+     "regions": null,
      "sigma_lim": 2.5,
      "type": "stress"
     },
@@ -2368,6 +2371,7 @@
      "adaptive": 0.5,
      "aggregate": "pnorm",
      "cases": null,
+     "clustering": "stress_level",
      "criterion": null,
      "exclude": [
       {
@@ -2385,6 +2389,8 @@
      ],
      "parameter": 8.0,
      "q": 0.5,
+     "realisations": null,
+     "regions": null,
      "sigma_lim": 2.5,
      "type": "stress"
     },

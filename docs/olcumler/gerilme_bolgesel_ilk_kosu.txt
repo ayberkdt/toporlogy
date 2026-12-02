@@ -1,0 +1,74 @@
+RS3 spatial: max rel 2.07e-05
+F..F........RR2: max rel 5.33e-06
+F.RS3 stress_level: max rel 3.86e-06
+F
+================================== FAILURES ===================================
+_______ test_rs3_region_gradients_against_central_differences[spatial] ________
+
+clustering = 'spatial'
+
+    @pytest.mark.parametrize("clustering", ["stress_level", "spatial"])
+    def test_rs3_region_gradients_against_central_differences(clustering: str) -> None:
+        st = _study(regions=4, clustering=clustering)
+        errs = _fd_errors(st, _x(st), rows=[0, 1, 2, 3])
+        print(f"RS3 {clustering}: max rel {max(errs):.2e}")
+>       assert max(errs) <= FD_TOL
+E       assert np.float64(2.072560239005154e-05) <= 1e-06
+E        +  where np.float64(2.072560239005154e-05) = max([np.float64(1.8175849226309359e-07), np.float64(1.1262275691724242e-08), np.float64(5.7073320765633e-07), np.float64(2.590393853314307e-07), np.float64(1.2188936800795163e-06), np.float64(3.917466865283162e-07), ...])
+
+tests\toporlogy\test_stress_regions.py:92: AssertionError
+________ test_rs2_one_region_equals_the_plain_aggregate[stress_level] _________
+
+clustering = 'stress_level'
+
+    @pytest.mark.parametrize("clustering", ["stress_level", "spatial"])
+    def test_rs2_one_region_equals_the_plain_aggregate(clustering: str) -> None:
+        plain, one = _study(), _study(regions=1, clustering=clustering)
+        x = _x(plain)
+        a, b = plain.evaluate(x), one.evaluate(x)
+        assert [c.key for c in one.constraints] == ["stress_0", "connectivity"]
+        assert np.array_equal(a.g, b.g)
+>       assert np.array_equal(a.dg, b.dg)
+E       AssertionError: assert False
+E        +  where False = <function array_equal at 0x000002B67FE684B0>(array([[ 1.76752519e-06,  1.46946798e-05,  5.83969221e-05, ...,\n         1.06071588e-06, -1.17530861e-05, -4.16831641e....89575542e-06, -2.08781534e-05, ...,\n        -9.52867959e-04, -9.84970828e-04, -6.05067424e-04]],\n      shape=(2, 948)), array([[ 1.76752518e-06,  1.46946798e-05,  5.83969221e-05, ...,\n         1.06071585e-06, -1.17530861e-05, -4.16831641e....89575542e-06, -2.08781534e-05, ...,\n        -9.52867959e-04, -9.84970828e-04, -6.05067424e-04]],\n      shape=(2, 948)))
+E        +    where <function array_equal at 0x000002B67FE684B0> = np.array_equal
+E        +    and   array([[ 1.76752519e-06,  1.46946798e-05,  5.83969221e-05, ...,\n         1.06071588e-06, -1.17530861e-05, -4.16831641e....89575542e-06, -2.08781534e-05, ...,\n        -9.52867959e-04, -9.84970828e-04, -6.05067424e-04]],\n      shape=(2, 948)) = Evaluation(f0=0.5526891849912801, df0=array([0.00087679, 0.00104175, 0.00095376, 0.00095531, 0.00095721,\n       0.0009...hape=(3362, 1)), values={'volume': 0.5526891849912801, 'stress': 1.3963257421607598, 'connectivity': 4.87909174701758}).dg
+E        +    and   array([[ 1.76752518e-06,  1.46946798e-05,  5.83969221e-05, ...,\n         1.06071585e-06, -1.17530861e-05, -4.16831641e....89575542e-06, -2.08781534e-05, ...,\n        -9.52867959e-04, -9.84970828e-04, -6.05067424e-04]],\n      shape=(2, 948)) = Evaluation(f0=0.5526891849912801, df0=array([0.00087679, 0.00104175, 0.00095376, 0.00095531, 0.00095721,\n       0.0009...pe=(3362, 1)), values={'volume': 0.5526891849912801, 'stress_0': 1.3963257421607598, 'connectivity': 4.87909174701758}).dg
+
+tests\toporlogy\test_stress_regions.py:84: AssertionError
+_______ test_rr2_three_realisation_gradient_against_central_differences _______
+
+    def test_rr2_three_realisation_gradient_against_central_differences() -> None:
+        st = _study(realisations=["eroded", "intermediate", "dilated"])
+        errs = _fd_errors(st, _x(st), rows=[0])
+        print(f"RR2: max rel {max(errs):.2e}")
+>       assert max(errs) <= FD_TOL
+E       assert np.float64(5.3252376540445555e-06) <= 1e-06
+E        +  where np.float64(5.3252376540445555e-06) = max([np.float64(8.043427332323316e-07), np.float64(5.3252376540445555e-06), np.float64(3.626079753980073e-06)])
+
+tests\toporlogy\test_stress_regions.py:152: AssertionError
+_____ test_rs3_region_gradients_against_central_differences[stress_level] _____
+
+clustering = 'stress_level'
+
+    @pytest.mark.parametrize("clustering", ["stress_level", "spatial"])
+    def test_rs3_region_gradients_against_central_differences(clustering: str) -> None:
+        st = _study(regions=4, clustering=clustering)
+        errs = _fd_errors(st, _x(st), rows=[0, 1, 2, 3])
+        print(f"RS3 {clustering}: max rel {max(errs):.2e}")
+>       assert max(errs) <= FD_TOL
+E       assert np.float64(3.859646715467107e-06) <= 1e-06
+E        +  where np.float64(3.859646715467107e-06) = max([np.float64(4.639952758983844e-07), np.float64(2.9339230860366653e-07), np.float64(1.1145689966916121e-07), np.float64(6.153048934813686e-07), np.float64(2.5158171505163008e-06), np.float64(3.3075155431574527e-06), ...])
+
+tests\toporlogy\test_stress_regions.py:92: AssertionError
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+=========================== short test summary info ===========================
+FAILED tests/toporlogy/test_stress_regions.py::test_rs3_region_gradients_against_central_differences[spatial]
+FAILED tests/toporlogy/test_stress_regions.py::test_rs2_one_region_equals_the_plain_aggregate[stress_level]
+FAILED tests/toporlogy/test_stress_regions.py::test_rr2_three_realisation_gradient_against_central_differences
+FAILED tests/toporlogy/test_stress_regions.py::test_rs3_region_gradients_against_central_differences[stress_level]
+4 failed, 11 passed in 6.55s

@@ -7392,6 +7392,34 @@
    "class": "StressRecovery"
   }
  },
+ "toporlogy.optimization.stress_regions": {
+  "CLUSTERINGS": "<tuple>",
+  "RealisationField": {
+   "attrs": [
+    "name",
+    "needs",
+    "weights"
+   ],
+   "class": "RealisationField"
+  },
+  "RegionField": {
+   "attrs": [
+    "name",
+    "needs",
+    "weights"
+   ],
+   "class": "RegionField"
+  },
+  "Regions": {
+   "attrs": [
+    "current"
+   ],
+   "class": "Regions"
+  },
+  "kmeans_regions": "kmeans_regions(points,n,iterations)",
+  "regional_constraints": "regional_constraints(field,n,clustering,kind,parameter,adaptive,upper,scale,weighted,name)",
+  "regional_responses": "regional_responses(field,n,clustering,kind,parameter,adaptive,weighted,name)"
+ },
  "toporlogy.optimization.stress_singularity": {
   "CONVERGED": "<str>",
   "NOT_CONVERGED": "<str>",

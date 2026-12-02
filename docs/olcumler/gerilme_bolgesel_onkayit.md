@@ -66,3 +66,53 @@ von Mises / σ_lim, eleman merkezinde, x̄ > 0,5 elemanlarda, dışlama kutusu d
 
 Tekillik uyarısı geçerli: L köşesi inceltmede tekil (`gerilme.md` §3.4); bu ağdaki uygunluk bir yakınsama iddiası
 değildir.
+
+## Sonuç (2026-12-02; ön kayıt `be9189d`'de, ilk koşudan önce)
+
+### Birim kontrolleri
+
+İlk koşu (`gerilme_bolgesel_ilk_kosu.txt`): 11 passed, 4 failed.
+
+| # | Durum | Ölçülen |
+|:---|:---|:---|
+| RS1 | PASS | |
+| RS2 spatial | PASS | değer ve gradyan bit düzeyinde |
+| RS2 stress_level | **FAIL** ilk koşuda → PASS (değişiklikten sonra) | g aynı; gradyan ~1e-14 göreli farklı: n = 1'de bile dizin sıralı (permütasyonlu), toplama sırası değişiyor. Kod değişti (aşağıda); eşik değişmedi |
+| RS3 spatial | **FAIL** (strict xfail) | merkezi fark h = 1e-6: 2,07e-5 |
+| RS3 stress_level | **FAIL** (strict xfail) | 3,86e-6 |
+| RS4, RS5, RS6 | PASS | |
+| RR1 | PASS | bit düzeyinde |
+| RR2 | **FAIL** (strict xfail) | 5,33e-6 |
+| RR3, RY1, RY2, RY3 | PASS | |
+
+RS3 / RR2 tanısı (post hoc, `gerilme_bolgesel_fd_tani.txt`): değişmemiş düz gerilme kısıtı aynı ölçümle h = 1e-6'da
+2,53e-6 veriyor ve hata h küçüldükçe büyüyor (1e-5'te 1,0e-7, 1e-7'de 4,5e-5): h = 1e-6 yuvarlama bölgesinde.
+Ön kayıtlı adım yanlış seçildi (aynı ders: `faz_aci_onkayit.md` MA2). Post hoc, deponun Richardson denetimiyle
+(h = 1e-3, `test_stress.py`) ve aynı eşikle: RS3 spatial 3,50e-8, stress_level 1,82e-8, RR2 1,73e-8
+(`test_rs3_posthoc_richardson`, `test_rr2_posthoc_richardson`).
+
+**İlk koşudan sonra değişen (eşikler değişmedi):** `Regions.current` gerilme düzeyi gruplarının içinde dizinleri
+doğal sırasına koyuyor (üyelik sıraya göre, toplama sırası düz toplamdaki gibi). İkinci koşu
+(`gerilme_bolgesel_ikinci_kosu.txt`): 15 passed, 3 xfailed (RS3 ×2, RR2; `docs/vv_kutugu.json`).
+
+### Deney E (`gerilme_bolgesel.py` → `gerilme_bolgesel.json`, `gerilme_bolgesel.txt`; kod `be9189d` + yukarıdaki değişiklik)
+
+| Çeşit | 0/1 ham tepe / σ_lim (merkez) | gri tepe | 0/1 hacim | kapı | ölçüt | 0/1 integration-point tepe | 0/1 uyum / dolu parça | süre |
+|:---|---:|---:|---:|:---|:---|---:|---:|---:|
+| A taban | 1,0386 | 1,0212 | 0,374 | PASS | tutmadı | 1,360 | 2,50 | 21 s |
+| B bölge 4 | 1,0205 | 1,0184 | 0,393 | PASS | tutmadı | 1,499 | 2,47 | 32 s |
+| C gerçekleşmeler | **0,6514** | 0,7703 | 0,410 | PASS | **tuttu** | 0,901 | 1,95 | 36 s |
+| D bölge + gerçekleşmeler | **0,8436** | 0,9044 | 0,310 | PASS | **tuttu** | 1,275 | 2,73 | 58 s |
+
+Öngörüler: E-A doğru (taban kayıt 1,039 ile aynı). E-B kısmen: tepe A'dan küçük (1,0205 < 1,0386), sınır tutmadı.
+E-C doğru. E-D doğru: tuttu ve hacmi C'den küçük (0,310 < 0,410); A'dan da küçük.
+
+Okuma ve sınırlar:
+
+* Dört koşu da `max_iter`'de (120) bitti; optimizerin kendi `feasible` bayrağı dördünde de False. C ve D'de toplam
+  kısıt (aşınmış gerçekleşme dahil) 1,029 ve 1,008: sınırın hemen üstünde kalan aşınmış tasarım, eşiklenmiş
+  ara tasarımı sınırın altına itiyor. Ölçüt ön kayıttaki gibi 0/1 tasarımın merkez gerilmesi.
+* Sonuç çıktı türüne bağlı (`gerilme.md` §3.3): integration-point tepesiyle C tutuyor (0,901), D tutmuyor (1,275).
+* B'de bölgeler 1–3'ün değerleri 0,26 / 0,06 / 0,0001: kısıtın yükünü bölge 0 taşıyor; dört bölgeli P-norm bu
+  problemde tek bölgeden belirgin farklı değil.
+* L köşesi tekil (`gerilme.md` §3.4); bu ağdaki uygunluk yakınsama iddiası değildir. Tek problem, tek ağ.

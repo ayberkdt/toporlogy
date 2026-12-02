@@ -1,0 +1,4 @@
+plain (control, unchanged code)    central h=0.0001: 3.10e-07 | central h=1e-05: 1.01e-07 | central h=1e-06: 2.53e-06 | central h=1e-07: 4.48e-05 | Richardson h=1e-3: 1.16e-08
+regions 4 spatial                  central h=0.0001: 2.04e-06 | central h=1e-05: 4.55e-07 | central h=1e-06: 2.07e-05 | central h=1e-07: 1.41e-04 | Richardson h=1e-3: 3.50e-08
+regions 4 stress_level             central h=0.0001: 1.23e-06 | central h=1e-05: 2.37e-07 | central h=1e-06: 3.86e-06 | central h=1e-07: 6.32e-05 | Richardson h=1e-3: 1.82e-08
+realisations 3                     central h=0.0001: 8.22e-07 | central h=1e-05: 8.33e-07 | central h=1e-06: 5.33e-06 | central h=1e-07: 1.43e-04 | Richardson h=1e-3: 1.73e-08

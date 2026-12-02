@@ -125,11 +125,17 @@ def load_path(study: Any, x: np.ndarray, U: np.ndarray) -> dict[str, Any]:
 def run(method: str) -> dict[str, Any]:
     """Run the YAML example unchanged and measure the returned design."""
     raw = yaml.safe_load((REPO / "examples" / "research" / f"{METHODS[method]}.yaml").read_text(encoding="utf-8"))
+    return measure(raw, METHODS[method], polynomial=method == "augmented_lagrangian")
+
+
+def measure(raw: dict[str, Any], label: str, polynomial: bool = False) -> dict[str, Any]:
+    """Run the configuration ``raw`` (an L-bracket stress example, possibly changed) and measure the returned design
+    as :func:`run` does; ``polynomial`` adds the augmented-Lagrangian g of the polynomial form."""
     st = build_setup(raw).study
     res = st.run(max_iter=raw["run"]["max_iter"], tol=raw["run"]["tol"])
     d = st.domain
     out: dict[str, Any] = {
-        "example": METHODS[method], "iterations": int(res.iterations),
+        "example": label, "iterations": int(res.iterations),
         "state_solves": int(st.n_evaluations),
         "termination": res.termination, "feasible_flag": bool(res.feasible), "objective": float(res.objective),
         "optimizer_constraint_values": {k: float(v) for k, v in res.constraint_values.items()},
@@ -161,7 +167,7 @@ def run(method: str) -> dict[str, Any]:
             "interpolated_material_max": _peak(ratio * SIGMA_LIM * Ea, cen.points, included),
             "output_types": recovery_peaks(st.physics, U, box_solid),
             "load_path": load_path(st, x, U)}
-        if method == "augmented_lagrangian":
+        if polynomial:
             lam = ratio - 1.0
             row["relaxed_polynomial_g_max"] = float((xa ** 3 * lam * (lam * lam + 1.0))[included].max())
         out[variant] = row

@@ -1,0 +1,17 @@
+.RS3 post hoc spatial: max rel 3.50e-08
+........RS3 spatial: max rel 2.07e-05
+x.RS3 stress_level: max rel 3.86e-06
+xRS3 post hoc stress_level: max rel 1.82e-08
+.RR2 post hoc: max rel 1.73e-08
+..RR2: max rel 5.33e-06
+x..
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+=========================== short test summary info ===========================
+XFAIL tests/toporlogy/test_stress_regions.py::test_rs3_region_gradients_against_central_differences[spatial] - RS3 FAILED on the first run (gerilme_bolgesel_onkayit.md): central difference h = 1e-6 lies in the round-off region; max rel 3.86e-6 (stress_level), 2.07e-5 (spatial); the unchanged plain constraint gives 2.53e-6 at the same h (gerilme_bolgesel_fd_tani.txt)
+XFAIL tests/toporlogy/test_stress_regions.py::test_rs3_region_gradients_against_central_differences[stress_level] - RS3 FAILED on the first run (gerilme_bolgesel_onkayit.md): central difference h = 1e-6 lies in the round-off region; max rel 3.86e-6 (stress_level), 2.07e-5 (spatial); the unchanged plain constraint gives 2.53e-6 at the same h (gerilme_bolgesel_fd_tani.txt)
+XFAIL tests/toporlogy/test_stress_regions.py::test_rr2_three_realisation_gradient_against_central_differences - RR2 FAILED on the first run: central difference h = 1e-6 in the round-off region, max rel 5.33e-6 (gerilme_bolgesel_fd_tani.txt)
+15 passed, 3 xfailed in 9.40s

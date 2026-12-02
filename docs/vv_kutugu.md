@@ -2,7 +2,7 @@
 
 `tests/toporlogy/test_catalog_ledger.py` bu kütüğü toplanan testlerle karşılaştırır: her xfail strict (XPASS koşuyu kırar), kütük toplanan strict xfail listesiyle ve test kaynaklarındaki atlama noktalarıyla birebir aynı. Beklenen başarısızlık PASS sayılmaz; atlanan bir arka ucun testi NOT VERIFIED'dır. Yeniden üretim: `python tests/toporlogy/test_catalog_ledger.py --write`.
 
-Toplam 107 strict xfail (27 tanesi yavaş pakette), 25 atlama noktası.
+Toplam 110 strict xfail (27 tanesi yavaş pakette), 25 atlama noktası.
 
 Risk düzeyleri: **low** ölçüt ya da kontrolün kendisi; kod sonucu başka testle doğrulanmış; **medium** açıklanmamış sayısal fark ya da referans yeniden üretilemiyor; **high** kullanıcıya görünen sessiz kabul (yanlış sonuç üretebilir).
 
@@ -117,6 +117,9 @@ Risk düzeyleri: **low** ölçüt ya da kontrolün kendisi; kod sonucu başka te
 | `test_history_matching.py::test_h7b_implausibility_is_affine_invariant` | pre-registered check failed | history_matching.implausibility (NumPy) | y → 0,01·y + 512 dönüşümü I'yı göreli 1e-12'den fazla oynatıyor; (a·y + b) − (a·u + b) farkı ulp(512) = 1,1e-13 kadar sadeleşme taşıyor (kayan nokta aritmetiği, formül değil) | low | POST HOC H7c: yuvarlama sınırı 8ε(|aμ| + a|sınır| + 2|b|)/(a·sd_top) + 1e-12·I | docs/olcumler/kesif_saglamlik.md | — |
 | `test_surrogate.py::test_h9b_affine_output_map` | pre-registered check failed | GaussianProcess.fit, REML + L-BFGS-B (CPU, NumPy/torch) | y → −3,7·y + 120 oturtulan ortalamayı 1,5e-7, sd'yi 2,5e-6 oynatıyor; standartlaştırılmış veriler yalnız yuvarlamayla ayrışıyor, REML tepesi düz (log-olabilirlikler 4,7e-11 farklı), uzunluk ölçekleri 6,4e-6 farklı | low | POST HOC: hiperparametreler sabitken dönüşüm 1e-10 içinde tutuyor (ölçülen 4,2e-12) ve yeniden kurma aynı REML değerine göreli 1e-9 içinde ulaşıyor | docs/olcumler/kesif_saglamlik.md | — |
 | `test_surrogate.py::test_h9c_affine_input_map` | pre-registered check failed | GaussianProcess.fit, REML + L-BFGS-B (CPU, NumPy/torch) | ilk koşu 0,90: testteki yayın (broadcasting) hatası (sınırlar sütun yerine satırla ölçeklendi); test düzeltilince ortalamada 8,2e-9, sd'de 3,6e-8: birim koordinatlar yuvarlamayla ayrışıyor, REML tepesi düz (log-olabilirlikler 5,2e-11 farklı) | low | POST HOC: hiperparametreler sabitken dönüşüm 1e-9 içinde tutuyor (ölçülen 1,3e-11 ortalama, 2,7e-10 sd) | docs/olcumler/kesif_saglamlik.md | — |
+| `test_stress_regions.py::test_rs3_region_gradients_against_central_differences[spatial]` | pre-registered check failed | stress_regions + VonMises, Study.evaluate (CPU, torch autograd) | merkezi fark h = 1e-6 yuvarlama bölgesinde: en büyük göreli 2,07e-5; değişmemiş düz kısıt aynı h'de 2,53e-6 (gerilme_bolgesel_fd_tani.txt) | low | POST HOC: Richardson (h = 1e-3), aynı eşik: 3,50e-8 (test_rs3_posthoc_richardson) | docs/olcumler/gerilme_bolgesel_onkayit.md | — |
+| `test_stress_regions.py::test_rs3_region_gradients_against_central_differences[stress_level]` | pre-registered check failed | stress_regions + VonMises, Study.evaluate (CPU, torch autograd) | merkezi fark h = 1e-6 yuvarlama bölgesinde: en büyük göreli 3,86e-6; değişmemiş düz kısıt aynı h'de 2,53e-6 | low | POST HOC: Richardson (h = 1e-3), aynı eşik: 1,82e-8 | docs/olcumler/gerilme_bolgesel_onkayit.md | — |
+| `test_stress_regions.py::test_rr2_three_realisation_gradient_against_central_differences` | pre-registered check failed | stress_regions + VonMises, Study.evaluate (CPU, torch autograd) | merkezi fark h = 1e-6 yuvarlama bölgesinde: en büyük göreli 5,33e-6 (üç gerçekleşme, üç durum çözümü) | low | POST HOC: Richardson (h = 1e-3), aynı eşik: 1,73e-8 (test_rr2_posthoc_richardson) | docs/olcumler/gerilme_bolgesel_onkayit.md | — |
 
 ## 2. Atlama noktaları
 

@@ -440,6 +440,12 @@ demonstration on a coarse grid, not a metamaterial claim).
 
 **Stress fields.** `optimization.stress` provides the solid von Mises stress, with qp or polynomial relaxation. It
 can be used as one aggregated constraint or as local constraints through an augmented Lagrangian.
+`optimization.stress_regions` splits it into regional constraints (stress-level groups re-formed every iteration,
+or fixed k-means regions: `regions: 4, clustering: stress_level | spatial`) and evaluates it on the robust
+realisations (`realisations: [eroded, intermediate, dilated]`, one state solve each). On the L-bracket the robust
+stress takes the 0/1 centroid peak from 1.04 to 0.65 × σ_lim, and regions + robust to 0.84 at 17 % less volume
+than the plain constraint ([`gerilme_bolgesel_onkayit.md`](docs/olcumler/gerilme_bolgesel_onkayit.md); the
+gradients pass the Richardson check at 3.5e-8; the pre-registered h = 1e-6 check is a strict xfail, round-off).
 `FailureIndex` applies any criterion of `optimization.strength` (von Mises, Tresca, Drucker–Prager, Raghava,
 Tsai–Wu) with any elasticity, also per element. Tsai–Wu is positive semidefinite in its normal-stress block only for
 −1/2 ≤ f12 < 1 when all three normal stresses act; a stress for which the quadratic form is negative raises
@@ -631,8 +637,11 @@ Three categories are kept apart, as in 08 of the research plan:
   papers.
 - **Stress.**
   - Centroid stress of a voxel model is inaccurate at jagged boundaries and under-reported in grey elements.
-  - There is no regional aggregation, no robust (eroded/dilated) stress, and no body-fitted check in the loop.
-  - No stress design in this repository has met the stress limit on its 0/1 design.
+  - There is no body-fitted stress check in the loop.
+  - On the L-bracket, only the runs with the robust (eroded / intermediate / dilated) stress meet the limit on
+    their 0/1 design at the element centroid (0.65 and 0.84 × σ_lim). Even these stop at the iteration cap with
+    the optimiser's constraint slightly violated (1.008–1.029), and with the integration-point maximum the regional
+    + robust run exceeds the limit (1.28). One mesh, one problem, singular corner.
 - **Buckling.**
   - Linear bifurcation only; no imperfection or post-buckling path.
   - A 2-D plane model cannot buckle out of its plane.

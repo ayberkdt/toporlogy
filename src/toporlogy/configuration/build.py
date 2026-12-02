@@ -358,7 +358,8 @@ def build(resolved: dict[str, Any]) -> Setup:
     if hasattr(objective, "parts"):
         raise ConfigError(f"{r['objective']['type']} with regions gives several responses; it can only be a "
                           "constraint", "objective")
-    constraints, cnames = ctx.constraints, []
+    constraints = ctx.constraints
+    cnames: list[str] = []
     for i, c in enumerate(r["constraints"]):
         cp = join("constraints", i)
         resp = B("response", c["response"], ctx, join(cp, "response"))

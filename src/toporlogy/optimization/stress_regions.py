@@ -142,7 +142,8 @@ class Regions:
             if self.n > len(rank):
                 raise ValueError(f"regions: {self.n} regions for {len(rank)} elements")
             order = torch.argsort(rank, descending=True, stable=True)
-            self.groups = list(torch.tensor_split(order, self.n))
+            # membership by rank, natural order inside a region: the sum runs as in the plain aggregate
+            self.groups = [g.sort().values for g in torch.tensor_split(order, self.n)]
         return self.groups
 
 

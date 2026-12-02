@@ -1,0 +1,181 @@
+{
+ "A": {
+  "change": {},
+  "seconds": 21.0,
+  "iterations": 120,
+  "state_solves": 560,
+  "termination": "max_iter",
+  "feasible_flag": false,
+  "objective_volume": 0.3653153425697011,
+  "optimizer_constraint_values": {
+   "stress": 1.0201533373958898,
+   "connectivity": 6.166938074980466
+  },
+  "gate": "PASS",
+  "gate_reasons": [],
+  "grey": {
+   "volume": 0.3653153425697011,
+   "raw_solid_max": {
+    "ratio": 1.0211718418832194,
+    "at": [
+     15.5,
+     22.5
+    ]
+   },
+   "compliance_over_solid": 2.7322271549216564
+  },
+  "binary": {
+   "volume": 0.3740234375,
+   "raw_solid_max": {
+    "ratio": 1.0385532132726538,
+    "at": [
+     15.5,
+     21.5
+    ]
+   },
+   "compliance_over_solid": 2.497051982107459,
+   "integration_point_max": 1.3604452880808604
+  },
+  "criterion_met": false
+ },
+ "B": {
+  "change": {
+   "regions": 4,
+   "clustering": "stress_level"
+  },
+  "seconds": 32.5,
+  "iterations": 120,
+  "state_solves": 711,
+  "termination": "max_iter",
+  "feasible_flag": false,
+  "objective_volume": 0.3826085423946014,
+  "optimizer_constraint_values": {
+   "stress_0": 1.0163492181807985,
+   "stress_1": 0.25859278121348817,
+   "stress_2": 0.060595079463774015,
+   "stress_3": 5.524328137725001e-05,
+   "connectivity": 5.846632545846177
+  },
+  "gate": "PASS",
+  "gate_reasons": [],
+  "grey": {
+   "volume": 0.3826085423946014,
+   "raw_solid_max": {
+    "ratio": 1.0183855370276478,
+    "at": [
+     15.5,
+     23.5
+    ]
+   },
+   "compliance_over_solid": 2.7091366657989773
+  },
+  "binary": {
+   "volume": 0.392578125,
+   "raw_solid_max": {
+    "ratio": 1.020526023145215,
+    "at": [
+     15.5,
+     24.5
+    ]
+   },
+   "compliance_over_solid": 2.466446821879627,
+   "integration_point_max": 1.499283305400864
+  },
+  "criterion_met": false
+ },
+ "C": {
+  "change": {
+   "realisations": [
+    "eroded",
+    "intermediate",
+    "dilated"
+   ]
+  },
+  "seconds": 35.7,
+  "iterations": 120,
+  "state_solves": 539,
+  "termination": "max_iter",
+  "feasible_flag": false,
+  "objective_volume": 0.41295595672673224,
+  "optimizer_constraint_values": {
+   "stress": 1.0293639969074901,
+   "connectivity": 4.067256273929533
+  },
+  "gate": "PASS",
+  "gate_reasons": [],
+  "grey": {
+   "volume": 0.41295595672673224,
+   "raw_solid_max": {
+    "ratio": 0.770278874431681,
+    "at": [
+     14.5,
+     18.5
+    ]
+   },
+   "compliance_over_solid": 2.0644763422825405
+  },
+  "binary": {
+   "volume": 0.41015625,
+   "raw_solid_max": {
+    "ratio": 0.6514495191308294,
+    "at": [
+     15.5,
+     16.5
+    ]
+   },
+   "compliance_over_solid": 1.9533939391775945,
+   "integration_point_max": 0.901442149976057
+  },
+  "criterion_met": true
+ },
+ "D": {
+  "change": {
+   "regions": 4,
+   "clustering": "stress_level",
+   "realisations": [
+    "eroded",
+    "intermediate",
+    "dilated"
+   ]
+  },
+  "seconds": 58.5,
+  "iterations": 120,
+  "state_solves": 649,
+  "termination": "max_iter",
+  "feasible_flag": false,
+  "objective_volume": 0.30934689925295655,
+  "optimizer_constraint_values": {
+   "stress_0": 1.0081022436886566,
+   "stress_1": 0.410143656444141,
+   "stress_2": 0.051393350029960774,
+   "stress_3": 0.0,
+   "connectivity": 5.852410565799019
+  },
+  "gate": "PASS",
+  "gate_reasons": [],
+  "grey": {
+   "volume": 0.30934689925295655,
+   "raw_solid_max": {
+    "ratio": 0.9044391580954233,
+    "at": [
+     15.5,
+     12.5
+    ]
+   },
+   "compliance_over_solid": 2.9370827317400368
+  },
+  "binary": {
+   "volume": 0.3095703125,
+   "raw_solid_max": {
+    "ratio": 0.8436110970381824,
+    "at": [
+     15.5,
+     16.5
+    ]
+   },
+   "compliance_over_solid": 2.7344508278705835,
+   "integration_point_max": 1.2753346861584876
+  },
+  "criterion_met": true
+ }
+}
