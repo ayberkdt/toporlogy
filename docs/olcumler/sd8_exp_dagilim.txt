@@ -1,0 +1,12 @@
+# SD8 exp rotation covariance over independent draws (the SD8 set-up: 5 SPD 3x3, kappa 1e2), seed 1; Thu Dec  3 00:40:18 TSS 2026; HEAD b225b94
+# script:
+#   import sys; sys.path[:0]=["src","tests/toporlogy"]
+#   import numpy as np, test_spectral_second as T
+#   from toporlogy.core import spectral as SP
+#   rng=np.random.default_rng(1); v=[]
+#   for _ in range(400):
+#       A=np.stack([T.spd_kappa(3,1e2,rng) for _ in range(5)]); H=T.rand_sym(3,rng); K=np.stack([T.rand_sym(3,rng) for _ in range(5)])
+#       got=SP.spectral_second(A,H,K,"exp",None); R=T.rand_rot(3,rng)
+#       rot=SP.spectral_second(R@A[0]@R.T,R@H@R.T,R@K[0]@R.T,"exp",None); v.append(T.rel(rot,R@got[0]@R.T))
+#   v=np.array(v); print("draws %d  max %.3g  p99 %.3g  median %.3g  above 1e-13: %d (%.1f %%)"%(len(v),v.max(),np.quantile(v,.99),np.median(v),(v>1e-13).sum(),100*(v>1e-13).mean()))
+draws 400  max 1.55e-13  p99 1.05e-13  median 2.86e-14  above 1e-13: 10 (2.5 %)

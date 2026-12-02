@@ -21,6 +21,16 @@ from toporlogy.core import spectral as SP
 
 RNG = np.random.default_rng(20261127 + 6)
 
+
+@pytest.fixture(autouse=True)
+def _rng_per_test(request):
+    """Reseed RNG from the test's own name, so a test's draws do not depend on which tests ran before it. With one
+    stream for the module, pytest-randomly (installed in the development environment, not a declared dependency)
+    reorders the tests on every run and each test got different draws: the full suite at db622ac failed SD8 exp on
+    such a draw (rotation covariance 1.11e-13 > 1e-13; T2_second_derivative.md, 2026-12-03 note)."""
+    seed = zlib.crc32(f"{20261127 + 6}:{request.node.name}".encode())
+    RNG.bit_generator.state = np.random.default_rng(seed).bit_generator.state
+
 CASES = [("exp", None), ("log", None), ("sqrt", None), ("inv_sqrt", None), ("power", 3.0), ("power", -1.5),
          ("power", 0.25)]
 IDS = [f"{f}" if p is None else f"{f}{p:g}" for f, p in CASES]

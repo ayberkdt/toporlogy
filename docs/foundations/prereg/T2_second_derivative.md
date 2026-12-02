@@ -94,3 +94,23 @@ Faults found and how they were handled (rule 2 / 11):
 * **Set-up (SD9):** a rotated matrix with spectrum [0, 2, 3] gets a computed eigenvalue ≈ 1e-17 > 0, so no refusal;
   the zero-eigenvalue case now uses diag(0, 2, 3), for which `eigh` returns exactly 0.
 No threshold was loosened; no xfail and no ledger entry were needed.
+
+## 2026-12-03 note: SD8 exp failed once in a full suite (test order, not the formula)
+
+The clean-worktree fast suite at db622ac (2026-12-02 22:37 – 23:54) failed `test_sd8_batch_broadcast_and_rotation_covariance[exp]`:
+rotation covariance 1.11e-13 > 1e-13. The same test passed in the suite at 7395364 and in three runs of this file alone
+(157 passed each); `core/spectral.py` and this test file did not change between those commits.
+
+Cause: the module drew every test's matrices from one stream (`RNG`), so a test's draws depended on which tests ran
+before it, and pytest-randomly (installed in the development environment, not a declared dependency) shuffles the test
+order on every run. Over 400 independent draws of the SD8 set-up the exp rotation-covariance error has maximum 1.55e-13,
+99th percentile 1.05e-13, median 2.86e-14, and 10 draws (2.5 %) above 1e-13 (`docs/olcumler/sd8_exp_dagilim.txt`).
+The failing order itself was not reproduced: the suite log was written with `-q`, which does not print the shuffle seed,
+and 60 shuffle seeds over the seven SD8 cases alone all passed.
+
+Change (test only; threshold unchanged): an autouse fixture reseeds `RNG` from the test's own name before each test, so
+the draws no longer depend on the order. With it the file gives the same outcome in three orders (shuffle seeds 11, 12
+and file order: 157 passed each, identical per-test lists; `docs/olcumler/sd8_sira_bagimsiz.txt`). The fixed SD8 exp
+draw passes; the 2.5 % tail above 1e-13 stays a fact about the threshold for random draws, recorded here and not hidden
+by a looser bound. The same one-stream pattern is in six other test modules (test_geometry, test_implicit,
+test_mode_tracking, test_sdf_contract, test_spectral, test_tensor); they were not changed here.
