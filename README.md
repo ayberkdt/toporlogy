@@ -107,6 +107,7 @@ maximum member size. It keeps the part in one body and exports a smoothed STL wi
 | `show RUN_DIR` | summary of a finished run |
 | `compare RUN_DIR...` | several runs side by side |
 | `list [KIND]` | every registered component with its parameters and units |
+| `explore CONFIG --var key.path=lo:hi ... --budget N` | preliminary design: surrogate-guided runs, the range that can still meet `--require`, verified candidates ([below](#preliminary-design-exploration)) |
 
 Exit codes:
 
@@ -221,6 +222,56 @@ perturbs the uniform start (`{type: cosine, amplitude, periods}` or `{type: rand
 (`BoundaryConditions`, `OnCylinder`, `BearingLoad`, `RemoteForce`, `check()`). For surfaces, use
 `toporlogy.post.finalize(...)`.
 
+## Preliminary design exploration
+
+`explore` narrows the design space with as few optimisation runs as it can, before you commit to fine-mesh final
+runs. Each `--var` is a config path with a range. `--require` states what an acceptable design must deliver, and
+`--minimize` / `--maximize` states what is better:
+
+```powershell
+python -m toporlogy explore examples/mbb2d.yaml --var constraints.0.upper=0.25:0.6 --var chain.0.rmin=1.2:3.5 --minimize volume --require "objective<=300" --budget 30 --high-budget 10 --low run.max_iter=25
+```
+
+What it does, in order:
+
+1. **Space-filling start.** It runs a maximin Latin hypercube, about 10 runs per variable.
+2. **Waves.** It fits a Gaussian-process surrogate to every output. Half of each batch improves the goal
+   (constrained log expected improvement). The other half goes where the surrogate is least sure whether a design
+   meets `--require`. Designs whose implausibility exceeds 3 are ruled out, as in history matching.
+3. **Bridge (optional).** With `--high-budget`, the waves use the cheap analysis given by `--low` overrides. A
+   few expensive runs then calibrate a two-fidelity co-Kriging model, `high ≈ ρ·low + δ`.
+4. **Candidates.** From the near-optimal region it picks `--candidates` designs far from each other and runs them
+   with the expensive analysis. It reports the predicted value, the computed value and their standardised error.
+
+The report gives:
+
+- the range of each variable that is not ruled out, and the near-optimal range;
+- a warning when the near-optimal region reaches a limit you gave, because the best design may lie outside it;
+- Sobol screening of variables with no visible effect;
+- the surrogate's leave-one-out Q²;
+- the `run` command for the best verified design.
+
+Every run goes through a cache keyed by the resolved config and the source code. A repeated or extended exploration
+re-uses finished runs; `--reuse-any-code` also accepts runs made by other code and counts them in the report.
+`exploration.json` and `samples.csv` hold every run.
+
+From Python, `explore(space, evaluate, ...)` works with any `evaluate(points, fidelity)` function, including
+analytic models:
+
+```python
+from toporlogy.optimization.exploration import DesignSpace, DesignVariable, Objective, Requirement, explore
+
+space = DesignSpace((DesignVariable("t", 1.0, 5.0), DesignVariable("w", 10.0, 40.0)))
+def evaluate(points, fidelity):
+    return [{"outputs": {"mass": p["t"] * p["w"], "stress": 900.0 / (p["t"] * p["w"] ** 0.5)}} for p in points]
+res = explore(space, evaluate, budget=30, objectives=[Objective("mass")],
+              requirements=[Requirement("stress", upper=60.0)], candidates=3)
+res.final["region"], res.final["best_verified"]
+```
+
+Measured behaviour, the five pre-registered checks that failed, and an MBB demonstration:
+[`kesif.md`](docs/olcumler/kesif.md).
+
 ## Architecture
 
 The library follows the optimisation pipeline. Every stage is a module that can be used alone or replaced. Every
@@ -235,6 +286,7 @@ module, class and config component has one name: there are no alias modules and 
 | Physics | `fem`, `solvers` | Q4, Q4IM, H8 and H8IM elasticity with any material D (per element if needed) or element tensors (`tensor_elastic`); geometrically non-linear elasticity; heat conduction, steady and transient (`transient_heat`); thermoelasticity (`thermoelastic`, also as Study physics `physics: {type: thermoelastic, alpha, delta_T}` with compliance F_totᵀ U); Newmark dynamics (`dynamics_newmark`); modal analysis; linear buckling; periodic homogenisation (`homogenization`); Mindlin–Reissner plate bending (`plate`, Q4 with reduced shear); the general-mesh package `fem.mesh`; direct (SuperLU, supernodal Cholesky), multigrid, Newton and arc-length solvers (`solvers.newton`, `solvers.continuation`) |
 | Responses | `optimization` | compliance, end compliance, volume, phase volume, mass, cost; robust minimum solid/void size; maximum thickness; one-body constraints; eigenfrequencies; von Mises stress and failure indices; buckling load factor; displacement; sums and ratios of responses |
 | Method toolkit | `optimization` (`aggregates`, `local`, `benchmark`, `diagnostics`, `stress_recovery`, `stress_singularity`, `implicit`, `mode_tracking`, `uq`, `pareto`, `identification`, `rom`, `laminate_failure`) | six smooth aggregates with proven bounds; any local criterion as one aggregated constraint or as an augmented Lagrangian; evaluation of the thresholded design; optimizer-independent first-order optimality; stress output types; peak-stress convergence diagnosis; implicit differentiation of a residual; mode tracking by MAC; sampling and uncertainty propagation; Pareto scalarisations; parameter identification; POD reduced models; first-ply failure |
+| Preliminary design | `optimization` (`surrogate`, `acquisition`, `exploration`), `execution.exploration_runs` | Gaussian-process (Kriging) surrogate with REML hyperparameters and closed-form leave-one-out; recursive two-fidelity co-Kriging; log expected improvement, probability of feasibility, 2-D expected hypervolume improvement; history-matching waves that rule out the space that cannot meet the requirements; diverse candidates verified by real runs; a run cache keyed by the resolved config and the source code |
 | Optimisation | `optimizers`, `optimization.study` | OC (one constraint), MMA and GCMMA (any number of constraints), SiMPL (one volume-type constraint), β continuation, multiplier updates, move-limit control; run folders with git revision |
 | Configuration | `configuration` (`registry`, `catalog`, `units`) | YAML components; schema version and unit-checked values; versioned catalogs of elements, physics, solvers, benchmarks and materials; a compatibility matrix checked at build time |
 | Post-processing | `post` | density → signed distance → topology-preserving opening/closing → exact functional faces → smooth surface (optionally clipped to the exact CAD envelope) → manufacturing checks → T10 re-analysis with a mesh-convergence verdict → STL/PLY/OBJ; symmetry report |
@@ -538,6 +590,7 @@ Three categories are kept apart, as in 08 of the research plan:
 | T10 mesh convergence | three-grid order, Richardson value, GCI | box cantilever: CONVERGED (order 1.47, GCI 0.07 %) on the fine sequence | `test_t10_convergence.py` |
 | Material point and path-dependent laws | J2 plasticity closed forms (uniaxial, cyclic, shear), consistent tangent by central differences, AD oracle of the hyperelastic laws | ≤ 1e-14 σ_y; tangent 1.4e-10; oracle ≤ 1.3e-14 | `test_constitutive.py`, `test_nonlinear_solvers.py` |
 | Laminates, sampling, reduced models | single ply and symmetric / balanced laminates in closed form; ABD by a second integration path; seeded MC / LHS / Sobol convergence; POD with an error bound | see the record (four pre-registered checks failed and are strict xfail) | `test_laminate.py`, `test_uq.py`, `test_rom.py`, [`laminat_uq.md`](docs/olcumler/laminat_uq.md) |
+| Surrogates and exploration | Branin, Borehole (8-D) and Forrester test functions; closed-form leave-one-out against n refits; log-EI against its asymptotic series; hypervolume against grid counting; run cache and the `explore` command on `mbb2d.yaml` | held-out Q² 0.9997 / 0.9992; co-Kriging RMSE 26× below the expensive-only GP; EGO median gap 0.0048 against 1.017 for LHS; five pre-registered checks failed and are strict xfail | `test_surrogate.py`, `test_acquisition.py`, `test_exploration.py`, `test_exploration_runs.py`, [`kesif.md`](docs/olcumler/kesif.md) |
 | Reproducibility | stored baseline of the seven examples | bitwise in the reference environment; elsewhere scalars to 1e-6 | `test_baseline.py` |
 
 ## Known limitations
@@ -552,6 +605,14 @@ Three categories are kept apart, as in 08 of the research plan:
 - **T10 convergence of finished parts.** The finest mesh of a converging sequence on `cantilever3d` (about 750 000
   T10 elements) does not fit in 16 GB. The R-01 experiment that needs it is pre-registered but not run
   ([`r01_onkayit.md`](docs/olcumler/r01_onkayit.md)). Without gmsh, the T10 re-analysis is NOT VERIFIED.
+- **Preliminary design exploration.**
+  - Scope: one or two objectives, continuous or integer variables, no more than about 15 of them.
+  - Runs execute one after another, although batches are chosen together.
+  - The co-Kriging variance leaves out the uncertainty of ρ.
+  - With a small budget, an unreachable requirement may not be proven unreachable (N2). The boundary of analyses
+    that fail can be probed more than once (C6).
+  - Any change to the source tree invalidates the cache unless you pass `--reuse-any-code`.
+  - Details: [`kesif.md`](docs/olcumler/kesif.md).
 - **`Result.converged`** means "design change below `tol` and continuation finished". It does not include
   constraint feasibility or optimality. Check `summary.json` → `status`, the constraint values, and `stationarity`.
 - **Literature.** Several methods were implemented from records, abstracts or textbook knowledge: stress relaxation,

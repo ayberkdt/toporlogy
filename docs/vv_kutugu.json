@@ -976,6 +976,56 @@
    "resolution": "as IH3",
    "record": "docs/foundations/prereg/IH_inverse_homogenization.md",
    "slow": true
+  },
+  {
+   "nodeid": "tests/toporlogy/test_surrogate.py::test_s1_interpolation_without_noise",
+   "kind": "pre-registered check failed",
+   "model_backend": "GaussianProcess, noise='none' (CPU, NumPy/torch)",
+   "reason": "enterpolasyon hatası çıktı aralığının 1,34e-6'sı (eşik 1e-6); 1e-10 nugget ve R'nin koşullanması",
+   "risk": "low",
+   "resolution": "koşullanmaya göre ölçeklenen eşikle ya da uyarlamalı jitter ile yeni ön kayıt",
+   "record": "docs/olcumler/kesif.md",
+   "slow": false
+  },
+  {
+   "nodeid": "tests/toporlogy/test_surrogate.py::test_s7_leave_one_out_error_matches_held_out_error[branin]",
+   "kind": "pre-registered check failed",
+   "model_backend": "GaussianProcess, Branin 30 nokta (CPU)",
+   "reason": "LOO RMSE / test RMSE = 2,82 (aralık [0,5; 2]); 30 noktada LOO kötümser",
+   "risk": "low",
+   "resolution": "LOO'nun seyrek tasarımdaki yanlılığını hesaba katan yeni ön kayıt",
+   "record": "docs/olcumler/kesif.md",
+   "slow": false
+  },
+  {
+   "nodeid": "tests/toporlogy/test_exploration.py::test_n2_unreachable_requirement_is_reported_not_raised",
+   "kind": "pre-registered check failed",
+   "model_backend": "explore, Branin, bütçe 20 (CPU)",
+   "reason": "20 analizden sonra uzayın %0,38'i hâlâ elenmedi (minimumlar yakınında sd ≈ 3,3); rapor istisnasız ama reachable = True",
+   "risk": "low",
+   "resolution": "daha büyük bütçe ya da en az makul olmayan noktayı yoklayan dalga kuralı, yeni ön kayıtla",
+   "record": "docs/olcumler/kesif.md",
+   "slow": false
+  },
+  {
+   "nodeid": "tests/toporlogy/test_exploration.py::test_c4_two_fidelity_driver",
+   "kind": "pre-registered check failed",
+   "model_backend": "explore iki sadakat + CoKriging, Branin çifti (CPU)",
+   "reason": "en iyi doğrulanan 0,4556, kısıtlı optimum 0,3985 (%14; eşik sıfıra yakın bir optimumun %5'i); öteki iki C4 koşulu tuttu",
+   "risk": "low",
+   "resolution": "eşiği f aralığına göre yazan yeni ön kayıt ya da adaylar için yerel iyileştirme",
+   "record": "docs/olcumler/kesif.md",
+   "slow": false
+  },
+  {
+   "nodeid": "tests/toporlogy/test_exploration.py::test_c6_failed_analyses_are_kept_and_avoided",
+   "kind": "pre-registered check failed",
+   "model_backend": "explore, gizli kısıt GP'si (CPU)",
+   "reason": "son dalgada çöken pay 1/4, başlangıçta 4/16; sonraki çökenler sınır yoklamaları (x1 = 6,02; 6,26)",
+   "risk": "medium",
+   "resolution": "başarı modelinde sınır payı (P ≥ 0,5 yerine daha sıkı eşik) ile yeni ön kayıt",
+   "record": "docs/olcumler/kesif.md",
+   "slow": false
   }
  ],
  "skips": [

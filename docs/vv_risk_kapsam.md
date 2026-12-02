@@ -4,15 +4,15 @@ Kaynak: `tests/toporlogy/_vv_layers.py` (dosya → katman sınıflaması elle, d
 
 | Katman | core | geometry | boundary | design | fem | solvers | optimization | optimizers | configuration | execution | post | references |
 |:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| U unit / property | 41/638 | 3/30 | — | 12/148 | 21/282 | 7/102 | 22/285 | 5/83 | 7/86 | 3/19 | 5/68 | — |
+| U unit / property | 41/638 | 3/30 | — | 12/148 | 21/282 | 7/102 | 24/305 | 5/83 | 7/86 | 3/19 | 5/68 | — |
 | MP material point | 40/556 | — | — | 9/138 | 23/245 | 2/44 | 21/239 | 6/103 | 7/97 | 1/13 | 4/55 | — |
 | EL element patch / quadrature | 14/182 | — | — | 3/32 | 21/283 | 3/53 | 6/74 | 3/36 | 3/40 | 2/23 | 3/40 | — |
 | AS assembly / BC / reactions | 14/192 | 1/23 | 7/77 | 2/59 | 21/268 | 7/98 | 4/90 | 2/59 | 3/49 | — | 1/20 | — |
-| AN analytical / MMS | 52/734 | — | — | 9/143 | 58/674 | 11/166 | 34/374 | 8/131 | 12/163 | 3/36 | 3/44 | — |
+| AN analytical / MMS | 52/734 | — | — | 9/143 | 58/674 | 11/166 | 37/403 | 8/131 | 12/163 | 3/36 | 3/44 | — |
 | IS independent solver / implementation | 31/366 | — | 1/14 | 5/104 | 38/490 | 11/185 | 14/174 | 4/86 | 6/99 | 2/23 | 1/24 | — |
-| OG optimization / KKT / gradient | 34/366 | — | 3/29 | 19/214 | 49/470 | 6/87 | 60/536 | 26/292 | 26/269 | 8/80 | 3/54 | — |
+| OG optimization / KKT / gradient | 34/366 | — | 3/29 | 19/214 | 49/470 | 6/87 | 62/554 | 26/292 | 27/274 | 9/85 | 3/54 | — |
 | E2E end-to-end geometry | 4/56 | 5/39 | — | 2/13 | 7/85 | — | 12/108 | 1/21 | 5/51 | 2/23 | 11/91 | — |
-| IC integration / compatibility | 16/150 | 2/34 | 2/15 | 11/120 | 20/179 | — | 23/210 | 9/107 | 30/270 | 17/141 | 1/8 | 1/11 |
+| IC integration / compatibility | 16/150 | 2/34 | 2/15 | 11/120 | 20/179 | — | 23/210 | 9/107 | 31/275 | 18/146 | 1/8 | 1/11 |
 | PF performance | — | — | 2/25 | 1/14 | 3/37 | 3/37 | 3/19 | 1/14 | 1/14 | 1/1 | — | — |
 
 Boş hücreler (açık risk adayı; her biri bir risk değildir, örn. `references` için çoğu katman anlamsız):
@@ -30,6 +30,7 @@ Boş hücreler (açık risk adayı; her biri bir risk değildir, örn. `referenc
 
 Katman sınıflaması (dosya → katmanlar):
 
+- `test_acquisition.py`: U, AN, OG
 - `test_adaptivity.py`: EL, AN, IS
 - `test_adiabatic.py`: U, MP, AN
 - `test_aggregates.py`: U, OG
@@ -76,6 +77,8 @@ Katman sınıflaması (dosya → katmanlar):
 - `test_eigen.py`: AN, IS
 - `test_elastic_conditioning.py`: U, AN, IS
 - `test_element_orientation.py`: MP, EL, OG, E2E
+- `test_exploration.py`: AN, OG
+- `test_exploration_runs.py`: OG, IC
 - `test_fault_injection.py`: IC
 - `test_fem_assembly_constraints.py`: EL, AS, AN, IS
 - `test_fem_mms.py`: AN
@@ -198,6 +201,7 @@ Katman sınıflaması (dosya → katmanlar):
 - `test_stress_singularity.py`: AN
 - `test_stress_zero_density.py`: U, OG
 - `test_study_options.py`: IC
+- `test_surrogate.py`: U, AN
 - `test_sweep_connectivity.py`: E2E
 - `test_sweep_post.py`: E2E
 - `test_sweep_resume.py`: IC

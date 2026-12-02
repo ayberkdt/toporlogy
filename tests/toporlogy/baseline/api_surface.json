@@ -4775,6 +4775,34 @@
  "toporlogy.execution.cli": {
   "main": "main(argv)"
  },
+ "toporlogy.execution.exploration_runs": {
+  "ConfigEvaluator": {
+   "attrs": [
+    "one",
+    "overrides",
+    "resolved"
+   ],
+   "class": "ConfigEvaluator"
+  },
+  "REUSE_POLICIES": "<tuple>",
+  "RunCache": {
+   "attrs": [
+    "commit",
+    "entries",
+    "folder",
+    "lookup",
+    "prepare"
+   ],
+   "class": "RunCache"
+  },
+  "STANDARD_OUTPUTS": "<tuple>",
+  "config_hash": "config_hash(resolved)",
+  "objectives_from": "objectives_from(minimize,maximize)",
+  "parse_requirement": "parse_requirement(text)",
+  "parse_variable": "parse_variable(text)",
+  "run_outputs": "run_outputs(summary)",
+  "source_fingerprint": "<_lru_cache_wrapper>"
+ },
  "toporlogy.execution.record": {
   "Recorder": {
    "attrs": [
@@ -6075,6 +6103,16 @@
   "write_stl": "write_stl(path,V,F,header)"
  },
  "toporlogy.optimization": {},
+ "toporlogy.optimization.acquisition": {
+  "expected_hypervolume_improvement": "expected_hypervolume_improvement(mu,sd,front,ref,n,seed)",
+  "expected_improvement": "expected_improvement(mu,sd,best)",
+  "hypervolume_2d": "hypervolume_2d(F,ref)",
+  "hypervolume_improvement_2d": "hypervolume_improvement_2d(Y,front,ref)",
+  "log_constrained_expected_improvement": "log_constrained_expected_improvement(mu,sd,best_feasible,mu_c,sd_c,upper)",
+  "log_expected_improvement": "log_expected_improvement(mu,sd,best)",
+  "log_probability_of_feasibility": "log_probability_of_feasibility(mu,sd,upper)",
+  "pareto_front_2d": "pareto_front_2d(F)"
+ },
  "toporlogy.optimization.aggregates": {
   "AGGREGATES": "<dict>",
   "AdaptiveScale": {
@@ -6505,6 +6543,78 @@
   "eigenvalues": "eigenvalues(ctx,n)",
   "min_frequency_constraint": "min_frequency_constraint(f_min,n_modes,rho,E_unit,rho_unit,length_unit)",
   "omega_squared_factor": "omega_squared_factor(E_unit,rho_unit,length_unit)"
+ },
+ "toporlogy.optimization.exploration": {
+  "DEFAULT_CUTOFF": "<float>",
+  "DesignSpace": {
+   "attrs": [
+    "as_dicts",
+    "dim",
+    "maximin_lhs",
+    "names",
+    "pool",
+    "snap",
+    "unit",
+    "values"
+   ],
+   "class": "DesignSpace"
+  },
+  "DesignVariable": {
+   "attrs": [
+    "kind",
+    "log",
+    "unit",
+    "value"
+   ],
+   "class": "DesignVariable"
+  },
+  "ExplorationResult": {
+   "attrs": [
+    "as_dict",
+    "count",
+    "cutoff",
+    "implausibility",
+    "predict",
+    "surrogates",
+    "table",
+    "to_json"
+   ],
+   "class": "ExplorationResult"
+  },
+  "ExplorationRun": {
+   "attrs": [
+    "as_dict",
+    "note",
+    "seconds",
+    "source"
+   ],
+   "class": "ExplorationRun"
+  },
+  "FIDELITIES": "<tuple>",
+  "INACTIVE_TOTAL_INDEX": "<float>",
+  "MIN_SEPARATION": "<float>",
+  "Objective": {
+   "attrs": [
+    "sense",
+    "sign"
+   ],
+   "class": "Objective"
+  },
+  "RESOLUTION": "<int>",
+  "Requirement": {
+   "attrs": [
+    "describe",
+    "discrepancy",
+    "lower",
+    "met",
+    "upper"
+   ],
+   "class": "Requirement"
+  },
+  "VARIABLE_KINDS": "<tuple>",
+  "explore": "explore(space,evaluate,budget,objectives,requirements,n_initial,batch,candidates,high_budget,cutoff,near_optimal,kernel,seed,n_starts,pool_size,sensitivity,min_separation,callback)",
+  "implausibility": "implausibility(mu,sd,requirements)",
+  "select_diverse": "select_diverse(U,k,first)"
  },
  "toporlogy.optimization.homogenization_responses": {
   "EffectivePoisson": {
@@ -7329,6 +7439,51 @@
    ],
    "class": "Study"
   }
+ },
+ "toporlogy.optimization.surrogate": {
+  "CoKriging": {
+   "attrs": [
+    "bounds",
+    "diagnostics",
+    "dim",
+    "fit",
+    "predict",
+    "rho"
+   ],
+   "class": "CoKriging"
+  },
+  "GaussianProcess": {
+   "attrs": [
+    "condition",
+    "diagnostics",
+    "dim",
+    "fit",
+    "leave_one_out",
+    "lengthscales",
+    "noise_variance",
+    "predict",
+    "signal_variance",
+    "with_hyperparameters"
+   ],
+   "class": "GaussianProcess"
+  },
+  "KERNELS": "<tuple>",
+  "LeaveOneOut": {
+   "attrs": [
+    "standardised"
+   ],
+   "class": "LeaveOneOut"
+  },
+  "SurrogateDiagnostics": {
+   "attrs": [
+    "as_dict"
+   ],
+   "class": "SurrogateDiagnostics"
+  },
+  "TRENDS": "<tuple>",
+  "TRUST_COVERAGE": "<float>",
+  "TRUST_Q2": "<float>",
+  "restricted_log_likelihood": "restricted_log_likelihood(U,y,F,log_ell,log_g,kernel)"
  },
  "toporlogy.optimization.transient": {
   "DynamicCompliance": {
