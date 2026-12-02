@@ -44,3 +44,28 @@ değer farkı toplama sırasından (≤ birkaç ulp), gradyan farkı ~1e-15.
 ## Kapsam dışı
 
 Kesim uzunluğu kullanıcının; otomatik seçim (√N) ve diske yazma yok. Geri geçiş tepe belleği ölçülmüyor.
+
+## Sonuç (2026-12-02; ön kayıt `0af0963`'te, ilk koşudan önce; `cbe4abe` yalnız bellek yardımcısını düzeltti, koşudan önce)
+
+İlk koşu (`gecici_checkpoint_ilk_kosu.txt`): 21 passed, 1 failed.
+
+| # | Durum | Ölçülen |
+|:---|:---|:---|
+| CK0 | PASS | heat2d, heat3d, dyn2d değer ve gradyanı, doğrudan `GridSPD` J/dc/dr: bit düzeyinde aynı |
+| CK1 | PASS | değer en çok 1,92e-16, gradyan en çok 2,88e-15 (dyn2d m = 8); m ≥ N'de fark 0 |
+| CK2 | PASS | N = 64, m = 8: ısı 16 192 / 1 233 504 B (0,013), Newmark 91 232 / 10 950 552 B (0,008) |
+| CK3 | PASS | 128/64: varsayılan 2,008, m = 8 1,929 |
+| CK4 | PASS | çözüm sayısı ısı 12 → 24, Newmark 31 → 61; faktorizasyon 1 ve 2 (değişmedi); `n_runs` 1 |
+| CK5 0, −2, 2,5, True | PASS | |
+| CK5 "4" | **FAIL** (strict xfail) | YAML'da kuruldu, m = 4 |
+
+CK5 "4" tanısı: `configuration/registry.py` her `int` seçeneğinde sayısal dizeyi tamsayıya çeviriyor (`n_steps: "12"` de
+12 olur); fizik kurucuları dizeyi reddediyor. Ön kayıtlı beklenti deponun dönüştürme kuralıyla çelişiyordu. Post hoc:
+`test_ck5_posthoc_numeric_string_follows_the_registry_rule`.
+
+İkinci koşu (`gecici_checkpoint_ikinci_kosu.txt`, komşu geçici testlerle birlikte): 78 passed, 3 xfailed (CK5 "4";
+öncekiler HS6 roller, ND1).
+
+Öngörüler: CK2 oranı öngörülenden (1/8–1/4) çok küçük: varsayılan yol her adımda `apply_elements`'in eleman düzeyindeki
+tensörlerini de saklıyor, checkpoint yolunda yalnız kesim sınırları ve skaler toplam düğümleri kalıyor. CK1 öngörüsü
+doğru.

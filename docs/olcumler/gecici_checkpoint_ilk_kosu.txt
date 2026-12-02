@@ -1,0 +1,43 @@
+CK1 dyn2d m=30: value rel 0.00e+00, gradient rel 0.00e+00
+.CK1 heat2d m=8: value rel 0.00e+00, gradient rel 2.97e-16
+.CK1 dyn2d m=3: value rel 1.92e-16, gradient rel 2.24e-15
+.CK1 dyn2d m=1: value rel 0.00e+00, gradient rel 2.56e-15
+.CK3 heat2d: default 128/64 2.008, m=8 128/64 1.929
+.CK1 dyn2d m=35: value rel 0.00e+00, gradient rel 0.00e+00
+..CK1 heat2d m=17: value rel 0.00e+00, gradient rel 0.00e+00
+.CK4 heat_cfg: solves default 12, m=8 24; factorisations 1, 1; runs 1, 1
+.F..CK1 heat2d m=1: value rel 0.00e+00, gradient rel 2.86e-16
+..CK1 heat3d m=4: value rel 0.00e+00, gradient rel 2.54e-16
+..CK1 heat2d m=12: value rel 0.00e+00, gradient rel 0.00e+00
+..CK1 heat2d m=3: value rel 0.00e+00, gradient rel 3.03e-16
+.CK1 dyn2d m=8: value rel 0.00e+00, gradient rel 2.88e-15
+.CK4 dyn_cfg: solves default 31, m=8 61; factorisations 2, 2; runs 1, 1
+.CK2 heat2d: N=64 default 1233504 B, m=8 16192 B, ratio 0.013
+CK2 dyn2d: N=64 default 10950552 B, m=8 91232 B, ratio 0.008
+.
+================================== FAILURES ===================================
+_______________ test_ck5_invalid_checkpoint_every_is_refused[4] _______________
+
+bad = '4'
+
+    @pytest.mark.parametrize("bad", [0, -2, 2.5, True, "4"])
+    def test_ck5_invalid_checkpoint_every_is_refused(bad: Any) -> None:
+        st = build_setup(heat_cfg(2)).study
+        ph = st.physics
+        with pytest.raises(ValueError, match="checkpoint_every"):
+            TransientHeatPhysics(ph.heat, ph.q, ph.dt, ph.n_steps, checkpoint_every=bad)
+        dst = build_setup(dyn_cfg(2)).study
+        with pytest.raises(ValueError, match="checkpoint_every"):
+            NewmarkPhysics(dst.physics.nm, 1.0, 4, checkpoint_every=bad)
+>       with pytest.raises(ERRORS):
+E       Failed: DID NOT RAISE any of (<class 'ValueError'>, <class 'toporlogy.configuration.registry.ConfigError'>)
+
+tests\toporlogy\test_transient_checkpoint.py:166: Failed
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+=========================== short test summary info ===========================
+FAILED tests/toporlogy/test_transient_checkpoint.py::test_ck5_invalid_checkpoint_every_is_refused[4]
+1 failed, 21 passed in 12.63s

@@ -154,7 +154,14 @@ def test_ck4_recompute_cost(make: Any, monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 # ------------------------------------------------------------------------------------------------- CK5
-@pytest.mark.parametrize("bad", [0, -2, 2.5, True, "4"])
+CK5_XFAIL = ("CK5 FAILED on the first run for '4' (gecici_checkpoint_onkayit.md): the YAML registry converts a numeric "
+             "string to an integer for every int option (configuration/registry.py), so checkpoint_every: '4' builds "
+             "with m = 4; the physics constructors refuse it. The pre-registered expectation contradicted the "
+             "repository's coercion rule")
+
+
+@pytest.mark.parametrize("bad", [0, -2, 2.5, True, pytest.param("4", marks=pytest.mark.xfail(strict=True,
+                                                                                              reason=CK5_XFAIL))])
 def test_ck5_invalid_checkpoint_every_is_refused(bad: Any) -> None:
     st = build_setup(heat_cfg(2)).study
     ph = st.physics
@@ -167,6 +174,12 @@ def test_ck5_invalid_checkpoint_every_is_refused(bad: Any) -> None:
         build_setup(heat_cfg(2, checkpoint_every=bad))
     with pytest.raises(ERRORS):
         build_setup(dyn_cfg(2, checkpoint_every=bad))
+
+
+def test_ck5_posthoc_numeric_string_follows_the_registry_rule() -> None:
+    """Post hoc (after CK5 failed for '4'): YAML '4' is the integer 4, as for every int option of the registry."""
+    assert build_setup(heat_cfg(2, checkpoint_every="4")).study.physics.checkpoint_every == 4
+    assert build_setup(heat_cfg(2, n_steps="12")).study.physics.n_steps == 12
 
 
 def test_march_without_observer_returns_the_last_state_of_run() -> None:

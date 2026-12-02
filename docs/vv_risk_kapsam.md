@@ -10,10 +10,10 @@ Kaynak: `tests/toporlogy/_vv_layers.py` (dosya → katman sınıflaması elle, d
 | AS assembly / BC / reactions | 14/192 | 1/23 | 7/77 | 2/59 | 21/268 | 7/98 | 4/90 | 2/59 | 3/49 | — | 1/20 | — |
 | AN analytical / MMS | 52/734 | — | — | 9/143 | 59/685 | 12/177 | 38/472 | 8/131 | 12/163 | 3/36 | 3/44 | — |
 | IS independent solver / implementation | 31/366 | — | 1/14 | 5/104 | 38/490 | 11/185 | 14/174 | 4/86 | 6/99 | 2/23 | 1/24 | — |
-| OG optimization / KKT / gradient | 34/366 | — | 3/29 | 19/214 | 50/481 | 7/98 | 63/604 | 26/292 | 28/295 | 9/91 | 3/54 | — |
+| OG optimization / KKT / gradient | 34/366 | — | 3/29 | 19/214 | 51/489 | 7/98 | 64/612 | 26/292 | 29/303 | 9/91 | 3/54 | — |
 | E2E end-to-end geometry | 4/56 | 5/39 | — | 2/13 | 7/85 | — | 12/108 | 1/21 | 5/51 | 2/23 | 11/91 | — |
-| IC integration / compatibility | 16/150 | 2/34 | 2/15 | 11/120 | 20/179 | 1/4 | 24/225 | 9/107 | 33/300 | 18/152 | 1/8 | 1/11 |
-| PF performance | — | — | 2/25 | 1/14 | 3/37 | 3/37 | 3/19 | 1/14 | 1/14 | 1/1 | — | — |
+| IC integration / compatibility | 16/150 | 2/34 | 2/15 | 11/120 | 21/187 | 1/4 | 25/233 | 9/107 | 34/308 | 18/152 | 1/8 | 1/11 |
+| PF performance | — | — | 2/25 | 1/14 | 4/45 | 3/37 | 4/27 | 1/14 | 2/22 | 1/1 | — | — |
 
 Boş hücreler (açık risk adayı; her biri bir risk değildir, örn. `references` için çoğu katman anlamsız):
 
@@ -220,6 +220,7 @@ Katman sınıflaması (dosya → katmanlar):
 - `test_thermoelastic_study.py`: AN, OG, IC
 - `test_thermoplastic.py`: U, MP, AN
 - `test_timoshenko_cantilever.py`: AN
+- `test_transient_checkpoint.py`: OG, PF, IC
 - `test_transient_heat.py`: AN, OG
 - `test_transient_study.py`: AN, IS, OG, IC
 - `test_tsai_wu_admissibility.py`: MP

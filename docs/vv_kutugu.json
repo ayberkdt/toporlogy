@@ -1116,6 +1116,16 @@
    "nodeid": "tests/toporlogy/test_imperfection.py::test_im1_linear_response_of_the_imperfection_is_the_scaled_mode",
    "reason": "ileri göreli hata 2,63e-10 > 1e-12: çözümün yuvarlaması, cond_1(K0) ~ 2,2e7 (4 x 80 kolon); eşik koşul sayısını hesaba katmamış",
    "resolution": "POST HOC: geri hata 5,9e-17 ≤ 1e-14 ve ileri hata ≤ 1e-8 (test_im1_posthoc_backward_error)"
+  },
+  {
+   "kind": "pre-registered check failed",
+   "model_backend": "configuration registry (YAML int coercion) + TransientHeatPhysics / NewmarkPhysics",
+   "risk": "low",
+   "record": "docs/olcumler/gecici_checkpoint_onkayit.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_transient_checkpoint.py::test_ck5_invalid_checkpoint_every_is_refused[4]",
+   "reason": "YAML kayıt sistemi her int seçeneğinde sayısal dizeyi tamsayıya çeviriyor: checkpoint_every: '4' m = 4 ile kuruluyor; fizik kurucuları dizeyi reddediyor. Ön kayıtlı beklenti deponun dönüştürme kuralıyla çelişiyordu",
+   "resolution": "POST HOC: test_ck5_posthoc_numeric_string_follows_the_registry_rule ('4' → 4, n_steps '12' → 12 ile aynı kural)"
   }
  ],
  "skips": [

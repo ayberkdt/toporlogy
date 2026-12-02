@@ -73,6 +73,7 @@ FILE_LAYERS: dict[str, tuple[str, ...]] = {
     "test_stress_zero_density.py": ("U", "OG"),
     "test_stress_regions.py": ("U", "OG", "IC"), "test_readme_limitations.py": ("IC",),
     "test_imperfection.py": ("AN", "OG"),
+    "test_transient_checkpoint.py": ("OG", "PF", "IC"),
     "test_vtu.py": ("U", "IC"),
     "test_units.py": ("U", "IC"),
     "test_material_catalog.py": ("MP", "IC"),

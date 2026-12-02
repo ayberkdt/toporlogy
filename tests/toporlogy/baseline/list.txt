@@ -92,7 +92,7 @@ solver  - linear solver (1)
 physics  - physics model (state solve) (9)
   dynamics_newmark      dt=null [time]  n_steps=null  profile=step  pulse_duration=null [time]
                         period=null [time]  rayleigh_alpha=0.0  rayleigh_beta=0.0
-                        rhomin_ratio=1e-06  element=null
+                        rhomin_ratio=1e-06  element=null  checkpoint_every=null
   elasticity            element=null  solver=direct
   elasticity_gmg        element=null  tol=1e-08  maxit=300  direct_below=4000 [active elements]
                         fallback_max_elements=120000 [active elements]  warm_start=true
@@ -113,6 +113,7 @@ physics  - physics model (state solve) (9)
   transient_heat        dt=null [time]  n_steps=null  theta=1.0  conductivity=1.0  capacity=1.0
                         capacity_min_ratio=0.001  initial_temperature=0.0  sink_temperature=0.0
                         source_density=0.0  power=0.0  source=null  element=null
+                        checkpoint_every=null
 
 response  - objective or constraint response (31)
   buckling                      load_factor=null  n_modes=6  rho=50.0  case=0  penal_g=3.0

@@ -4926,6 +4926,7 @@
     "BETA",
     "GAMMA",
     "energy",
+    "march",
     "run"
    ],
    "class": "Newmark"
@@ -4937,6 +4938,7 @@
     "load_factor",
     "name",
     "solve",
+    "time_integral",
     "times"
    ],
    "class": "NewmarkPhysics"
@@ -5948,6 +5950,7 @@
  "toporlogy.fem.transient_heat": {
   "TransientHeat": {
    "attrs": [
+    "march",
     "run",
     "total_heat"
    ],
@@ -5959,7 +5962,8 @@
     "conductivities",
     "history",
     "name",
-    "solve"
+    "solve",
+    "time_integral"
    ],
    "class": "TransientHeatPhysics"
   },
