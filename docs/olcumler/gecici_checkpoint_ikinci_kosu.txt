@@ -1,0 +1,12 @@
+........................x.......................................x....... [ 88%]
+....x....                                                                [100%]
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+=========================== short test summary info ===========================
+XFAIL tests/toporlogy/test_transient_study.py::test_hs6_rejects[roller] - pre-registered HS6 'roller' FAILED on the first run: the setup is refused, but by the build's support check before the physics ('supports: rigid-body: 1 unrestrained rigid-body mode(s) of a component with 91 nodes: translation along (0, 1)'), not with the expected 'every component'; the probe (the only support fixes x) is mechanically under-constrained. Post hoc probe roller_posthoc reaches the physics check
+XFAIL tests/toporlogy/test_transient_checkpoint.py::test_ck5_invalid_checkpoint_every_is_refused[4] - CK5 FAILED on the first run for '4' (gecici_checkpoint_onkayit.md): the YAML registry converts a numeric string to an integer for every int option (configuration/registry.py), so checkpoint_every: '4' builds with m = 4; the physics constructors refuse it. The pre-registered expectation contradicted the repository's coercion rule
+XFAIL tests/toporlogy/test_newmark.py::test_nd1_second_order_against_the_modal_solution - pre-registered ND1 order band [1.9, 2.1] FAILED on the first run: orders 3.97, 3.99, 4.00. The check measured at t = 2 T, where sin(w t) = 0, so the O(dt^2) phase error delta enters the displacement only as delta^2 / 2 (order 4); the method's second order shows at t = 2.25 T (post hoc test below)
+78 passed, 3 xfailed in 29.98s

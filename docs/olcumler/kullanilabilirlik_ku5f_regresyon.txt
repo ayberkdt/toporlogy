@@ -1,0 +1,24 @@
+........                                                                 [100%]
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+baseline bitwise       reference environment: x, xphys and geometry files compared bit for bit
+  lbracket_bore3d        max relative difference 0.00e+00
+  cantilever3d           max relative difference 0.00e+00
+  split_connectivity2d   max relative difference 0.00e+00
+  multiload3d            max relative difference 0.00e+00
+  mbb2d                  max relative difference 0.00e+00
+  symmetric_am3d         max relative difference 0.00e+00
+  eigenfrequency2d       max relative difference 0.00e+00
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+8 passed, 25 deselected in 145.21s (0:02:25)
+
+=== ikinci komut: -m işaretçisi olmadan (birinci komutta -m baseline bu iki dosyayı seçmedi) ===
+.........................                                                [100%]
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+25 passed in 25.53s

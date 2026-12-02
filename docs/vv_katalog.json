@@ -461,9 +461,9 @@
   },
   {
    "id": "nonlinear_elasticity",
-   "residual": "r(u; E) = f_int(u) - f = 0 (total Lagrangian, SVK or neo-Hooke; API: small-strain models of core.constitutive incl. J2 plasticity, design sensitivity by the path adjoint over the load increments)",
-   "tangent": "consistent tangent K_T(u)",
-   "matrix": "symmetric; positive definite only on the stable branch",
+   "residual": "r(u; E) = f_int(u) - f - f_p(u) = 0 (total Lagrangian, SVK or neo-Hooke; f_p an optional follower pressure, fem.follower; API: small-strain models of core.constitutive incl. J2 plasticity, design sensitivity by the path adjoint over the load increments)",
+   "tangent": "consistent tangent K_T(u) - dF_p/du",
+   "matrix": "symmetric without a follower pressure (positive definite only on the stable branch); unsymmetric with one (sparse LU)",
    "solve": "general Newton (solvers.newton) with load steps; arc length / displacement control through continuation_problem (API); one adjoint solve with K_T per case (path-dependent: at most one per load increment)",
    "devices": [
     "cpu"
@@ -586,7 +586,7 @@
    ],
    "supports": "heat sinks = nodes of support type fixed (every component), one support set",
    "convergence": "direct solve per step (GridSPD); time-step order measured (TH1, TH5)",
-   "memory": "assembled sparse system and its factor; the autograd graph holds every step (no checkpointing)",
+   "memory": "assembled sparse system and its factor; the autograd graph holds every step, or with checkpoint_every m only every m-th state (segments recomputed backwards)",
    "evidence": [
     "tests/toporlogy/test_transient_study.py::test_hs1_value_equals_direct_run",
     "tests/toporlogy/test_transient_study.py::test_hs3_gradient_finite_difference",
@@ -613,7 +613,7 @@
    ],
    "supports": "axis-aligned fixed DOFs, one support set, one load case",
    "convergence": "direct solve per step (GridSPD); energy conservation and time-step order measured (ND1, ND2)",
-   "memory": "assembled sparse K_eff and M with their factors; the autograd graph holds every step",
+   "memory": "assembled sparse K_eff and M with their factors; the autograd graph holds every step, or with checkpoint_every m only every m-th state",
    "evidence": [
     "tests/toporlogy/test_transient_study.py::test_ds1_value_equals_direct_run",
     "tests/toporlogy/test_transient_study.py::test_ds3_gradient_finite_difference",
@@ -940,6 +940,17 @@
    "quantity": "stretches under dead load",
    "reference": "closed form",
    "tolerance": "<= 1e-9",
+   "runtime": "fast",
+   "validation": "code verification",
+   "note": ""
+  },
+  {
+   "id": "nl_follower_stretch",
+   "kind": "analytic",
+   "test": "tests/toporlogy/test_follower.py::test_fl5_plane_stress_strip_stretch_matches_the_semi_analytical_solution",
+   "quantity": "stretch under a follower end pressure",
+   "reference": "semi-analytical (scalar root)",
+   "tolerance": "<= 1e-10",
    "runtime": "fast",
    "validation": "code verification",
    "note": ""
@@ -1857,7 +1868,7 @@
       "tests/toporlogy/test_transient_study.py::test_ds2_value_equals_dense_newmark",
       "tests/toporlogy/test_transient_study.py::test_ds3_gradient_finite_difference"
      ],
-     "reason": "time-averaged (trapezoid); the autograd graph holds every step",
+     "reason": "time-averaged (trapezoid); the autograd graph holds every step unless checkpoint_every is set",
      "enforced": ""
     },
     "plate": {
@@ -2960,7 +2971,7 @@
       "tests/toporlogy/test_transient_study.py::test_hs2_value_equals_dense_theta_method",
       "tests/toporlogy/test_transient_study.py::test_hs3_gradient_finite_difference"
      ],
-     "reason": "time-averaged (trapezoid); the autograd graph holds every step",
+     "reason": "time-averaged (trapezoid); the autograd graph holds every step unless checkpoint_every is set",
      "enforced": ""
     },
     "dynamics_newmark": {
@@ -3220,7 +3231,7 @@
      "optimizer": "oc"
     },
     "status": "UNSUPPORTED",
-    "reason": "OC assumes one positive-gradient constraint",
+    "reason": "OC assumes volume-like constraints on one density field; not verified with phases",
     "evidence": [],
     "enforced": "component"
    },
@@ -3478,7 +3489,7 @@
      "physics": "tensor_elasticity"
     },
     "status": "SUPPORTED",
-    "reason": "density + fibre angle, 2-D, one or several phases",
+    "reason": "density + fibre angle (2-D) or fibre direction (3-D, rule angle_3d), one or several phases",
     "evidence": [
      "tests/toporlogy/test_material_design.py::test_a5_off_axis_tension_and_gradient",
      "tests/toporlogy/test_material_design.py::test_a8_yaml_example_runs"
@@ -3568,8 +3579,24 @@
      "link": "embed.angle",
      "dim": "3"
     },
+    "status": "SUPPORTED",
+    "reason": "fibre direction (azimuth, elevation) of phases transversely isotropic about axis 1, through a ⊗ a (docs/olcumler/aci3d_onkayit.md)",
+    "evidence": [
+     "tests/toporlogy/test_angle3d.py::test_fa6_homogeneous_off_axis_bar",
+     "tests/toporlogy/test_angle3d.py::test_fa5_gradient_against_central_differences",
+     "tests/toporlogy/test_angle3d.py::test_fa9_yaml_example_runs"
+    ],
+    "enforced": ""
+   },
+   {
+    "id": "angle_3d_symmetry",
+    "when": {
+     "link": "embed.angle",
+     "dim": "3",
+     "material": "phase not transversely isotropic about axis 1"
+    },
     "status": "UNSUPPORTED",
-    "reason": "3-D orientation is not implemented",
+    "reason": "the frame about the fibre is not designed; an orthotropic phase would depend on it",
     "evidence": [],
     "enforced": "component"
    },

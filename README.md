@@ -63,7 +63,7 @@ pip install -e ".[post,fast,mesh,dev]" # everything
 
 | Extra | Adds | Needed for |
 |:---|:---|:---|
-| `post` | pyvista, vtk, numba | surfaces, manufacturing checks, STL/PLY/OBJ export |
+| `post` | pyvista, vtk, numba | surfaces, manufacturing checks, STL/PLY/OBJ and faceted STEP export |
 | `fast` | pypardiso | MKL PARDISO direct solver (SuperLU otherwise) |
 | `mesh` | gmsh | tetrahedral (T10) re-analysis of the finished part |
 | `plot` | matplotlib | plots |
@@ -210,7 +210,9 @@ Each `run()` starts from the schedule's initial state and a fresh optimizer, so 
 result. `study.run(checkpoint=path, checkpoint_every=k)` writes the run state atomically (design, chain, schedule,
 optimizer, response scales, random states); `study.run(resume=path)` in a study built from the same configuration
 continues it, and the resumed MMA, GCMMA or OC run is bit for bit the uninterrupted one
-([`checkpoint_onkayit.md`](docs/olcumler/checkpoint_onkayit.md)). From YAML: `run: {checkpoint_every: k}` and
+([`checkpoint_onkayit.md`](docs/olcumler/checkpoint_onkayit.md)). A physics with its own state saves it too when it
+provides `checkpoint_state()`; `NonlinearElasticity` does (warm start, cutoff floor, model epoch), so a resumed
+non-linear run is also bit for bit ([`kullanilabilirlik_onkayit.md`](docs/olcumler/kullanilabilirlik_onkayit.md)). From YAML: `run: {checkpoint_every: k}` and
 `python -m toporlogy run CONFIG --out DIR --resume`. When the physics changes its model (the adaptive cutoff of the
 non-linear energy interpolation), `Study` resets the optimizer so that asymptotes of the old model are not reused
 (`reset_on_model_change`, default on; [`model_donemi_onkayit.md`](docs/olcumler/model_donemi_onkayit.md)). The energy interpolation sees the real
@@ -250,6 +252,9 @@ The report gives:
 - Sobol screening of variables with no visible effect;
 - the surrogate's leave-one-out Q²;
 - the `run` command for the best verified design.
+
+`--workers N` runs the cache misses of a wave in N processes (each with `TOPORLOGY_TORCH_THREADS` threads); the
+rows, the cache and the report are the same as with one process.
 
 Every run goes through a cache keyed by the resolved config and the source code. A repeated or extended exploration
 re-uses finished runs; `--reuse-any-code` also accepts runs made by other code and counts them in the report.
@@ -291,9 +296,9 @@ module, class and config component has one name: there are no alias modules and 
 | Responses | `optimization` | compliance, end compliance, volume, phase volume, mass, cost; robust minimum solid/void size; maximum thickness; one-body constraints; eigenfrequencies; von Mises stress and failure indices; buckling load factor; displacement; sums and ratios of responses |
 | Method toolkit | `optimization` (`aggregates`, `local`, `benchmark`, `diagnostics`, `stress_recovery`, `stress_singularity`, `implicit`, `mode_tracking`, `uq`, `pareto`, `identification`, `rom`, `laminate_failure`) | six smooth aggregates with proven bounds; any local criterion as one aggregated constraint or as an augmented Lagrangian; evaluation of the thresholded design; optimizer-independent first-order optimality; stress output types; peak-stress convergence diagnosis; implicit differentiation of a residual; mode tracking by MAC; sampling and uncertainty propagation; Pareto scalarisations; parameter identification; POD reduced models; first-ply failure |
 | Preliminary design | `optimization` (`design_space`, `surrogate`, `acquisition`, `history_matching`, `exploration`), `execution.exploration_runs` | Gaussian-process (Kriging) surrogate with REML hyperparameters and closed-form leave-one-out; recursive two-fidelity co-Kriging; log expected improvement, probability of feasibility, 2-D expected hypervolume improvement; history-matching waves that rule out the space that cannot meet the requirements; diverse candidates verified by real runs; a run cache keyed by the resolved config and the source code |
-| Optimisation | `optimizers`, `optimization.study` | OC (one constraint), MMA and GCMMA (any number of constraints), SiMPL (one volume-type constraint), β continuation, multiplier updates, move-limit control; run folders with git revision |
+| Optimisation | `optimizers`, `optimization.study` | OC and SiMPL (volume-like constraints, one or several), MMA and GCMMA (any number of constraints), β continuation, multiplier updates, move-limit control; run folders with git revision |
 | Configuration | `configuration` (`registry`, `catalog`, `units`) | YAML components; schema version and unit-checked values; versioned catalogs of elements, physics, solvers, benchmarks and materials; a compatibility matrix checked at build time |
-| Post-processing | `post` | density → signed distance → topology-preserving opening/closing → exact functional faces → smooth surface (optionally clipped to the exact CAD envelope) → manufacturing checks → T10 re-analysis with a mesh-convergence verdict → STL/PLY/OBJ; symmetry report |
+| Post-processing | `post` | density → signed distance → topology-preserving opening/closing → exact functional faces → smooth surface (optionally clipped to the exact CAD envelope) → manufacturing checks → T10 re-analysis with a mesh-convergence verdict → STL/PLY/OBJ, faceted STEP; symmetry report |
 
 ## Materials and tensors
 
@@ -343,13 +348,20 @@ solves it on Q4 / H8 with the adjoint dJ/dC. In 2-D the fibre angle is a design 
 (`embed: {angle: {location: element | global, rmin}}`), filtered in the doubled-angle representation so that +89°
 and −89° average to 90°. Checked against Voigt/Reuss bars, an independent assembly, the off-axis modulus in closed
 form and a 1-D angle sweep. Plain MMA settles into a 2-cycle on a single angle with no active constraint (the
-documented MMA limitation); GCMMA reaches the sweep minimum.
+documented MMA limitation); GCMMA reaches the sweep minimum. In 3-D the block designs the fibre direction (azimuth
+and elevation; `elevation_bounds`, `elevation_start`, `keep_elevation`) of phases transversely isotropic about
+their axis 1. The stiffness depends on a ⊗ a only (Spencer's form), and the filter acts on that orientation
+tensor, so neither the sign of a nor the poles enter
+([`aci3d_onkayit.md`](docs/olcumler/aci3d_onkayit.md), example `examples/research/fiber_angle_cantilever3d.yaml`).
 
 **Constitutive protocol (`core.constitutive`).** Material laws share one protocol: small or finite kinematics,
 explicit stress and tangent measures, a trial state that never touches the committed one, commit only after a
 converged step. It covers St. Venant–Kirchhoff and neo-Hooke (moved, bit for bit the same results), small-strain
 linear elasticity and J2 plasticity with isotropic hardening (radial return, consistent tangent; closed-form
-material-point checks, FE loading/unloading, dissipation and energy balance).
+material-point checks, FE loading/unloading, dissipation and energy balance). A pressure can follow the deformed
+surface (`fem.follower.FollowerPressure`; YAML `follower_where` / `follower_p` on `nonlinear_elasticity`): the
+unsymmetric load stiffness enters Newton, which then factors by sparse LU, and the adjoint uses the transposed
+tangent ([`takipci_yuk_onkayit.md`](docs/olcumler/takipci_yuk_onkayit.md)).
 
 **Laminates (`core.laminate`, `optimization.laminate_failure`).** Classical lamination theory: ply Q and Q̄, ABD,
 thermal resultants, ply stresses, angle and thickness derivatives; first-ply failure by Tsai–Wu and Hashin
@@ -415,18 +427,26 @@ constraints:
 |:---|:---|:---|
 | Orthotropic, rotated and plane-strain elasticity, also per element (`angle_field`, `axis_field`), in `Elasticity`, `Modal`, `LinearBuckling`, `FailureIndex` and the T10 re-analysis | isotropic case = closed forms to 1e-14; 2-D plane strain = 3-D slab with w = 0 to 1e-10; two-orientation strip in parallel / series = Voigt / Reuss to 1e-14; gradients ≤ 2e-7 | [`eleman_yonu.md`](docs/olcumler/eleman_yonu.md) |
 | Several solid phases + void sharing one unit D (`material.phases`, `multiphase_simp`); `phase_volume`, `mass`, `cost`; `phase_report` | one phase = SIMP bit for bit; two-material bar in series / parallel to 1e-14; gradients ≤ 1.6e-7; no published compliance to compare with (NOT VERIFIED) | [`cok_malzeme.md`](docs/olcumler/cok_malzeme.md) |
-| Density optimisation on a general mesh (`optimization.mesh_topology`: centroid filter, compliance adjoint, MMA; outside Study) | equals the grid path on `Mesh.from_domain` (filter ≤ 1e-14, compliance 2.7e-14); gradient on distorted Q4 / T3 meshes ≤ 2e-8 | [`ag_topoloji_onkayit.md`](docs/olcumler/ag_topoloji_onkayit.md) |
-| Flat-facet shell (`fem.shell`: rectangular facets in 3-D, 6 DOFs per node, membrane + Mindlin bending + drilling penalty; standalone) | six rigid modes on a curved segment; pressurised tube equals its exact faceted solution (≤ 6e-10); pinched ring and Navier plate converge at second order; gradient 1.8e-11; bending patch 1.12e-12 (strict xfail); drilling scale changes curved compliance by 5 % (choice, not validated) | [`kabuk_onkayit.md`](docs/olcumler/kabuk_onkayit.md) |
+| Density optimisation on a general mesh (`optimization.mesh_topology`; in `Study` through `MeshDomain`; YAML `domain.type: mesh` with Q4 / T3 / H8 / T4, load cases, combinations, per-case supports, compliance + volume, MMA, VTU output) | equals the grid path on `Mesh.from_domain` (filter ≤ 1e-14, compliance 2.7e-14); gradient on distorted Q4 / T3 meshes ≤ 2e-8 | [`ag_topoloji_onkayit.md`](docs/olcumler/ag_topoloji_onkayit.md) |
+| Flat-facet shell (`fem.shell`: rectangular facets in 3-D, 6 DOFs per node, membrane + Mindlin bending + drilling penalty; YAML `domain.type: shell` on a cylinder or rectangle, same keys as the mesh path) | six rigid modes on a curved segment; pressurised tube equals its exact faceted solution (≤ 6e-10); pinched ring and Navier plate converge at second order; gradient 1.8e-11; bending patch 1.12e-12 (strict xfail); drilling scale changes curved compliance by 5 % (choice, not validated) | [`kabuk_onkayit.md`](docs/olcumler/kabuk_onkayit.md) |
 | Mindlin–Reissner plate (`fem.plate`: Q4, bending 2 × 2, shear 1 point) | Navier series of the hard simply supported plate: centre deflection 2.2e-4 (a/t = 10) and 3.1e-4 (a/t = 100) at 32 × 32, second order; thin limit 3.1e-4; full shear integration locks; design gradient 8.8e-7 | [`plaka_onkayit.md`](docs/olcumler/plaka_onkayit.md) |
 | Thermoelastic compliance (`physics: thermoelastic`: uniform temperature rise, design-dependent thermal load) | ΔT = 0 equals elasticity to 6e-14; value equals the direct solve exactly; design gradient 4.5e-8 (2-D) / 1.2e-9 (3-D) | [`termoelastik_study_onkayit.md`](docs/olcumler/termoelastik_study_onkayit.md) |
 | Geometrically non-linear statics (`physics: nonlinear_elasticity`: Total Lagrangian, Q4 / H8, St. Venant–Kirchhoff with any D or compressible neo-Hooke; energy interpolation for void) and `end_compliance` | uniaxial tension closed form 2e-14; cantilever elastica −0.13 %; tangent 1.9e-10; design gradient 1.2e-9; quadratic error contraction | [`geometrik_dogrusal_olmama.md`](docs/olcumler/geometrik_dogrusal_olmama.md) |
 | 2-D incompatible-mode element `Q4IM` (Wilson's Q6), also in the geometric stiffness | pure bending exact (Q4 −11 %); Ferrari & Sigmund 2019 column: Q4 20 × 2 gives their published error 0.119 | [`malzeme_modelleri.md`](docs/olcumler/malzeme_modelleri.md) |
 | Heat conduction, modal analysis (eigenfrequencies with KS aggregation of repeated eigenvalues) | conduction second order on three grids; first bending frequency 0.997–1.001 of Euler–Bernoulli (H8IM) | `test_fem_mms_extended.py`, `test_modal.py` |
-| Newton and path following (`solvers.newton`, `solvers.continuation`: load control, displacement control, Crisfield arc length), failure codes, line search with residual or energy merit | shallow truss snap-through against its closed form; FE arch: arc length = displacement control to 7.3e-15; no branch switching (the arch bifurcates before its limit point) | [`nonlineer_cozucu.md`](docs/olcumler/nonlineer_cozucu.md) |
+| Follower pressure (`fem.follower`, `NonlinearElasticity(follower=...)`) | at u = 0 = the dead face pressure to 1e-14; load stiffness = central differences 3.7e-10 (2-D), 5.2e-10 (3-D); rotates with a rigid rotation; closed surface: zero net force, symmetric stiffness (open face: not symmetric); stretched strip and bar = semi-analytical stretch to 1e-10 (1.1530 against 1.1597 under a dead load); design gradient 7.2e-10 (post hoc load; the pre-registered load did not converge, also as a dead load: strict xfail) | [`takipci_yuk_onkayit.md`](docs/olcumler/takipci_yuk_onkayit.md) |
+| Newton and path following (`solvers.newton`, `solvers.continuation`: load control, displacement control, Crisfield arc length), failure codes, line search with residual or energy merit | shallow truss snap-through against its closed form; FE arch: arc length = displacement control to 7.3e-15 | [`nonlineer_cozucu.md`](docs/olcumler/nonlineer_cozucu.md) |
+| Critical points on the path (`solvers.continuation`: `find_critical`, `locate_critical`, limit / bifurcation classification by tangent inertia, `switch_branch`) | symmetric and asymmetric bifurcation and limit point against closed forms; FE column and the arch: its bifurcation is found and the secondary branch followed; 22 passed, 4 strict xfails (A1/A2: arc length lands exactly on the singular point; FC4 load 1.4e-9 > 1e-9) | [`catallanma_onkayit.md`](docs/olcumler/catallanma_onkayit.md) |
+| Imperfection sensitivity (`solvers.imperfection`: mode-shaped load imperfection, imperfect path, first limit point, Southwell) | asymmetric two-DOF model: limit loads = closed form to ≤ 6.5e-12 at a = −1e-4, −1e-3, −1e-2, exponent 0.476; 4 × 80 column: no limit point to 1.005 λ_lin, Southwell λ_lin − 5.1e-4, a − 8.3e-4; 12 passed, 1 strict xfail (IM1 forward error 2.6e-10 > 1e-12, cond(K₀) 2.2e7) | [`burkulma_kusur_onkayit.md`](docs/olcumler/burkulma_kusur_onkayit.md) |
+| Design sensitivities of J2 plasticity (`NonlinearElasticity.solve` with a stateful model: discrete path adjoint over the load increments; response `PlasticDissipation`, Python API) | against central differences: linear hardening 1.9e-8, Voce 3.0e-8, H8 9.8e-8; elastic path = `Elasticity` to 6e-13; the last-tangent shortcut is off by 1–2 % (PS6 strict xfail), so it is not used | [`plastik_duyarlilik_onkayit.md`](docs/olcumler/plastik_duyarlilik_onkayit.md) |
 | General-mesh FEM (`fem.mesh`: Q4, Q9, T3, T6, H8, T4, T10; signed-Jacobian check, tags, boundary facets, nonzero Dirichlet, consistent tractions, reactions, rigid-mode rank check); Taylor–Hood u-p (T6-T3, Q9-Q4, T10-T4) | `Mesh.from_domain` = grid path (K ≤ 8.9e-16, u ≤ 1.3e-13); scikit-fem on seven elements (K ≤ 7.1e-16); optimal MMS rates on distorted meshes; Taylor–Hood removes the volumetric locking that Q4/T3/H8/T4 show at ν = 0.4999 | [`fem_genel.md`](docs/olcumler/fem_genel.md) |
 | Periodic homogenisation (`fem.homogenization`): effective stiffness and conductivity, element sensitivities, kinematic (KUBC) and static (SUBC) bounds, post step `homogenize` | homogeneous cell = D to 1e-12; two-phase laminates = Backus closed form (2-D, 3-D) to 1e-10; Hill–Mandel; Voigt/Reuss and SUBC ≤ PBC ≤ KUBC; tiling invariance; gradients ≤ 1e-6; Study responses `effective_stiffness` / `effective_poisson`: value exact, gradient 2.9e-9 | [`homojenlestirme_onkayit.md`](docs/olcumler/homojenlestirme_onkayit.md) |
 | One-way thermoelasticity (`fem.thermoelastic`), differentiable in modulus, conductivity and thermal load | free and constrained expansion (plane stress, plane strain, 3-D), rotated orthotropic α, layered conduction to 1e-12; design gradient to central differences; cutting either coupling chain is detected | [`termoelastisite_onkayit.md`](docs/olcumler/termoelastisite_onkayit.md) |
-| Transient heat (`fem.transient_heat`, θ-method) and Newmark structural dynamics (`fem.dynamics_newmark`, Rayleigh damping), both differentiable through time | backward Euler order 1.00, Crank–Nicolson 2.00, conservation to 1e-12; Newmark energy conserved to 1e-12, damping decay to 1.3e-4, order 2 against the modal solution | [`gecici_isi_onkayit.md`](docs/olcumler/gecici_isi_onkayit.md), [`newmark_onkayit.md`](docs/olcumler/newmark_onkayit.md) |
+| Transient heat (`fem.transient_heat`, θ-method) and Newmark structural dynamics (`fem.dynamics_newmark`, Rayleigh damping), both differentiable through time; `Study` physics `transient_heat` and `dynamics_newmark` with `transient_thermal_compliance` and `dynamic_compliance` | backward Euler order 1.00, Crank–Nicolson 2.00, conservation to 1e-12; Newmark energy conserved to 1e-12, damping decay to 1.3e-4, order 2 against the modal solution; in `Study`: value = direct run (≤ 7.4e-16), design gradient 6.1e-11 – 3.7e-10 | [`gecici_isi_onkayit.md`](docs/olcumler/gecici_isi_onkayit.md), [`newmark_onkayit.md`](docs/olcumler/newmark_onkayit.md), [`gecici_study_onkayit.md`](docs/olcumler/gecici_study_onkayit.md) |
+| Memory-bounded transient adjoint (physics option `checkpoint_every`: the response is summed during the march, segments run again in the backward pass) | default path bit-identical to the code before the change; value ≤ 1.9e-16 and gradient ≤ 3.0e-15 from the default for m = 1 … N + 5; held autograd memory at N = 64, m = 8: 1.3 % (heat) and 0.8 % (Newmark) of the default, solves 2 × | [`gecici_checkpoint_onkayit.md`](docs/olcumler/gecici_checkpoint_onkayit.md) |
+| STEP output (`post.write_step`, `export` step `formats: [step]`) | STL/PLY/OBJ export bit for bit unchanged; written points = the mesh vertices bit for bit; face areas and divergence volume = the triangle mesh to 5.7e-14; every loop edge once in each direction; OpenCASCADE (gmsh 4.15.2, separate interpreter) reads one solid per body with the written face count and the mesh volume to 1e-9, and scales cm / m by 1e3 / 1e9; a holed voxel block becomes 10 faces, two with a hole | [`step_cikti_onkayit.md`](docs/olcumler/step_cikti_onkayit.md) |
+| 3-D fibre direction (`angle` block in 3-D, `OrientationTensorFilter`, `stiffness_along`) | 2-D angle path bit for bit unchanged; Spencer form = rotated tensor 1.0e-15; off-axis modulus = closed form 1.0e-15; homogeneous off-axis bar compliance 5.1e-14 (after a float32 fix in the test's reference); design gradient 3.0e-8 – 6.6e-8, also at a uniform aligned start (1.1e-8); a direction-only cantilever ends 17 % below fibres along x, but its mean alignment 0.87 misses the pre-registered 0.9 (strict xfail) | [`aci3d_onkayit.md`](docs/olcumler/aci3d_onkayit.md) |
+| Several phases with their own tensors and one fibre-angle field (`tensor_phases` + `angle` block) | one phase or no rotation = the earlier paths bit for bit; design gradient ≤ 4.4e-7 in 11 of 12 cases, 2.43e-6 in one (MA2 strict xfail: finite-difference round-off; Richardson 1.8e-7) | [`faz_aci_onkayit.md`](docs/olcumler/faz_aci_onkayit.md) |
 | Mass properties (`core.mass_properties`): mass, centre, inertia tensor, differentiable | closed forms, parallel-axis theorem, superposition to 1e-12 | [`kutle_ozellikleri_onkayit.md`](docs/olcumler/kutle_ozellikleri_onkayit.md) |
 
 A small example of inverse homogenisation: a 30 × 30 periodic cell designed for a negative Poisson ratio has
@@ -437,6 +457,12 @@ demonstration on a coarse grid, not a metamaterial claim).
 
 **Stress fields.** `optimization.stress` provides the solid von Mises stress, with qp or polynomial relaxation. It
 can be used as one aggregated constraint or as local constraints through an augmented Lagrangian.
+`optimization.stress_regions` splits it into regional constraints (stress-level groups re-formed every iteration,
+or fixed k-means regions: `regions: 4, clustering: stress_level | spatial`) and evaluates it on the robust
+realisations (`realisations: [eroded, intermediate, dilated]`, one state solve each). On the L-bracket the robust
+stress takes the 0/1 centroid peak from 1.04 to 0.65 × σ_lim, and regions + robust to 0.84 at 17 % less volume
+than the plain constraint ([`gerilme_bolgesel_onkayit.md`](docs/olcumler/gerilme_bolgesel_onkayit.md); the
+gradients pass the Richardson check at 3.5e-8; the pre-registered h = 1e-6 check is a strict xfail, round-off).
 `FailureIndex` applies any criterion of `optimization.strength` (von Mises, Tresca, Drucker–Prager, Raghava,
 Tsai–Wu) with any elasticity, also per element. Tsai–Wu is positive semidefinite in its normal-stress block only for
 −1/2 ≤ f12 < 1 when all three normal stresses act; a stress for which the quadratic form is negative raises
@@ -493,6 +519,13 @@ or a clamped edge. Such a peak must not be compared with an allowable.
   The modes are tracked between iterations by MAC and subspace angle (`optimization.mode_tracking`). Mesh series
   give a verdict: the Euler column and a column embedded in a void design domain converge (order 2), the wall
   with a singular clamp end does not.
+- **Imperfection and post-buckling path** (`solvers.imperfection`, analysis only). A load imperfection in the shape
+  of the buckling mode, (a/λ_cr) K₀ φ̂, whose linear response at λ_cr is a; the imperfect path is followed by arc
+  length on the geometrically non-linear model, with the mode amplitude, the first limit point (knockdown λ/λ_cr)
+  and the Southwell estimate of λ_cr. A sign change of the mode amplitude is taken as a jump to the complementary
+  path and the step is refined. Verified: the limit loads of an asymmetric two-DOF model equal the closed form to
+  ≤ 6.5e-12 (knockdown exponent 0.476 over a = 1e-4 … 1e-2; Koiter's ½ is the limit); on the 4 × 80 column the
+  path passes 1.005 λ_lin without a limit point and Southwell gives λ_lin to −5.1e-4.
 
 **Geometry transfer.** `post.chain.record_chain` records every step from density to surface (volume, bodies and
 voids, local thickness, overshoot of the CAD envelope, watertightness) as PASS / FAIL / MEASURED / UNVERIFIED /
@@ -502,7 +535,9 @@ replace the T10 re-analysis. Correcting the volume alone does not fix stress or 
 by 10 % and the peak von Mises stress by 21 %.
 
 Records: [`malzeme_modelleri.md`](docs/olcumler/malzeme_modelleri.md),
-[`burkulma_geometri.md`](docs/olcumler/burkulma_geometri.md), `test_buckling*.py`, `test_independent_buckling.py`.
+[`burkulma_geometri.md`](docs/olcumler/burkulma_geometri.md),
+[`burkulma_kusur_onkayit.md`](docs/olcumler/burkulma_kusur_onkayit.md), `test_buckling*.py`,
+`test_independent_buckling.py`, `test_imperfection.py`.
 
 ## Keeping the part in one body
 
@@ -577,6 +612,7 @@ Three categories are kept apart, as in 08 of the research plan:
 | Catalogs and compatibility matrix | elements, physics, solvers, benchmarks and physics × response states SUPPORTED / EXPERIMENTAL / UNSUPPORTED / NOT VERIFIED from one versioned schema over the registry; unsupported combinations are refused at build | [`docs/vv_katalog.md`](docs/vv_katalog.md), `test_catalog.py`, `test_compatibility.py` |
 | Fault injection | NaN/Inf, non-SPD material, inverted element, singular supports, wrong shapes and units, malformed YAML must stop with a named error | [`docs/vv_fault_injection.md`](docs/vv_fault_injection.md) |
 | Baseline record | environment, BLAS and threads, and objective, constraints, KKT, residual, time and peak memory of the twelve examples | [`baseline_ornekler.md`](docs/olcumler/baseline_ornekler.md) |
+| Usability: `converged` with feasibility, physics state in checkpoints, parallel exploration, several constraints in OC / SiMPL, thickness check | an infeasible `design_change` stop is not converged; resumed non-linear run (4 model changes) = uninterrupted bit for bit, without the physics state off by 0.34; `--workers 2` = serial rows, sources and stats; two region volumes: worst g 0, OC 1.003 × MMA, SiMPL 1.002 ×, 2–3 cycles; KU5c passed after a fix to the test's design chain (recorded) | [`kullanilabilirlik_onkayit.md`](docs/olcumler/kullanilabilirlik_onkayit.md) |
 | Resumable sweeps | `sweep_manifest.json` (request hash, environment, seconds and peak memory per run) written atomically before the first solve and after every run; `run ... --sweep ... --out DIR --resume` continues an interrupted sweep without re-running finished runs | [`tarama_surdurme_onkayit.md`](docs/olcumler/tarama_surdurme_onkayit.md) |
 
 | Check | Reference | Result | Source |
@@ -599,9 +635,11 @@ Three categories are kept apart, as in 08 of the research plan:
 
 ## Known limitations
 
-- **Geometry of the analysis.** The optimisation runs on the regular grid (undistorted square/cube elements). The
-  general-mesh package (`fem.mesh`) is verified on distorted meshes but is Python API only: no YAML physics and no
-  optimisation on it yet. There is no NAFEMS benchmark. Incompatible modes do not remove volumetric locking in 3-D
+- **Geometry of the analysis.** The full optimisation runs on the regular grid (undistorted square/cube elements).
+  On a general mesh or a flat-facet shell (`domain.type: mesh` / `shell`) only compliance with a volume constraint,
+  MMA and a density filter are available; robust, connectivity, schedule, other responses and other post steps are
+  refused, and the shell filter measures a straight 3-D distance, not a distance on the surface. There is no NAFEMS
+  benchmark. Incompatible modes do not remove volumetric locking in 3-D
   on the tested mesh (H8IM error 0.72 at ν = 0.4999); use the Taylor–Hood elements there.
 - **Independent references.** The second implementation in the tests has the same author, so it is not another
   team's code; scikit-fem is. The Timoshenko–Goodier three-grid rate check failed (1.34–1.82) because the largest
@@ -611,14 +649,15 @@ Three categories are kept apart, as in 08 of the research plan:
   ([`r01_onkayit.md`](docs/olcumler/r01_onkayit.md)). Without gmsh, the T10 re-analysis is NOT VERIFIED.
 - **Preliminary design exploration.**
   - Scope: one or two objectives, continuous or integer variables, no more than about 15 of them.
-  - Runs execute one after another, although batches are chosen together.
+  - The waves run one after another; within a wave the runs execute in parallel only with `--workers N`, and a
+    custom Python `runner` runs serially.
   - The co-Kriging variance leaves out the uncertainty of ρ.
   - With a small budget, an unreachable requirement may not be proven unreachable (N2). The boundary of analyses
     that fail can be probed more than once (C6).
   - Any change to the source tree invalidates the cache unless you pass `--reuse-any-code`.
   - Details: [`kesif.md`](docs/olcumler/kesif.md).
-- **`Result.converged`** means "design change below `tol` and continuation finished". It does not include
-  constraint feasibility or optimality. Check `summary.json` → `status`, the constraint values, and `stationarity`.
+- **`Result.converged`** means "design change below `tol`, continuation finished and every constraint within its
+  bound". It does not include optimality: check `stationarity` in `summary.json`.
 - **Literature.** Several methods were implemented from records, abstracts or textbook knowledge: stress relaxation,
   SiMPL, the augmented Lagrangian, energy interpolation, Hashin–Shtrikman, the unbounded Poisson ratio of Ting and
   Chen, radial return, the cylindrical arc length, Taylor–Hood, the Hashin criterion and the Sobol estimators.
@@ -626,18 +665,27 @@ Three categories are kept apart, as in 08 of the research plan:
   papers.
 - **Stress.**
   - Centroid stress of a voxel model is inaccurate at jagged boundaries and under-reported in grey elements.
-  - There is no regional aggregation, no robust (eroded/dilated) stress, and no body-fitted check in the loop.
-  - No stress design in this repository has met the stress limit on its 0/1 design.
+  - There is no body-fitted stress check in the loop.
+  - On the L-bracket, only the runs with the robust (eroded / intermediate / dilated) stress meet the limit on
+    their 0/1 design at the element centroid (0.65 and 0.84 × σ_lim). Even these stop at the iteration cap with
+    the optimiser's constraint slightly violated (1.008–1.029), and with the integration-point maximum the regional
+    + robust run exceeds the limit (1.28). One mesh, one problem, singular corner.
 - **Buckling.**
-  - Linear bifurcation only; no imperfection or post-buckling path.
+  - The buckling response in the optimiser is linear bifurcation only. The imperfect path (`solvers.imperfection`)
+    is an analysis on a given design: no response, no YAML entry, one mode-shaped load imperfection, no geometric
+    (distorted mesh) imperfection.
   - A 2-D plane model cannot buckle out of its plane.
   - Plain `Elasticity` only.
   - No regularisation against localised modes: `exclude` moves a singular localisation rather than removing it.
   - The number of aggregated modes is fixed by the user; a cut cluster now marks the result unreliable.
 - **Materials.**
-  - The fibre angle is a design block in 2-D only; 3-D orientation design is not implemented.
-  - Several phases together with the angle block are refused by `Study` (rule `angle_phases`).
-  - No damage after first ply failure; no plate or shell element for laminates.
+  - In 3-D the designed fibre direction serves phases transversely isotropic about their axis 1: the frame about
+    the fibre is not designed (rule `angle_3d_symmetry`), and the direction field is not written to the result
+    files.
+  - With several phases, one angle field turns every rotating phase together (no angle per phase), and
+    `density: false` is refused (rule `angle_phases_no_density`).
+  - No damage after first ply failure. The plate and shell elements are isotropic: no layered (laminate) plate or
+    shell.
   - The Tsai–Wu interaction f12 = −0.5 is a common choice, not a measured value.
   - The multigrid solver takes one D only.
   - The material data catalog holds synthetic entries only.
@@ -645,24 +693,34 @@ Three categories are kept apart, as in 08 of the research plan:
   `tensor_phases` for phases with their own tensors. Stress, buckling, modal, robust, connectivity, manufacturing
   ties and the geometry post steps refuse several phases.
 - **Non-linearity.**
-  - Dead loads only; no contact or follower loads.
-  - No branch switching at bifurcations; the path follower stays on the primary path.
-  - No design sensitivities for path-dependent (plastic) models.
+  - No contact. Follower loads are one pressure on finite-strain hyperelastic models with one load case; they
+    are not in path following (`continuation_problem` refuses them) and not with J2.
+  - Branch switching follows one vector at a multiple critical point (multiple branches are not tested), is refused
+    for path-dependent models, and arc length cannot leave an exactly singular accepted point (A1/A2 strict xfail).
+  - Path-dependent sensitivities exist for J2 only (`evaluate_vjp`). They hold the set of yielding points fixed (a
+    one-sided derivative) and treat the accepted load-step sequence as independent of the design;
+    `PlasticDissipation` has no YAML entry.
   - The adaptive energy-interpolation cutoff can make the objective jump between designs (7 model changes on 21
     points of a design line); a monotone policy exists (`cutoff_policy: monotone`).
   - The neo-Hooke plane-stress tangent condenses σzz only, which is right for the isotropic model it serves.
 - **Coupled and transient physics.** Thermoelasticity is one-way (temperature → displacement). Transient heat and
-  Newmark dynamics keep the whole time history in the autograd graph, so memory grows with the number of steps.
-  These three are Python API, not yet `Study` physics; the homogenisation is also a post step, the mass properties
-  are `Study` responses (`centre_of_mass`, `inertia`).
-- **Checkpoints** hold the optimisation state, not the physics' own state (an adaptive cutoff, a material history):
-  resuming a run with such a physics is not guaranteed to be bit for bit.
+  Newmark dynamics keep the whole time history in the autograd graph by default; `checkpoint_every: m` keeps only
+  every m-th state (one more forward march; the backward peak of a segment is not measured).
+  As `Study` physics, thermoelasticity takes a uniform temperature rise only, and `dynamics_newmark` takes exactly
+  one load case. The homogenisation is a post step and the `Study` responses `effective_stiffness` /
+  `effective_poisson`; the mass properties are `Study` responses (`centre_of_mass`, `inertia`).
+- **Checkpoints** hold a physics' own state only when the physics provides `checkpoint_state()`; only
+  `NonlinearElasticity` does. A checkpoint with a physics state refuses to load into a physics without one.
 - **Optimisers.**
   - MMA has no global convergence guarantee: a variable with an interior optimum and no active constraint can end
     in a two-cycle (seen on the fibre angle); GCMMA removes it at the cost of extra solves.
-  - OC and SiMPL handle exactly one constraint that needs no state solve.
-- **Not provided:** contact, damage, post-buckling, de-homogenisation, plate and shell elements, STEP or other B-rep
-  output (STL/PLY/OBJ only).
+  - OC and SiMPL take volume-like constraints (∂g/∂x ≥ 0) that need no state solve. With several, the multipliers
+    are found one coordinate at a time (non-linear Gauss–Seidel): no convergence proof, and exhausted cycles are
+    counted in `n_unconverged`. Tested on two region volumes of one MBB mesh.
+- **Not provided:** contact, damage, post-buckling design (the imperfect path is an analysis), de-homogenisation,
+  laminated plate and shell elements, IGES or a STEP of smooth (NURBS) surfaces. The STEP output is a faceted B-rep
+  (coplanar triangles merge into one flat face; a curved region stays one face per triangle, about 330 bytes per
+  triangle) and refuses a part with an inner cavity; it was read back with OpenCASCADE only.
 
 The research plan and its status are in [`docs/gelistirme_plani.md`](docs/gelistirme_plani.md) and
 [`docs/yol_haritasi_2026-11-18.md`](docs/yol_haritasi_2026-11-18.md). The method decisions are in

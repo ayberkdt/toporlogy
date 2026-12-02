@@ -36,9 +36,11 @@ class _Solve(torch.autograd.Function):
     @staticmethod
     def forward(ctx: Any, coef: torch.Tensor, rhs: torch.Tensor, model: GridSPD) -> torch.Tensor:
         u, lu = model._forward(coef.detach().cpu().double().numpy(), rhs.detach().cpu().double().numpy())
-        ctx.model, ctx.u, ctx.lu = model, u, lu
+        ut = torch.from_numpy(u)
+        ctx.save_for_backward(ut)            # through autograd's saved tensors: a checkpoint can drop and recompute it
+        ctx.model, ctx.lu = model, lu
         ctx.dtype, ctx.device = coef.dtype, coef.device
-        return torch.from_numpy(u).to(dtype=rhs.dtype, device=rhs.device)
+        return ut.to(dtype=rhs.dtype, device=rhs.device)
 
     @staticmethod
     def backward(ctx: Any, g: torch.Tensor) -> tuple[Any, Any, None]:
@@ -46,7 +48,9 @@ class _Solve(torch.autograd.Function):
         G = g.detach().cpu().double().numpy()
         lam = np.zeros_like(G)
         lam[m.free] = ctx.lu.solve(G[m.free])
-        ue, le = ctx.u[m.edof], lam[m.edof]                       # (n_el, nloc)
+        (ut,) = ctx.saved_tensors
+        u = ut.numpy()
+        ue, le = u[m.edof], lam[m.edof]                           # (n_el, nloc)
         dcoef = -np.einsum("ea,mab,eb->me", le, m._KEs, ue)
         if m.KE.ndim == 2:
             dcoef = dcoef[0]

@@ -1,8 +1,9 @@
-"""Writers: binary STL, binary PLY, OBJ, JSON quality report; one call for a finished part (+ print variant).
+"""Writers: binary STL, binary PLY, OBJ, STEP (faceted B-rep, :mod:`toporlogy.post.step`), JSON quality report;
+one call for a finished part (+ print variant).
 
-STEP is not written. gmsh can only write STEP from OpenCASCADE geometry; turning a triangle mesh into one planar
-B-rep face per triangle gives a huge, unusable STEP. A proper STEP needs a surface fit (NURBS patches over a
-quad-dominant layout, e.g. a reverse-engineering tool) — outside this package.
+The STEP file is a faceted solid: coplanar triangles merge into planar faces, curved regions stay one face per
+triangle. A STEP of smooth editable surfaces needs a surface fit (NURBS patches over a quad-dominant layout, e.g. a
+reverse-engineering tool) — outside this package.
 """
 from __future__ import annotations
 
@@ -13,6 +14,7 @@ from typing import Any
 import numpy as np
 
 from toporlogy.geometry import write_stl
+from toporlogy.post.step import write_step
 from toporlogy.references import cite
 
 __all__ = ["write_ply", "write_obj", "write_json", "export_result", "voxel_surface", "export_phase_surfaces"]
@@ -74,16 +76,23 @@ def write_json(path: str | Path, data: dict[str, Any]) -> str:
 
 
 def export_result(res: Any, folder: str | Path, name: str = "part", formats: tuple[str, ...] = ("stl",),
-                  checks: Any = None, print_stock: bool = True, extra: dict[str, Any] | None = None
-                  ) -> dict[str, str]:
-    """Write the finished surface (``formats`` from stl/ply/obj), the print variant when any role has stock, and
-    ``<name>_report.json`` (pipeline report + checks + print-variant report + ``extra``)."""
+                  checks: Any = None, print_stock: bool = True, extra: dict[str, Any] | None = None,
+                  length_unit: str | None = None) -> dict[str, str]:
+    """Write the finished surface (``formats`` from stl/ply/obj/step), the print variant when any role has stock,
+    and ``<name>_report.json`` (pipeline report + checks + print-variant report + ``extra``). "step" needs
+    ``length_unit`` (the unit of the coordinates: m, cm, mm, um or km)."""
     from toporlogy.post.pipeline import print_variant
     folder = Path(folder)
     out: dict[str, str] = {}
     writers = {"stl": _stl, "ply": write_ply, "obj": write_obj}
+    bad = [f for f in formats if f not in (*writers, "step")]
+    if bad:
+        raise ValueError(f"formats: stl | ply | obj | step, got {bad}")
+    if "step" in formats and length_unit is None:
+        raise ValueError("export_result: STEP needs length_unit (the unit of the coordinates)")
     for f in formats:
-        out[f] = writers[f](folder / f"{name}.{f}", res.V, res.F)
+        p = folder / f"{name}.{f}"
+        out[f] = write_step(p, res.V, res.F, str(length_unit)) if f == "step" else writers[f](p, res.V, res.F)
     rep: dict[str, Any] = {"pipeline": res.report}
     if print_stock and any(r.stock > 0 for r in res.roles):
         pv = print_variant(res)

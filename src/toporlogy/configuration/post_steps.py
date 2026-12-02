@@ -170,12 +170,22 @@ def _need_result(state: dict[str, Any], who: str) -> Any:
 
 
 def export_step(ctx: BuildContext, formats: Sequence[str] = ("stl",), name: str = "part",
-                print_stock: bool = True) -> Any:
-    """Write the finalized surface (stl / ply / obj), the print variant (roles with stock) and <name>_report.json
-    (pipeline report, checks) into the run folder. Needs a finalize step before it."""
-    bad = [f for f in formats if f not in ("stl", "ply", "obj")]
+                print_stock: bool = True, length_unit: str | None = None) -> Any:
+    """Write the finalized surface (stl / ply / obj / step), the print variant (roles with stock) and
+    <name>_report.json (pipeline report, checks) into the run folder. Needs a finalize step before it. step: a
+    faceted B-rep (planar faces, no surface fit) in length_unit (m, cm, mm, um, km), default the units section's
+    length; a config without a units section must give length_unit."""
+    from toporlogy.post.step import STEP_UNITS
+    bad = [f for f in formats if f not in ("stl", "ply", "obj", "step")]
     if bad:
-        raise ValueError(f"formats: stl | ply | obj, got {bad}")
+        raise ValueError(f"formats: stl | ply | obj | step, got {bad}")
+    unit = length_unit if length_unit is not None else (ctx.config.get("units") or {}).get("length")
+    if "step" in formats:
+        if unit is None:
+            raise ValueError("export: step needs a length unit: a units section (units: {length: mm, ...}) or "
+                             "length_unit")
+        if unit not in STEP_UNITS:
+            raise ValueError(f"export: length_unit one of {sorted(STEP_UNITS)} for step, got {unit!r}")
     state = _post_state(ctx)
 
     def step(res: Any, study: Any, folder: Any) -> dict[str, Any]:
@@ -183,7 +193,8 @@ def export_step(ctx: BuildContext, formats: Sequence[str] = ("stl",), name: str 
         pr = _need_result(state, "export")
         ck = state.get("checks")
         files = _rel(export_result(pr, folder, name, tuple(formats), checks=ck, print_stock=print_stock,
-                                   extra={"reverify": state.get("reverify")} if state.get("reverify") else None),
+                                   extra={"reverify": state.get("reverify")} if state.get("reverify") else None,
+                                   length_unit=unit if "step" in formats else None),
                      folder)
         return {"files": files, "summary": ", ".join(files.values())}
     return step

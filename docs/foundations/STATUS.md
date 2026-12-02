@@ -1,11 +1,11 @@
 # Foundations II — live status
 
-Actual HEAD: `67fe0eb`  
-Branch / dirty state: `foundations/round-3` / dirty  
-Updated at: 2026-11-27 12:49 +0300  
+Actual HEAD: `7395364`  
+Branch / dirty state: `claude/gaps-round-1` / dirty  
+Updated at: 2026-12-02 22:36 +0300  
 Environment / resource budget: Windows 11, Python 3.12.1, numpy 2.2.6, scipy 1.14.1, torch 2.5.1+cu121 (CUDA present, not exercised), mpmath 1.3.0, scikit-fem 12.0.2, meshio absent; 12 logical CPUs; 16.7 GB RAM, about 2-4 GB free; C: 5.6 GB free (temp files on D:)  
-Last successful integrated checkpoint: 8e39c7c (clean-worktree fast suite, run 11:21-12:25: 3813 passed / 5 skipped / 70 xfailed / 0 failed, exit 0, logs/fast_suite_clean_8e39c7c.txt; slow cell tests at the final code: IH 4 passed + 2 strict xfails, IP 4, IA 3, IAb 3, IAc 3 passed; ruff and mypy clean; records check clean); after it, IH6 (filter radius refusal), MH9 (lattice measure refusal) IH7 (x0 box, degenerate filter lattice) MH10 (conductivity SPD) IH8 (constraint limits, iteration caps) and MH11 (thickness) verified by targeted runs (fast cell, MH, MB tests)  
-Current unit: round closed; push/PR awaits the user's approval
+Last successful integrated checkpoint: 7395364 (clean-worktree fast suite 52:08: 4200 passed / 5 skipped / 87 xfailed / 4 failed, the four fixed in the tests afterwards and re-run: 135 passed, 1 skipped; logs/fast_suite_clean_7395364.txt); ruff and mypy clean  
+Current unit: round 3 merged (PR #24, bb78e79); exploration slice merged (PR #25, 008b447); gaps round 1 on claude/gaps-round-1: limitations, stress, buckling imperfection, transient checkpointing, usability, follower pressure, 3-D fibre direction, faceted STEP output
 
 | ID | Priority | Dependencies | State | Evidence / SHA | Blocker / next action |
 |---|---|---|---|---|---|
@@ -61,17 +61,14 @@ Current unit: round closed; push/PR awaits the user's approval
 | IH-inverse-homogenization | P1 | MH-mesh-homogenization | FAILED | prereg/IH_inverse_homogenization.md (IH1, IH2, IH3/4 a-b, IH5 pass; IH3(c), IH4(c) FAILED: uniform grey stationary point); post hoc 0/1 start 0.841/0.837 of HS | none (IP follow-up verified) |
 | IP-projection | P1 | IH-inverse-homogenization | VERIFIED_SCOPE | prereg/IP_projection.md (IP1-IP4 pass first run; kappa/HS 0.9895 square, 0.9880 rhombus, grey <= 0.4 %) | none |
 | IA-auxetic-stiffness-ratio | P2 | IP-projection | FAILED | prereg/IA_auxetic_cell.md (registered checks pass: C12/C11 -1.76; physical reading failed: uniaxial-stress ratios +0.0004/+0.005 through normal-shear coupling; an earlier reading was corrected) | compliance-based objective (IAb, IAc) |
-| IAb-auxetic-compliance | P2 | IA-auxetic-stiffness-ratio | FAILED | prereg/IAb_auxetic_compliance.md (registered checks pass; design is a near mechanism: min eig 1.1e-9, disconnected solid) | IAc (all moduli bounded) running |
+| IAb-auxetic-compliance | P2 | IA-auxetic-stiffness-ratio | FAILED | prereg/IAb_auxetic_compliance.md (registered checks pass; design is a near mechanism: min eig 1.1e-9, disconnected solid) | none (IAc-auxetic-bounded, VERIFIED_SCOPE, follows it) |
 | IAc-auxetic-bounded | P2 | IAb-auxetic-compliance | VERIFIED_SCOPE | prereg/IAc_auxetic_bounded.md (IC0-IC3 pass first run; nu12 -2.34, nu21 -0.17 under uniaxial stress; thresholded keeps it, one body) | none |
 
 ## Next executable units
 
-1. push foundations/round-3 and open a PR (needs the user's approval)
-2. Study/YAML response for the general-mesh homogenisation and cell objectives
-3. thickness check in fem.mesh.problem.ElasticProblem / HeatProblem (they accept a negative thickness; MH11 guards the homogenisation only)
-4. oblique supports, matrix-free apply (F6), constraint transform inside Newton
-5. WP19 shell drilling reference when >= 3.5 GB RAM is free
-6. ruff errors in old docs/foundations/scripts (outside the CI scope)
+1. Study/YAML response for the general-mesh homogenisation and cell objectives
+2. oblique supports, matrix-free apply (F6), constraint transform inside Newton
+3. WP19 shell drilling reference when >= 3.5 GB RAM is free
 
 ## Historical failed hypotheses and unresolved risks
 
@@ -89,6 +86,7 @@ Current unit: round closed; push/PR awaits the user's approval
 - core.properties (new)
 - core.viscoelastic, core.creep, core.viscoplastic, core.spectral, core.cure (new); core.anisotropy aggregate_moduli, universal_anisotropy_index, zener_ratio
 - fem.mesh.history.HistoryProblem (new); optimization.viscoelastic_topology (new)
+- gaps round 1: solvers.imperfection (new); TransientHeat.march / Newmark.march and physics option checkpoint_every; Result.converged now also requires feasibility (behaviour change); OC and SiMPL accept several volume-like constraints (max_cycles, n_unconverged); checkpoints carry a physics state when the physics provides checkpoint_state(); ConfigEvaluator(workers=k) and explore --workers; fem.mesh.problem refuses a non-positive thickness; fem.follower.FollowerPressure and boundary.loads.follower_pressure (new), NonlinearElasticity(follower=...), physics option follower_where / follower_p; core.material_field.fibre_constants / stiffness_along, design.orientation.fibre_direction / OrientationTensorFilter, the 3-D angle block (elevation_bounds / elevation_start / keep_elevation); post.write_step (new), export_result(length_unit=), export step formats step and length_unit
 
 ## Tests actually run (with exit code)
 
@@ -109,6 +107,8 @@ Current unit: round closed; push/PR awaits the user's approval
 - benchmarks at f12a243: docs/foundations/BENCHMARKS.md (measurements only)
 - CLEAN-WORKTREE fast suite at de4dd3b: 3212 passed, 5 skipped, 155 deselected, 60 xfailed, 1 FAILED, exit 1, 37:51 (logs/fast_suite_clean_de4dd3b.txt). The failure: test_units U1 collected the new examples/foundations YAML files (material cards and history configs) into the Study config snapshot; fixed at aa62547 by excluding that folder (HY8 covers the history configs); snapshot unchanged, test_units + test_history_yaml 99 passed.
 - CLEAN-WORKTREE fast suite at cb6e41e: 3566 passed, 5 skipped, 158 deselected, 67 xfailed, 0 failed, exit 0, 52:47 (logs/fast_suite_clean_cb6e41e.txt)
+- CLEAN-WORKTREE fast suite (-m 'not slow') at 7395364 with TOPORLOGY_STEP_READER set: 4200 passed, 5 skipped, 167 deselected, 87 xfailed, 4 FAILED, exit 1, 52:08 (logs/fast_suite_clean_7395364.txt). All four were tests not updated for this round's changes: test_compatibility probe still named rule angle_3d (now angle_3d_symmetry, 2 failures); test_research_examples list lacked fiber_angle_cantilever3d; test_core expected OC to refuse two constraints (OC takes several since KU4; the Study cap is now checked with an optimizer that declares one). Fixed in the tests only; the three files: 135 passed, 1 skipped (docs/olcumler/tam_paket_duzeltme_7395364.txt)
+- STEP round: test_step_export 14 passed (first run); export/post/baseline/snapshot/architecture regression 137 passed, 11 xfailed, 2 failed (ledger skip entry; fem.follower -> boundary import, fixed); after the fixes 102 passed, 2 xfailed (docs/olcumler/step_cikti_*.txt); ruff and mypy (202 files) clean
 
 ## Resource and permission blockers
 

@@ -1,0 +1,62 @@
+KU3b: max |x_resumed - x_full| without the physics state 3.445e-01
+.F.KU5a/b OC: worst g 0.00e+00, unconverged 0, cycles 2-3, c 345.2857 vs MMA 344.3939 (1.0026)
+..KU2a: termination design_change, feasible False, max violation 1.833
+...KU3a: 30 iterations, epoch changes 4, x equal True
+..KU5d SiMPL: worst g 0.00e+00, unconverged 0, c 345.0521 vs MMA 344.3939 (1.0019)
+.....KU1b: rel 1.47e-16
+KU1b: rel 1.33e-16
+...KU4a: serial stats {'runs': 3, 'cache': 1, 'other_code': 0, 'failed': 0, 'not_ok_status': 4}, parallel stats {'runs': 3, 'cache': 1, 'other_code': 0, 'failed': 0, 'not_ok_status': 4}, sources ['run', 'run', 'cache', 'run']
+...
+================================== FAILURES ===================================
+___________ test_ku5c_disjoint_constraints_need_at_most_two_cycles ____________
+
+    def test_ku5c_disjoint_constraints_need_at_most_two_cycles() -> None:
+        st = _two_region_study(T.OC(), filtered=False)
+>       _r, _worst, cycles = _run_watched(st, 20)
+                             ^^^^^^^^^^^^^^^^^^^^
+
+tests\toporlogy\test_usability.py:242: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\toporlogy\test_usability.py:222: in _run_watched
+    r = st.run(max_iter=n, tol=1e-12, callback=cb)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\toporlogy\optimization\study.py:431: in run
+    return self._run(x0, max_iter, tol, feasibility_tol, callback, checkpoint, int(checkpoint_every), resume)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\toporlogy\optimization\study.py:496: in _run
+    ev = self.evaluate(x)
+         ^^^^^^^^^^^^^^^^
+src\toporlogy\optimization\study.py:285: in evaluate
+    ctx = self.context(xt, "u" in self._needs(rs))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\toporlogy\optimization\study.py:274: in context
+    E = self.interp(xphys)
+        ^^^^^^^^^^^^^^^^^^
+C:\Users\ayber\AppData\Local\Programs\Python\Python312\Lib\site-packages\torch\nn\modules\module.py:1736: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\ayber\AppData\Local\Programs\Python\Python312\Lib\site-packages\torch\nn\modules\module.py:1747: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = SIMP()
+xphys = tensor([0.5000, 0.5000, 0.5000, 0.5000, 0.5000, 0.5000, 0.5000, 0.5000, 0.5000,
+        0.5000, 0.5000, 0.5000, 0.5000...5000, 0.5000, 0.5000, 0.5000, 0.5000, 0.5000,
+        0.5000, 0.5000, 0.5000], dtype=torch.float64, requires_grad=True)
+
+    def forward(self, xphys: torch.Tensor) -> torch.Tensor:
+        Emin = self.emin_ratio * self.E0
+>       return (Emin + xphys ** self.penal * (self.E0 - Emin)) * self.frac.to(xphys.dtype)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       RuntimeError: The size of tensor a (300) must match the size of tensor b (10) at non-singleton dimension 1
+
+src\toporlogy\design\interp.py:117: RuntimeError
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+=========================== short test summary info ===========================
+FAILED tests/toporlogy/test_usability.py::test_ku5c_disjoint_constraints_need_at_most_two_cycles
+1 failed, 20 passed in 111.35s (0:01:51)

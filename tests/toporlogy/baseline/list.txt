@@ -67,7 +67,8 @@ link  - chain link (design -> physical density) (11)
                         eps=0.0001  xi0=0.5  masked=true  autograd=false
   casting               direction=+z  parting=null [length]  p=40.0
   density_filter        rmin=? [elements]  backend=auto  periodic=false
-  embed                 angle=null [degrees (bounds, start, keep_angle); rmin in elements]
+  embed
+                        angle=null [degrees (bounds, start, keep_angle, elevation_bounds, elevation_start, keep_elevation); rmin in elements]
                         density=true
   extrusion             axis=?
   group_average         (no parameters)
@@ -92,7 +93,7 @@ solver  - linear solver (1)
 physics  - physics model (state solve) (9)
   dynamics_newmark      dt=null [time]  n_steps=null  profile=step  pulse_duration=null [time]
                         period=null [time]  rayleigh_alpha=0.0  rayleigh_beta=0.0
-                        rhomin_ratio=1e-06  element=null
+                        rhomin_ratio=1e-06  element=null  checkpoint_every=null
   elasticity            element=null  solver=direct
   elasticity_gmg        element=null  tol=1e-08  maxit=300  direct_below=4000 [active elements]
                         fallback_max_elements=120000 [active elements]  warm_start=true
@@ -105,7 +106,7 @@ physics  - physics model (state solve) (9)
                         cutoff=0.1  cutoff_step=0.02  cutoff_max=1.0  density_exponent=3.0
                         load_steps=10  max_iter=30  rtol=1e-09  min_step=0.0001 [load factor]
                         warm_start=false  solver=direct  cutoff_policy=adaptive  line_search=none
-                        merit=residual
+                        merit=residual  follower_where=null  follower_p=0.0 [force/length^2]
   plate                 thickness=null  edge=simply_supported  pressure=0.0  force=0.0  at=null
                         shear=reduced
   tensor_elasticity     element=null  solver=direct
@@ -113,6 +114,7 @@ physics  - physics model (state solve) (9)
   transient_heat        dt=null [time]  n_steps=null  theta=1.0  conductivity=1.0  capacity=1.0
                         capacity_min_ratio=0.001  initial_temperature=0.0  sink_temperature=0.0
                         source_density=0.0  power=0.0  source=null  element=null
+                        checkpoint_every=null
 
 response  - objective or constraint response (31)
   buckling                      load_factor=null  n_modes=6  rho=50.0  case=0  penal_g=3.0
@@ -148,6 +150,7 @@ response  - objective or constraint response (31)
   scenario_compliance           measure=mean  k=0.0  alpha=0.95  scale=1.0
   stress                        sigma_lim=null [force/length^2]  aggregate=pnorm  parameter=8.0
                                 q=0.5  adaptive=0.5  exclude=null  cases=null  criterion=null
+                                regions=null  clustering=stress_level  realisations=null
   stress_augmented_lagrangian   objective=?  sigma_lim=null [force/length^2]  form=polynomial
                                 mu0=10.0  alpha=1.1  mu_max=10000.0  penal=3.0  q=0.5
                                 exclude=null  cases=null  reference=first  criterion=null
@@ -162,8 +165,9 @@ optimizer  - optimizer (4)
   mma    move=0.2  asyinit=0.5  asydecr=0.7  asyincr=1.2  asymin=0.01  asymax=10.0  albefa=0.1
          raa0=1e-05  c=1000.0  d=1.0  normalise=first
   oc     move=0.2  l1=0.0  l2=1000000000.0  bisection_tol=0.0001  max_bisect=80  dv_scale=null
+         max_cycles=200
   simpl  line_search=armijo  c1=0.0001  max_backtrack=10  alpha_min=1e-12
-         alpha_max=1000000000000.0  shift_tol=1e-10  psi_max=30.0
+         alpha_max=1000000000000.0  shift_tol=1e-10  psi_max=30.0  max_cycles=200
 
 schedule  - continuation schedule (3)
   beta_continuation    beta0=1.0  beta_max=16.0  every=25  tol=null
@@ -176,7 +180,7 @@ post  - post-processing step after the run (11)
   connectivity_gate     threshold=0.5  connectivity=face  robust_thresholds=[0.3, 0.7]
                         erosion=true  voids=fail  repair=none  section=2
   discrete_check        volume=constraint  threshold=0.5  max_ratio=null
-  export                formats=["stl"]  name=part  print_stock=true
+  export                formats=["stl"]  name=part  print_stock=true  length_unit=null
   finalize              preserve=null  name=part  write=true  upsample=4  interp_order=1
                         sigma=null [length]  volume_match=threshold  level=0.5
                         r_open=null [length]  max_open_loss=0.02  r_close=null [length]

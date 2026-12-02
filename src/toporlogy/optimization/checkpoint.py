@@ -6,7 +6,10 @@ optimizer (asymptotes, previous iterates, objective scale) and the responses (sc
 recursively through wrapped responses), plus the design vector, the iteration, the history, the torch and NumPy
 random states and a fingerprint of the problem. Restoring writes those values back into the objects of a study built
 from the same configuration, so references between them (a schedule and its projection link) stay intact and
-nothing that cannot be serialised (factorisations, solvers, physics caches) is touched. The file is written to a
+nothing that cannot be serialised (factorisations, solvers, physics caches) is touched. A physics with its own run
+state (the warm start, model epoch and monotone cutoff floor of the non-linear physics) provides
+``checkpoint_state()`` / ``restore_checkpoint_state(state)``; that state is saved and restored too (a checkpoint
+written before this existed has none, and its physics then starts fresh). The file is written to a
 temporary name and moved into place (``os.replace``), so a reader never sees half a file.
 """
 from __future__ import annotations
@@ -82,12 +85,18 @@ def fingerprint(study: Any) -> dict[str, Any]:
             "interp": s.get("interp"), "domain": s.get("domain")}
 
 
+def _physics_state(study: Any) -> dict[str, Any] | None:
+    fn = getattr(study.physics, "checkpoint_state", None)
+    return None if fn is None else copy.deepcopy(fn())
+
+
 def save_checkpoint(path: str | Path, study: Any, payload: dict[str, Any]) -> None:
     """Atomic write of the run state (``payload``: x, iteration, history, ...) and the captured objects."""
     state = {"version": CHECKPOINT_VERSION, "fingerprint": fingerprint(study), **payload,
              "links": [capture(lk) for lk in study.chain.links], "schedule": capture(study.schedule),
              "optimizer": capture(study.optimizer), "objective": capture(study.objective),
              "constraints": [capture(c.response) for c in study.constraints],
+             "physics": _physics_state(study),
              "rng": {"torch": torch.get_rng_state(), "numpy": np.random.get_state()}}
     p = Path(path)
     tmp = p.with_name(p.name + ".tmp")
@@ -113,6 +122,12 @@ def load_checkpoint(path: str | Path, study: Any) -> dict[str, Any]:
     restore(study.objective, state["objective"])
     for c, s in zip(study.constraints, state["constraints"], strict=True):
         restore(c.response, s)
+    ps = state.get("physics")
+    if ps is not None:
+        fn = getattr(study.physics, "restore_checkpoint_state", None)
+        if fn is None:
+            raise ValueError(f"checkpoint {path} holds a physics state, the study's physics takes none")
+        fn(copy.deepcopy(ps))
     torch.set_rng_state(state["rng"]["torch"])
     np.random.set_state(state["rng"]["numpy"])
     return state

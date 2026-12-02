@@ -1,0 +1,4 @@
+A: binary peak 1.0386, grey 1.0212, volume 0.3740, gate PASS, met False, 120 it, 21 s
+B: binary peak 1.0205, grey 1.0184, volume 0.3926, gate PASS, met False, 120 it, 32 s
+C: binary peak 0.6514, grey 0.7703, volume 0.4102, gate PASS, met True, 120 it, 36 s
+D: binary peak 0.8436, grey 0.9044, volume 0.3096, gate PASS, met True, 120 it, 58 s

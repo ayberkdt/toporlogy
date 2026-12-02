@@ -249,7 +249,14 @@ def test_study_rejects_bad_inputs():
     vol = Constraint(Volume(), 0.4)
     with pytest.raises(ValueError, match="rows"):
         Study(d, phys, F[:-2], chain, SIMP(d), Compliance(), [vol], OC())
+    # no built-in optimizer caps the constraint count since OC takes several volume-like constraints (gaps round 1,
+    # KU4); the cap of Study is checked with an optimizer that declares one
+    capped = OC()
+    capped.max_constraints = 1
+    two = [vol, Constraint(Volume(weighted=True), 0.5, name="weighted_volume")]
     with pytest.raises(ValueError, match="at most 1"):
+        Study(d, phys, F, chain, SIMP(d), Compliance(), two, capped)
+    with pytest.raises(ValueError, match="constraint names must be unique"):
         Study(d, phys, F, chain, SIMP(d), Compliance(), [vol, Constraint(Volume(weighted=True), 0.5)], OC())
     st = Study(d, phys, F, chain, SIMP(d), Compliance(), [vol], OC())
     with pytest.raises(ValueError, match="x0"):

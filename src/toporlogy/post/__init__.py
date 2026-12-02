@@ -8,12 +8,13 @@ flying-edges surface → Taubin λ|μ smoothing with functional vertices project
 the implicit shape → report.
 
 Then :func:`manufacturing_checks` (gate), :func:`reverify` (gmsh T10 + direct solve, change vs the voxel model) and
-:func:`export_result` (STL/PLY/OBJ, print variant with machining stock, JSON report).
+:func:`export_result` (STL/PLY/OBJ, STEP as a faceted B-rep, print variant with machining stock, JSON report).
 
 Import :mod:`toporlogy` first in a process that also uses torch (PARDISO before torch; see that package).
 """
 from toporlogy.post.checks import CheckResult, CheckThresholds, sdf_local_thickness, manufacturing_checks, overhang
 from toporlogy.post.export import export_result, write_json, write_obj, write_ply
+from toporlogy.post.step import write_step
 from toporlogy.post.pipeline import (Implicit, PostParams, PostResult, finalize, measure_interfaces,
                                         optimised_volume, print_variant)
 from toporlogy.post.primitives import (Bound, BoxPrimitive, Cut, CylinderPrimitive, GridPrimitive, ImplicitPrimitive,
@@ -26,4 +27,4 @@ __all__ = ["finalize", "PostParams", "PostResult", "Implicit", "measure_interfac
            "GridPrimitive", "ImplicitPrimitive",
            "Role", "Keep", "Cut", "Bound", "assemble", "element_fraction", "manufacturing_checks", "CheckThresholds",
            "CheckResult", "sdf_local_thickness", "overhang", "export_result", "write_ply",
-           "write_obj", "write_json", "tet_mesh", "solve_t10", "voxel_reference", "reverify", "TetMesh"]
+           "write_obj", "write_json", "write_step", "tet_mesh", "solve_t10", "voxel_reference", "reverify", "TetMesh"]

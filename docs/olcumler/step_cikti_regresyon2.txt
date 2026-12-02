@@ -1,0 +1,11 @@
+..............x..............x.......................................... [ 69%]
+................................                                         [100%]
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+=========================== short test summary info ===========================
+XFAIL tests/toporlogy/test_follower.py::test_fl7_design_gradient_against_central_differences - pre-registered FL7/FL7b could not be evaluated on the first run: at p = 0.05 Newton stops at load factor 0.18 (the dead pressure also stops, at 0.57; at p = 0.02 at 0.45 / 0.65: docs/olcumler/takipci_yuk_tani.txt). The load was chosen too large for this 12 x 4 cantilever (linear tip deflection about 2.7 x its length); the post hoc test below uses p = 0.005 with the same thresholds
+XFAIL tests/toporlogy/test_nonlinear.py::test_v4_newton_converges_quadratically[neo_hooke] - pre-registered V4 not met for neo-Hooke (25 Nov 2026): at load factors 0.1 and 0.6-1.0 the largest three-point order of the relative residual per step is 1.79 and 0.77-0.94 (SVK: 2.3-18 at every step). The measure is unsound for this problem: in the slender beam the residual first jumps to 1e2-5e3 x |lambda F| and the three residuals of each step straddle the pre-asymptotic phase. The tangent is consistent (V3: <= 1.9e-10) and the error contraction from a nearby converged state is quadratic (post hoc test_newton_error_contraction_is_quadratic).
+102 passed, 2 xfailed in 989.97s (0:16:29)

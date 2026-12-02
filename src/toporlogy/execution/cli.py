@@ -704,7 +704,8 @@ def cmd_explore(a: argparse.Namespace) -> int:
             line += f"  requirements look unreachable (min implausibility {w['min_implausibility']:.2f})"
         out(kv("", line))
 
-    ev = ConfigEvaluator(base, cache, fidelity_overrides=fid if two else None, source=str(src), on_run=on_run)
+    ev = ConfigEvaluator(base, cache, fidelity_overrides=fid if two else None, source=str(src), on_run=on_run,
+                         workers=a.workers)
     res = explore(space, ev, budget=a.budget, objectives=objectives, requirements=requirements,
                   n_initial=a.initial, batch=a.batch, candidates=a.candidates, high_budget=a.high_budget,
                   seed=a.seed, callback=on_wave)
@@ -916,6 +917,8 @@ def parser() -> argparse.ArgumentParser:
     e.add_argument("--cache", metavar="DIR", help="run cache (default: <output.folder>/_cache)")
     e.add_argument("--reuse-any-code", action="store_true",
                    help="reuse cached runs made by another version of the code (counted in the report)")
+    e.add_argument("--workers", type=int, default=1, metavar="N",
+                   help="processes for the runs of a wave (default 1; each uses TOPORLOGY_TORCH_THREADS threads)")
     li = sub.add_parser("list", help="registered components with their parameters")
     li.add_argument("kind", nargs="?", help=f"one kind: {', '.join(KINDS)}")
     return p

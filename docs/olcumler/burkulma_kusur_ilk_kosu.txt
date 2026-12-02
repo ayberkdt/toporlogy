@@ -1,0 +1,201 @@
+IM2 a=-0.01: located 0.783220746415, closed 0.783220746415, rel 5.22e-15, knockdown 0.783221
+.IM5 column: 66 points, end lam/lam_lin 1.00516, end delta 11.6651, limit None
+IM5 model A a=+1e-3: end lam 1.20472, limit None
+.FFIM4: 5 points, lam_S/lam_lin - 1 = -5.132e-04, a_S/a - 1 = -8.283e-04, r2 1.00000000
+...IM2 a=-0.001: located 0.925482260094, closed 0.925482260095, rel 9.63e-13, knockdown 0.925482
+.IM1: rel 2.63e-10
+F..
+================================== FAILURES ===================================
+________ test_im2_model_a_limit_load_matches_the_closed_form[-0.0001] _________
+
+a = -0.0001
+
+    @pytest.mark.parametrize("a", AMPLITUDES)
+    def test_im2_model_a_limit_load_matches_the_closed_form(a: float) -> None:
+>       r = _model_a(a)
+            ^^^^^^^^^^^
+
+tests\toporlogy\test_imperfection.py:100: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\toporlogy\test_imperfection.py:42: in _model_a
+    return imperfection_study(prob, phi, prob.lam_c, a, CF, DENSE, stop=lambda x, lam: abs(x[0]) > 0.5)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\toporlogy\solvers\imperfection.py:168: in imperfection_study
+    limit = first_limit_point(imp, path, spec)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\toporlogy\solvers\imperfection.py:138: in first_limit_point
+    cp = locate_critical(problem, path, i, spectrum, settings or CriticalSettings())
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+problem = <toporlogy.solvers.imperfection.ImperfectProblem object at 0x000001A02A411190>
+path = ContinuationPath(points=[ContinuationPoint(lam=0.0, x=array([0., 0.]), det_sign=1, iterations=0, ds=0.0, residual=0.0,..., step_lengths=[], min_det_f=None, energy=None, dissipation=None, rolled_back=False, notes=['ds = 0.01'])], rejected=1)
+i = 1
+spectrum = TangentSpectrum(method='dense', k=6, dense_limit=4000, storage='auto', keep=6)
+settings = CriticalSettings(eig_tol=1e-10, t_tol=1e-14, max_evaluations=60, bifurcation_tol=1e-06, max_iter=25, rtol=1e-10, eta_tol=1e-14)
+
+    def locate_critical(problem: ContinuationProblem, path: ContinuationPath, i: int, spectrum: TangentSpectrum,
+                        settings: CriticalSettings | None = None) -> CriticalPoint:
+        """Locate and classify the critical point between ``path.points[i]`` and ``[i + 1]`` (module notes). Raises
+        ValueError when the spectrum index does not change over the interval, :class:`ContinuationError` (code
+        ``locate``) when a constrained solve fails."""
+        cs = settings if settings is not None else CriticalSettings()
+        _refuse_path_dependent(problem, "locate_critical")
+        if not 0 <= i < len(path.points) - 1:
+            raise ValueError(f"interval {i} outside the path (0 .. {len(path.points) - 2})")
+        A, B = path.points[i], path.points[i + 1]
+        linA, linB = problem.linearize(A.x, A.lam), problem.linearize(B.x, B.lam)
+        sA, sB = spectrum(linA), spectrum(linB)
+        mA, mB = sA.index, sB.index
+        if mA == mB:
+            raise ValueError(f"no critical point between points {i} and {i + 1}: index {mA} at both")
+        j = mA if mB > mA else mA - 1                                    # position of the crossing eigenvalue
+        fA, vA = sA.position(j)
+        fB, vB = sB.position(j)
+        if not fA * fB < 0:
+            # an endpoint that already meets the convergence test IS the critical point (an accepted point that lands
+            # exactly on it: the crossing eigenvalue is zero there; docs/foundations/prereg/R07c_locate_zero.md)
+            scale0 = max(abs(fA), abs(fB))
+            for t_end, P_end, f_end, v_end, lin_end in ((0.0, A, fA, vA, linA), (1.0, B, fB, vB, linB)):
+                if abs(f_end) <= max(cs.eig_tol * scale0, 16 * np.finfo(float).eps * lin_end.norm1):
+                    phi_e = _signed(v_end)
+                    q_e = np.asarray(problem.load, float)
+                    lt_e = float(phi_e @ q_e) / float(np.linalg.norm(q_e))
+                    kind_e = "bifurcation" if abs(lt_e) <= cs.bifurcation_tol else "limit"
+                    return CriticalPoint(P_end.lam, np.asarray(P_end.x, float).copy(), phi_e, f_end, kind_e, lt_e, mA,
+                                         mB, False, t_end, 0, True, i, [])
+            raise ValueError(f"crossing eigenvalue not bracketed ({fA:.3e} at point {i}, {fB:.3e} at {i + 1})")
+        c = B.x - A.x
+        cc = float(c @ c)
+        w0 = float(c @ A.x)
+        scale = max(abs(fA), abs(fB))
+        q = np.asarray(problem.load, float)
+        t0, f0, x0s, l0s = 0.0, fA, A.x, A.lam
+        t1, f1, x1s, l1s = 1.0, fB, B.x, B.lam
+        best = (abs(fB), 1.0, B.x, B.lam, fB, vB) if abs(fB) < abs(fA) else (abs(fA), 0.0, A.x, A.lam, fA, vA)
+        records: list[StepRecord] = []
+        side, ev, converged = 0, 0, False
+        while ev < cs.max_evaluations:
+            t = (t0 * f1 - t1 * f0) / (f1 - f0)
+            if not t0 < t < t1:
+                t = 0.5 * (t0 + t1)
+            s_ = (t - t0) / (t1 - t0)
+            xp, lp = x0s + s_ * (x1s - x0s), l0s + s_ * (l1s - l0s)
+            rec = StepRecord(lp, False, [])
+            rec.notes.append(f"locate t = {t:.17g}")
+            ok, xt, lt, lin = _hyperplane_newton(problem, xp, lp, c, w0 + t * cc, cs, rec)
+            records.append(rec)
+            ev += 1
+            if not ok or lin is None:
+>               raise ContinuationError(f"locate_critical: constrained solve failed at t = {t:.6g} ({rec.code}: "
+                                        f"{rec.reason})", "locate", rec.code, path)
+E               toporlogy.solvers.continuation.ContinuationError: locate_critical: constrained solve failed at t = 0.712376 (max_iterations: no convergence in 25 iterations)
+
+src\toporlogy\solvers\continuation.py:808: ContinuationError
+_______________ test_im3_knockdown_follows_the_square_root_law ________________
+
+    def test_im3_knockdown_follows_the_square_root_law() -> None:
+>       lam = [_model_a(a).limit.lam for a in AMPLITUDES]
+               ^^^^^^^^^^^
+
+tests\toporlogy\test_imperfection.py:109: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\toporlogy\test_imperfection.py:42: in _model_a
+    return imperfection_study(prob, phi, prob.lam_c, a, CF, DENSE, stop=lambda x, lam: abs(x[0]) > 0.5)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\toporlogy\solvers\imperfection.py:168: in imperfection_study
+    limit = first_limit_point(imp, path, spec)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\toporlogy\solvers\imperfection.py:138: in first_limit_point
+    cp = locate_critical(problem, path, i, spectrum, settings or CriticalSettings())
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+problem = <toporlogy.solvers.imperfection.ImperfectProblem object at 0x000001A02A47C620>
+path = ContinuationPath(points=[ContinuationPoint(lam=0.0, x=array([0., 0.]), det_sign=1, iterations=0, ds=0.0, residual=0.0,..., step_lengths=[], min_det_f=None, energy=None, dissipation=None, rolled_back=False, notes=['ds = 0.01'])], rejected=1)
+i = 1
+spectrum = TangentSpectrum(method='dense', k=6, dense_limit=4000, storage='auto', keep=6)
+settings = CriticalSettings(eig_tol=1e-10, t_tol=1e-14, max_evaluations=60, bifurcation_tol=1e-06, max_iter=25, rtol=1e-10, eta_tol=1e-14)
+
+    def locate_critical(problem: ContinuationProblem, path: ContinuationPath, i: int, spectrum: TangentSpectrum,
+                        settings: CriticalSettings | None = None) -> CriticalPoint:
+        """Locate and classify the critical point between ``path.points[i]`` and ``[i + 1]`` (module notes). Raises
+        ValueError when the spectrum index does not change over the interval, :class:`ContinuationError` (code
+        ``locate``) when a constrained solve fails."""
+        cs = settings if settings is not None else CriticalSettings()
+        _refuse_path_dependent(problem, "locate_critical")
+        if not 0 <= i < len(path.points) - 1:
+            raise ValueError(f"interval {i} outside the path (0 .. {len(path.points) - 2})")
+        A, B = path.points[i], path.points[i + 1]
+        linA, linB = problem.linearize(A.x, A.lam), problem.linearize(B.x, B.lam)
+        sA, sB = spectrum(linA), spectrum(linB)
+        mA, mB = sA.index, sB.index
+        if mA == mB:
+            raise ValueError(f"no critical point between points {i} and {i + 1}: index {mA} at both")
+        j = mA if mB > mA else mA - 1                                    # position of the crossing eigenvalue
+        fA, vA = sA.position(j)
+        fB, vB = sB.position(j)
+        if not fA * fB < 0:
+            # an endpoint that already meets the convergence test IS the critical point (an accepted point that lands
+            # exactly on it: the crossing eigenvalue is zero there; docs/foundations/prereg/R07c_locate_zero.md)
+            scale0 = max(abs(fA), abs(fB))
+            for t_end, P_end, f_end, v_end, lin_end in ((0.0, A, fA, vA, linA), (1.0, B, fB, vB, linB)):
+                if abs(f_end) <= max(cs.eig_tol * scale0, 16 * np.finfo(float).eps * lin_end.norm1):
+                    phi_e = _signed(v_end)
+                    q_e = np.asarray(problem.load, float)
+                    lt_e = float(phi_e @ q_e) / float(np.linalg.norm(q_e))
+                    kind_e = "bifurcation" if abs(lt_e) <= cs.bifurcation_tol else "limit"
+                    return CriticalPoint(P_end.lam, np.asarray(P_end.x, float).copy(), phi_e, f_end, kind_e, lt_e, mA,
+                                         mB, False, t_end, 0, True, i, [])
+            raise ValueError(f"crossing eigenvalue not bracketed ({fA:.3e} at point {i}, {fB:.3e} at {i + 1})")
+        c = B.x - A.x
+        cc = float(c @ c)
+        w0 = float(c @ A.x)
+        scale = max(abs(fA), abs(fB))
+        q = np.asarray(problem.load, float)
+        t0, f0, x0s, l0s = 0.0, fA, A.x, A.lam
+        t1, f1, x1s, l1s = 1.0, fB, B.x, B.lam
+        best = (abs(fB), 1.0, B.x, B.lam, fB, vB) if abs(fB) < abs(fA) else (abs(fA), 0.0, A.x, A.lam, fA, vA)
+        records: list[StepRecord] = []
+        side, ev, converged = 0, 0, False
+        while ev < cs.max_evaluations:
+            t = (t0 * f1 - t1 * f0) / (f1 - f0)
+            if not t0 < t < t1:
+                t = 0.5 * (t0 + t1)
+            s_ = (t - t0) / (t1 - t0)
+            xp, lp = x0s + s_ * (x1s - x0s), l0s + s_ * (l1s - l0s)
+            rec = StepRecord(lp, False, [])
+            rec.notes.append(f"locate t = {t:.17g}")
+            ok, xt, lt, lin = _hyperplane_newton(problem, xp, lp, c, w0 + t * cc, cs, rec)
+            records.append(rec)
+            ev += 1
+            if not ok or lin is None:
+>               raise ContinuationError(f"locate_critical: constrained solve failed at t = {t:.6g} ({rec.code}: "
+                                        f"{rec.reason})", "locate", rec.code, path)
+E               toporlogy.solvers.continuation.ContinuationError: locate_critical: constrained solve failed at t = 0.712376 (max_iterations: no convergence in 25 iterations)
+
+src\toporlogy\solvers\continuation.py:808: ContinuationError
+_______ test_im1_linear_response_of_the_imperfection_is_the_scaled_mode _______
+
+    def test_im1_linear_response_of_the_imperfection_is_the_scaled_mode() -> None:
+        prob, phi, lam_lin, _ds = _column80()
+        q = imperfection_load(prob, phi, A_COLUMN, lam_lin)
+        K0 = full_tangent(prob.linearize(np.zeros(len(q)), 0.0).matrix)
+        u = spla.spsolve(K0.tocsc(), q)
+        target = (A_COLUMN / lam_lin) * phi / np.abs(phi).max()
+        rel = float(np.linalg.norm(u - target) / np.linalg.norm(target))
+        print(f"IM1: rel {rel:.2e}")
+>       assert rel <= 1e-12
+E       assert 2.625959950891001e-10 <= 1e-12
+
+tests\toporlogy\test_imperfection.py:94: AssertionError
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+=========================== short test summary info ===========================
+FAILED tests/toporlogy/test_imperfection.py::test_im2_model_a_limit_load_matches_the_closed_form[-0.0001]
+FAILED tests/toporlogy/test_imperfection.py::test_im3_knockdown_follows_the_square_root_law
+FAILED tests/toporlogy/test_imperfection.py::test_im1_linear_response_of_the_imperfection_is_the_scaled_mode
+3 failed, 8 passed in 5.42s

@@ -959,6 +959,7 @@
   "body_force_matrix": "body_force_matrix(domain,acceleration,density)",
   "clearance_mask": "clearance_mask(domain,shape,threshold)",
   "design_load_solve": "design_load_solve(physics,E_active,F)",
+  "follower_pressure": "follower_pressure(domain,where,p,name)",
   "part_info": "part_info(domain)",
   "reaction_forces": "reaction_forces(physics,E_active,U,F)",
   "rigid_distribution": "rigid_distribution(X,w,point,force,moment,rtol)"
@@ -1332,6 +1333,16 @@
    ],
    "class": "EvalContext"
   },
+  "FollowerPressure": {
+   "attrs": [
+    "facet_forces",
+    "facet_stiffness",
+    "force",
+    "resultant",
+    "stiffness"
+   ],
+   "class": "FollowerPressure"
+  },
   "InSphere": {
    "attrs": [
     "mask",
@@ -1462,6 +1473,7 @@
   "annotations": "<_Feature>",
   "body_force_matrix": "body_force_matrix(domain,acceleration,density)",
   "design_load_solve": "design_load_solve(physics,E_active,F)",
+  "follower_pressure": "follower_pressure(domain,where,p,name)",
   "part_info": "part_info(domain)",
   "rigid_distribution": "rigid_distribution(X,w,point,force,moment,rtol)"
  },
@@ -2233,7 +2245,7 @@
   "REGISTRY": "<Registry>",
   "annotations": "<_Feature>",
   "bc_mapping": "bc_mapping(bcs)",
-  "export_step": "export_step(ctx,formats,name,print_stock)",
+  "export_step": "export_step(ctx,formats,name,print_stock,length_unit)",
   "join": "join(path,key)",
   "material_model": "material_model(ctx)",
   "register": "<method>",
@@ -3007,9 +3019,11 @@
   },
   "as_phase_materials": "as_phase_materials(spec)",
   "basis_pairs": "basis_pairs(k)",
+  "fibre_constants": "fibre_constants(C6)",
   "in_plane_stiffness": "in_plane_stiffness(C6,dim,plane)",
   "rotate_in_plane": "rotate_in_plane(D,theta)",
   "rotate_in_plane_derivative": "rotate_in_plane_derivative(D,theta)",
+  "stiffness_along": "stiffness_along(constants,A)",
   "stiffness_coefficients": "stiffness_coefficients(C)",
   "symmetric_basis": "symmetric_basis(k)"
  },
@@ -4408,12 +4422,18 @@
   "AngleBlock": {
    "attrs": [
     "bounds",
+    "elevation",
+    "elevation_bounds",
+    "elevation_start",
     "from_degrees",
+    "has_elevation",
     "keep_angle",
+    "keep_elevation",
     "location",
     "period",
     "rmin",
     "s_of",
+    "s_of_elevation",
     "start"
    ],
    "class": "AngleBlock"
@@ -4432,6 +4452,64 @@
    ],
    "class": "DesignLayout"
   },
+  "OrientationTensorFilter": {
+   "attrs": [
+    "T_destination",
+    "add_module",
+    "apply",
+    "bfloat16",
+    "buffers",
+    "call_super_init",
+    "children",
+    "compile",
+    "cpu",
+    "cuda",
+    "double",
+    "dump_patches",
+    "eval",
+    "extra_repr",
+    "float",
+    "forward",
+    "get_buffer",
+    "get_extra_state",
+    "get_parameter",
+    "get_submodule",
+    "half",
+    "ipu",
+    "load_state_dict",
+    "modules",
+    "mtia",
+    "named_buffers",
+    "named_children",
+    "named_modules",
+    "named_parameters",
+    "parameters",
+    "register_backward_hook",
+    "register_buffer",
+    "register_forward_hook",
+    "register_forward_pre_hook",
+    "register_full_backward_hook",
+    "register_full_backward_pre_hook",
+    "register_load_state_dict_post_hook",
+    "register_load_state_dict_pre_hook",
+    "register_module",
+    "register_parameter",
+    "register_state_dict_post_hook",
+    "register_state_dict_pre_hook",
+    "requires_grad_",
+    "set_extra_state",
+    "set_submodule",
+    "share_memory",
+    "state_dict",
+    "to",
+    "to_empty",
+    "train",
+    "type",
+    "xpu",
+    "zero_grad"
+   ],
+   "class": "OrientationTensorFilter"
+  },
   "OrientedEmbed": {
    "attrs": [
     "T_destination",
@@ -4447,6 +4525,7 @@
     "cuda",
     "double",
     "dump_patches",
+    "elevation_raw",
     "eval",
     "extra_repr",
     "float",
@@ -4563,6 +4642,7 @@
   "angle_period": "angle_period(Ds,rtol)",
   "directional_compliance_derivative": "directional_compliance_derivative(E1,E2,G12,nu12,theta)",
   "directional_modulus": "directional_modulus(E1,E2,G12,nu12,theta)",
+  "fibre_direction": "fibre_direction(theta,phi)",
   "wrap_angle": "wrap_angle(theta,period)"
  },
  "toporlogy.design.pde_filter": {
@@ -4926,6 +5006,7 @@
     "BETA",
     "GAMMA",
     "energy",
+    "march",
     "run"
    ],
    "class": "Newmark"
@@ -4937,6 +5018,7 @@
     "load_factor",
     "name",
     "solve",
+    "time_integral",
     "times"
    ],
    "class": "NewmarkPhysics"
@@ -5015,6 +5097,18 @@
   "ke_q4_from_D": "ke_q4_from_D(D)",
   "ke_q4im_from_D": "ke_q4im_from_D(D)",
   "mode_recovery_from_D": "mode_recovery_from_D(dim,D)"
+ },
+ "toporlogy.fem.follower": {
+  "FollowerPressure": {
+   "attrs": [
+    "facet_forces",
+    "facet_stiffness",
+    "force",
+    "resultant",
+    "stiffness"
+   ],
+   "class": "FollowerPressure"
+  }
  },
  "toporlogy.fem.grid_spd": {
   "GridSPD": {
@@ -5829,17 +5923,21 @@
    "attrs": [
     "adjoint_gradient",
     "check_kinematics",
+    "checkpoint_state",
     "continuation_problem",
     "cutoffs",
     "dim",
     "element_energies",
     "element_state",
+    "follower_force",
+    "full_tangent",
     "internal_force",
     "min_det_f",
     "n_elements",
     "path_adjoint_gradient",
     "path_dissipation",
     "reset_model",
+    "restore_checkpoint_state",
     "solve",
     "solve_history",
     "solve_numpy",
@@ -5948,6 +6046,7 @@
  "toporlogy.fem.transient_heat": {
   "TransientHeat": {
    "attrs": [
+    "march",
     "run",
     "total_heat"
    ],
@@ -5959,7 +6058,8 @@
     "conductivities",
     "history",
     "name",
-    "solve"
+    "solve",
+    "time_integral"
    ],
    "class": "TransientHeatPhysics"
   },
@@ -7392,6 +7492,34 @@
    "class": "StressRecovery"
   }
  },
+ "toporlogy.optimization.stress_regions": {
+  "CLUSTERINGS": "<tuple>",
+  "RealisationField": {
+   "attrs": [
+    "name",
+    "needs",
+    "weights"
+   ],
+   "class": "RealisationField"
+  },
+  "RegionField": {
+   "attrs": [
+    "name",
+    "needs",
+    "weights"
+   ],
+   "class": "RegionField"
+  },
+  "Regions": {
+   "attrs": [
+    "current"
+   ],
+   "class": "Regions"
+  },
+  "kmeans_regions": "kmeans_regions(points,n,iterations)",
+  "regional_constraints": "regional_constraints(field,n,clustering,kind,parameter,adaptive,upper,scale,weighted,name)",
+  "regional_responses": "regional_responses(field,n,clustering,kind,parameter,adaptive,weighted,name)"
+ },
  "toporlogy.optimization.stress_singularity": {
   "CONVERGED": "<str>",
   "NOT_CONVERGED": "<str>",
@@ -8082,7 +8210,7 @@
   },
   "assemble": "assemble(phi_free,roles,X,cache)",
   "element_fraction": "element_fraction(domain,shape,samples)",
-  "export_result": "export_result(res,folder,name,formats,checks,print_stock,extra)",
+  "export_result": "export_result(res,folder,name,formats,checks,print_stock,extra,length_unit)",
   "finalize": "finalize(domain,xphys,preserve,params,envelope,target_volume,log,part,keep_fields)",
   "manufacturing_checks": "manufacturing_checks(res,thresholds,kw)",
   "measure_interfaces": "measure_interfaces(V,F,roles,h,band,angle_deg)",
@@ -8096,7 +8224,8 @@
   "voxel_reference": "voxel_reference(domain,xphys,supports,load_cases,E,nu,penal,emin_ratio,elasticity)",
   "write_json": "write_json(path,data)",
   "write_obj": "write_obj(path,V,F)",
-  "write_ply": "write_ply(path,V,F)"
+  "write_ply": "write_ply(path,V,F)",
+  "write_step": "write_step(path,V,F,length_unit,name)"
  },
  "toporlogy.post.chain": {
   "ChainRequirements": {
@@ -8149,7 +8278,7 @@
  },
  "toporlogy.post.export": {
   "export_phase_surfaces": "export_phase_surfaces(labels,names,folder,h,origin,prefix)",
-  "export_result": "export_result(res,folder,name,formats,checks,print_stock,extra)",
+  "export_result": "export_result(res,folder,name,formats,checks,print_stock,extra,length_unit)",
   "voxel_surface": "voxel_surface(mask,h,origin)",
   "write_json": "write_json(path,data)",
   "write_obj": "write_obj(path,V,F)",
@@ -8455,6 +8584,10 @@
   "taubin": "taubin(V,F,iterations,lam,mu,features,weights,phi,phi_step,max_move)",
   "umbrella": "umbrella(F,n)",
   "windowed_sinc": "windowed_sinc(V,F,iterations,pass_band,features,phi,phi_step,max_move)"
+ },
+ "toporlogy.post.step": {
+  "STEP_UNITS": "<dict>",
+  "write_step": "write_step(path,V,F,length_unit,name)"
  },
  "toporlogy.post.topology": {
   "enclosed_voids": "enclosed_voids(solid)",
@@ -8791,6 +8924,28 @@
    ],
    "class": "BlackBoxTransfer"
   }
+ },
+ "toporlogy.solvers.imperfection": {
+  "ImperfectProblem": {
+   "attrs": [
+    "linearize",
+    "solve"
+   ],
+   "class": "ImperfectProblem"
+  },
+  "ImperfectionResult": {
+   "attrs": [],
+   "class": "ImperfectionResult"
+  },
+  "SouthwellFit": {
+   "attrs": [],
+   "class": "SouthwellFit"
+  },
+  "first_limit_point": "first_limit_point(problem,path,spectrum,settings)",
+  "imperfection_load": "imperfection_load(problem,phi,amplitude,lam_cr)",
+  "imperfection_study": "imperfection_study(problem,phi,lam_cr,amplitude,settings,spectrum,lam_stop,stop,refine)",
+  "mode_amplitude": "mode_amplitude(path,phi)",
+  "southwell": "southwell(lam,delta,window)"
  },
  "toporlogy.solvers.newton": {
   "CODES": "<tuple>",

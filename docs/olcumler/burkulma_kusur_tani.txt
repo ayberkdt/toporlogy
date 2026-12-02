@@ -1,0 +1,14 @@
+post hoc diagnosis of the IM2 a=-1e-4 failure (locate_critical constrained solve did not converge)
+brackets [1]
+0 lam 0.00000000 u +0.000000e+00 v +0.000000e+00 index 0 ds 0
+1 lam 0.49989951 u -9.998980e-05 v -4.999000e-03 index 0 ds 0.005
+2 lam 1.20357719 u +5.938123e-04 v -1.203595e-02 index 1 ds 0.00707
+3 lam 2.01913036 u +1.981807e-04 v -2.019132e-02 index 1 ds 0.00816
+4 lam 2.96192842 u +1.509877e-04 v -2.961930e-02 index 1 ds 0.00943
+closed u* -0.008065578158750713 lam* 0.9758032655237479
+
+post hoc diagnosis of IM1 (rel 2.63e-10 > 1e-12)
+forward rel error 2.625959950891001e-10
+backward error |K0 u - q|/(|K0|_1 |u|) 5.879613468720208e-17
+K0 target vs q rel 9.849589572849764e-11
+cond_1(K0) estimate 22181394.65625115

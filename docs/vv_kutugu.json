@@ -1076,6 +1076,76 @@
    "resolution": "POST HOC: hiperparametreler sabitken dönüşüm 1e-9 içinde tutuyor (ölçülen 1,3e-11 ortalama, 2,7e-10 sd)",
    "record": "docs/olcumler/kesif_saglamlik.md",
    "slow": false
+  },
+  {
+   "kind": "pre-registered check failed",
+   "model_backend": "stress_regions + VonMises, Study.evaluate (CPU, torch autograd)",
+   "risk": "low",
+   "record": "docs/olcumler/gerilme_bolgesel_onkayit.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_stress_regions.py::test_rs3_region_gradients_against_central_differences[spatial]",
+   "reason": "merkezi fark h = 1e-6 yuvarlama bölgesinde: en büyük göreli 2,07e-5; değişmemiş düz kısıt aynı h'de 2,53e-6 (gerilme_bolgesel_fd_tani.txt)",
+   "resolution": "POST HOC: Richardson (h = 1e-3), aynı eşik: 3,50e-8 (test_rs3_posthoc_richardson)"
+  },
+  {
+   "kind": "pre-registered check failed",
+   "model_backend": "stress_regions + VonMises, Study.evaluate (CPU, torch autograd)",
+   "risk": "low",
+   "record": "docs/olcumler/gerilme_bolgesel_onkayit.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_stress_regions.py::test_rs3_region_gradients_against_central_differences[stress_level]",
+   "reason": "merkezi fark h = 1e-6 yuvarlama bölgesinde: en büyük göreli 3,86e-6; değişmemiş düz kısıt aynı h'de 2,53e-6",
+   "resolution": "POST HOC: Richardson (h = 1e-3), aynı eşik: 1,82e-8"
+  },
+  {
+   "kind": "pre-registered check failed",
+   "model_backend": "stress_regions + VonMises, Study.evaluate (CPU, torch autograd)",
+   "risk": "low",
+   "record": "docs/olcumler/gerilme_bolgesel_onkayit.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_stress_regions.py::test_rr2_three_realisation_gradient_against_central_differences",
+   "reason": "merkezi fark h = 1e-6 yuvarlama bölgesinde: en büyük göreli 5,33e-6 (üç gerçekleşme, üç durum çözümü)",
+   "resolution": "POST HOC: Richardson (h = 1e-3), aynı eşik: 1,73e-8 (test_rr2_posthoc_richardson)"
+  },
+  {
+   "kind": "pre-registered check failed",
+   "model_backend": "solvers.imperfection.imperfection_load + scipy spsolve (CPU)",
+   "risk": "low",
+   "record": "docs/olcumler/burkulma_kusur_onkayit.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_imperfection.py::test_im1_linear_response_of_the_imperfection_is_the_scaled_mode",
+   "reason": "ileri göreli hata 2,63e-10 > 1e-12: çözümün yuvarlaması, cond_1(K0) ~ 2,2e7 (4 x 80 kolon); eşik koşul sayısını hesaba katmamış",
+   "resolution": "POST HOC: geri hata 5,9e-17 ≤ 1e-14 ve ileri hata ≤ 1e-8 (test_im1_posthoc_backward_error)"
+  },
+  {
+   "kind": "pre-registered check failed",
+   "model_backend": "configuration registry (YAML int coercion) + TransientHeatPhysics / NewmarkPhysics",
+   "risk": "low",
+   "record": "docs/olcumler/gecici_checkpoint_onkayit.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_transient_checkpoint.py::test_ck5_invalid_checkpoint_every_is_refused[4]",
+   "reason": "YAML kayıt sistemi her int seçeneğinde sayısal dizeyi tamsayıya çeviriyor: checkpoint_every: '4' m = 4 ile kuruluyor; fizik kurucuları dizeyi reddediyor. Ön kayıtlı beklenti deponun dönüştürme kuralıyla çelişiyordu",
+   "resolution": "POST HOC: test_ck5_posthoc_numeric_string_follows_the_registry_rule ('4' → 4, n_steps '12' → 12 ile aynı kural)"
+  },
+  {
+   "kind": "pre-registered check failed",
+   "model_backend": "fem.follower.FollowerPressure + NonlinearElasticity (sparse LU, CPU)",
+   "risk": "low",
+   "record": "docs/olcumler/takipci_yuk_onkayit.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_follower.py::test_fl7_design_gradient_against_central_differences",
+   "reason": "ön kayıtlı p = 0,05'te Newton yük katsayısı 0,18'de duruyor; aynı basınç ölü yük olarak da 0,57'de duruyor (p = 0,02: 0,45 / 0,65; takipci_yuk_tani.txt). Yük bu 12 x 4 konsol için çok büyük seçilmiş (doğrusal uç sehimi boyun ~2,7 katı); FL7/FL7b değerlendirilemedi",
+   "resolution": "POST HOC: p = 0,005'te aynı eşiklerle adjoint 7,2e-10, transpozesiz 8,6e-2 (test_fl7_posthoc_design_gradient_at_a_load_the_solver_reaches)"
+  },
+  {
+   "kind": "pre-registered check failed",
+   "model_backend": "design.orientation (3-D) + TensorPhases + TensorElasticity + MMA (CPU)",
+   "risk": "low",
+   "record": "docs/olcumler/aci3d_onkayit.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_angle3d.py::test_fa7_direction_only_design_aligns_with_the_bending_stress",
+   "reason": "ortalama P_xx 0,869 < 0,9 (40 MMA iterasyonu, 12 x 3 x 3 konsol, yalnız yön); uyum 93,95, bütün lifleri x boyunca olan tasarımın (113,8) %17 altında: uyum optimumu lifleri mesnet ve yük yakınında x'ten çeviriyor; eğilmenin lifleri x'e hizalayacağı öngörüsü yanlıştı",
+   "resolution": "uyum yan tümcesi ayrı testte geçiyor (test_fa7_direction_only_design_beats_fibres_along_x)"
   }
  ],
  "skips": [
@@ -1252,6 +1322,13 @@
    "site": "sy = pytest.importorskip(\"sympy\")",
    "backend": "sympy (manufactured source)",
    "covers": "NH2/NH3 manufactured-solution convergence",
+   "status_when_skipped": "NOT VERIFIED"
+  },
+  {
+   "file": "tests/toporlogy/test_step_export.py",
+   "site": "needs_reader = pytest.mark.skipif(not READER, reason=\"TOPORLOGY_STEP_READER (a Python with gmsh) not set\")",
+   "backend": "gmsh / OpenCASCADE (ayrı yorumlayıcı, TOPORLOGY_STEP_READER)",
+   "covers": "STEP dosyasının bağımsız okunması: hacim, yüz sayısı, birim (ST4, ST5, ST9'un OpenCASCADE yarısı)",
    "status_when_skipped": "NOT VERIFIED"
   }
  ]

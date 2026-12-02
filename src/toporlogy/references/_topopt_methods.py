@@ -38,6 +38,11 @@ REFERENCES: tuple[Reference, ...] = (
               "Local versus global stress constraint strategies in topology optimization: a comparative study",
               "Int. J. Numerical Methods in Engineering 122(21):6003-6036", doi="10.1002/nme.6781",
               note="comparison of aggregated and augmented-Lagrangian strategies; record"),
+    Reference("da_silva_2019", "G. A. da Silva, A. T. Beck, O. Sigmund", 2019,
+              "Stress-constrained topology optimization considering uniform manufacturing uncertainties",
+              "Computer Methods in Applied Mechanics and Engineering 344:512-537", doi="10.1016/j.cma.2018.10.020",
+              note="stress of eroded, intermediate and dilated designs; Crossref record checked 2026-12-02, text "
+                   "not read"),
     Reference("bertsekas_1999", "D. P. Bertsekas", 1999, "Nonlinear Programming", "Athena Scientific", edition="2nd",
               note="augmented Lagrangian for inequality constraints; memory"),
     # --- material interpolation bounds --------------------------------------------------------

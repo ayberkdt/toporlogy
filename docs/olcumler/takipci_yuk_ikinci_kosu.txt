@@ -1,0 +1,107 @@
+.FL5: lambda1 1.152972193467, reference 1.152972193467, dead 1.159704852765, spread 7.77e-15
+..FL2 3-D: 5.16e-10
+.FL6: lambda1 1.147038295369, reference 1.147038295369, spread 6.33e-15
+.FL2 2-D: 3.68e-10
+.......FL4 2-D: closed 0.00e+00, open 2.00e+00
+.FL4 3-D: closed 7.40e-16, open 1.88e+00
+..F
+================================== FAILURES ===================================
+____________ test_fl7_design_gradient_against_central_differences _____________
+
+    def test_fl7_design_gradient_against_central_differences() -> None:
+        ph, g, E = _cantilever()
+        F = np.zeros((ph.domain.ndof, 1))
+>       U = ph.solve_numpy(E, F)
+            ^^^^^^^^^^^^^^^^^^^^
+
+tests\toporlogy\test_follower.py:200: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\toporlogy\fem\nonlinear.py:925: in solve_numpy
+    U[:, c], rep, _ = self._solve_case(E, F2[:, c], None if warm is None else warm[:, c], store=store,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <toporlogy.fem.nonlinear.NonlinearElasticity object at 0x0000020450265E50>
+E = array([0.81254773, 0.9486069 , 0.88784285, 0.61260359, 0.65008314,
+       0.93677672, 0.50263265, 0.91061421, 0.898534...7723054,
+       0.63379965, 0.94016608, 0.7548954 , 0.92357512, 0.81985858,
+       0.87088547, 0.5457478 , 0.77057191])
+f = array([0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0.,
+       0., 0., 0., 0., 0., 0., 0., 0., 0., ...0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0.,
+       0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0.])
+u_start = None, factors = None, store = None, path = None
+
+    def _solve_case(self, E: np.ndarray, f: np.ndarray, u_start: np.ndarray | None,
+                    factors: Sequence[float] | None = None, store: StateStore | None = None,
+                    path: LoadPath | None = None) -> tuple[np.ndarray, CaseReport, list[np.ndarray]]:
+        """``path``: records the converged increments of a path-dependent model (module notes)."""
+        rep = CaseReport()
+        nd = self.domain.ndof
+        factors_path = [1.0] if factors is None else [float(v) for v in factors]
+        if not np.any(f[self.free]) and not self.follower:
+            return np.zeros(nd), rep, [np.zeros(nd) for _ in factors_path]
+        cutoff = self._start_cutoff()
+        rep.cutoff = cutoff
+        if u_start is not None:                                        # warm start: one increment at full load
+            ok, u, rec, rel, eta = self._newton(E, f, u_start, cutoff, 1.0)
+            rep.steps.append(rec)
+            if ok:
+                rep.relative_residual, rep.backward_error = rel, eta
+                return u, rep, [u]
+        while True:
+            u, lam, failed, snaps = np.zeros(nd), 0.0, False, []
+            res = None
+            if path is not None:                                       # a restart forgets the failed attempt
+                path.lams.clear()
+                path.u.clear()
+                path.state_before.clear()
+    
+            def attempt(t: float, x: np.ndarray, c: float | None = cutoff
+                        ) -> tuple[bool, np.ndarray, StepRecord, float, float]:
+                return self._newton(E, t * f, x, c, t, store)
+    
+            def commit(t: float, x: np.ndarray) -> None:
+                assert store is not None
+                if path is not None:
+                    path.lams.append(t)
+                    path.u.append(np.array(x, copy=True))
+                    path.state_before.append(store.committed)
+                store.commit()
+            for end in factors_path:
+                res = load_control(attempt, u, lam, end,
+                                   1.0 / self.load_steps, self.min_step,
+                                   commit=None if store is None else commit)
+                rep.steps.extend(res.records)
+                rep.cuts += res.cuts
+                u, lam = res.x, res.lam
+                if not res.ok:
+                    failed = True
+                    break
+                snaps.append(u)
+            assert res is not None
+            if not failed:
+                rep.relative_residual, rep.backward_error = res.last
+                return u, rep, snaps
+            nxt = self._next_cutoff(E, cutoff)
+            if nxt is not None:
+                cutoff = nxt
+                rep.cutoff = cutoff
+                rep.restarts += 1
+                continue
+            last = rep.steps[-1]
+            hist = ", ".join(f"{r:.2e}" for r in last.residuals)
+>           raise NonlinearConvergenceError(
+                f"Newton-Raphson failed: equilibrium reached up to load factor {lam:.6g} of {factors_path[-1]:g}; the "
+                f"increment to {last.load_factor:.6g} failed after halving to {res.dlam:.3g} < min_step "
+                f"{self.min_step:g} ({last.reason}; relative residuals {hist})"
+                + ("" if cutoff is None else f"; energy-interpolation cutoff {cutoff:g}"), last.code, lam)
+E           toporlogy.fem.nonlinear.NonlinearConvergenceError: Newton-Raphson failed: equilibrium reached up to load factor 0.180054 of 1; the increment to 0.180176 failed after halving to 6.1e-05 < min_step 0.0001 (residual stagnating (less than halved over 5 iterations); relative residuals 7.48e-04, 1.56e-03, 4.24e-03, 1.60e-03, 3.25e-03, 1.37e-03, 1.13e-02)
+
+src\toporlogy\fem\nonlinear.py:845: NonlinearConvergenceError
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+=========================== short test summary info ===========================
+FAILED tests/toporlogy/test_follower.py::test_fl7_design_gradient_against_central_differences
+1 failed, 15 passed in 21.30s

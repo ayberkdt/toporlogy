@@ -109,7 +109,8 @@ ELEMENTS: tuple[Element, ...] = (
             (T + "test_post_verify.py::test_t10_patch_uniaxial_tension",
              T + "test_t10_convergence.py::test_mesh_convergence_needs_three_sizes"),
             "post/verify.py (verification of the finished surface only; needs gmsh)"),
-    # general-mesh elements (03_FEM_ELEMENTS, docs/olcumler/fem_genel.md): Python API only, no YAML physics yet
+    # general-mesh elements (03_FEM_ELEMENTS, docs/olcumler/fem_genel.md); Q4, T3, H8 and T4 are also reachable from
+    # YAML through domain.type: mesh (configuration/mesh_build.py), the others from the Python API only
     *(Element(f"mesh:{name}", dim, geom, nodes, dim, interp, quad, (), lock, _MESH, refs,
               (T + "test_mesh_elements.py::test_e4_completeness",
                T + "test_mesh_assembly.py::test_g2_affine_patch_test",
@@ -199,10 +200,12 @@ PHYSICS: tuple[Physics, ...] = (
                                                                    "eigenvalues",
              T + "test_modal.py::test_response_gradients"),
             "E_active scales K; mass from the density (linear or two-range)"),
-    Physics("nonlinear_elasticity", "r(u; E) = f_int(u) - f = 0 (total Lagrangian, SVK or neo-Hooke; API: "
-                                    "small-strain models of core.constitutive incl. J2 plasticity, design "
-                                    "sensitivity by the path adjoint over the load increments)",
-            "consistent tangent K_T(u)", "symmetric; positive definite only on the stable branch",
+    Physics("nonlinear_elasticity", "r(u; E) = f_int(u) - f - f_p(u) = 0 (total Lagrangian, SVK or neo-Hooke; "
+                                    "f_p an optional follower pressure, fem.follower; API: small-strain models of "
+                                    "core.constitutive incl. J2 plasticity, design sensitivity by the path adjoint "
+                                    "over the load increments)",
+            "consistent tangent K_T(u) - dF_p/du", "symmetric without a follower pressure (positive definite only on "
+                                                   "the stable branch); unsymmetric with one (sparse LU)",
             "general Newton (solvers.newton) with load steps; arc length / displacement control through "
             "continuation_problem (API); one adjoint solve with K_T per case (path-dependent: at most one per "
             "load increment)", ("cpu",), (2, 3), ("Q4", "H8"),
@@ -251,7 +254,8 @@ PHYSICS: tuple[Physics, ...] = (
             "direct (GridSPD supernodal / SuperLU factor), one factorisation per evaluation", ("cpu",), (2, 3),
             ("Q4", "H8"), "heat sinks = nodes of support type fixed (every component), one support set",
             "direct solve per step (GridSPD); time-step order measured (TH1, TH5)",
-            "assembled sparse system and its factor; the autograd graph holds every step (no checkpointing)",
+            "assembled sparse system and its factor; the autograd graph holds every step, or with checkpoint_every m "
+            "only every m-th state (segments recomputed backwards)",
             (T + "test_transient_study.py::test_hs1_value_equals_direct_run",
              T + "test_transient_study.py::test_hs3_gradient_finite_difference",
              T + "test_transient_heat.py::test_th1_time_order"),
@@ -262,7 +266,8 @@ PHYSICS: tuple[Physics, ...] = (
             "direct (GridSPD supernodal / SuperLU factor): K_eff and M factorised once per evaluation", ("cpu",),
             (2, 3), ("Q4", "H8"), "axis-aligned fixed DOFs, one support set, one load case",
             "direct solve per step (GridSPD); energy conservation and time-step order measured (ND1, ND2)",
-            "assembled sparse K_eff and M with their factors; the autograd graph holds every step",
+            "assembled sparse K_eff and M with their factors; the autograd graph holds every step, or with "
+            "checkpoint_every m only every m-th state",
             (T + "test_transient_study.py::test_ds1_value_equals_direct_run",
              T + "test_transient_study.py::test_ds3_gradient_finite_difference",
              T + "test_newmark.py::test_nd2_energy_is_conserved_without_damping_and_load"),
@@ -581,6 +586,16 @@ _BENCHMARK_ROWS: tuple[tuple[str, ...], ...] = (
         'stretches under dead load',
         'closed form',
         '<= 1e-9',
+        'fast',
+        'code verification',
+    ),
+    (
+        'nl_follower_stretch',
+        'analytic',
+        'test_follower.py::test_fl5_plane_stress_strip_stretch_matches_the_semi_analytical_solution',
+        'stretch under a follower end pressure',
+        'semi-analytical (scalar root)',
+        '<= 1e-10',
         'fast',
         'code verification',
     ),
@@ -1009,7 +1024,8 @@ RESPONSE_MATRIX: dict[str, dict[str, Cell]] = {
                modal=Cell(SUPPORTED, (T + "test_modal.py::test_response_gradients",
                                       T + "test_modal.py::test_eigenpairs_match_dense")))
        for r in ("frequency", "eigenvalue", "min_eigenvalue_ks", "min_frequency")},
-    **{r: {p: (Cell(SUPPORTED, ev, "time-averaged (trapezoid); the autograd graph holds every step") if p == own else
+    **{r: {p: (Cell(SUPPORTED, ev, "time-averaged (trapezoid); the autograd graph holds every step unless "
+                                       "checkpoint_every is set") if p == own else
                Cell(UNSUPPORTED, reason=f"needs physics {own}", enforced="component")) for p in PHYS}
        for r, own, ev in (
            ("transient_thermal_compliance", "transient_heat",
@@ -1060,7 +1076,7 @@ RULES: tuple[Rule, ...] = (
     Rule("phases_responses", {"material": "phases", "response": "other_than_compliance_phase_volume_mass_cost"},
          UNSUPPORTED, "only Compliance, PhaseVolume, Mass, Cost verified with several phases", enforced="component"),
     Rule("phases_oc", {"material": "phases", "optimizer": "oc"}, UNSUPPORTED,
-         "OC assumes one positive-gradient constraint", enforced="component"),
+         "OC assumes volume-like constraints on one density field; not verified with phases", enforced="component"),
     Rule("phases_links", {"material": "phases", "link": "other_than_embed_density_filter_projection_passive"},
          UNSUPPORTED, "only Embed, DensityFilter, HeavisideProjection, Passive verified", enforced="component"),
     Rule("phases_elasticity", {"material": "phases", "physics": "elasticity"}, SUPPORTED,
@@ -1115,7 +1131,7 @@ RULES: tuple[Rule, ...] = (
          (T + "test_material_design.py::test_k7_independent_assembly",
           T + "test_material_design.py::test_k6_series_parallel_bar")),
     Rule("angle_elasticity", {"link": "embed.angle", "physics": "tensor_elasticity"}, SUPPORTED,
-         "density + fibre angle, 2-D, one or several phases", (
+         "density + fibre angle (2-D) or fibre direction (3-D, rule angle_3d), one or several phases", (
              T + "test_material_design.py::test_a5_off_axis_tension_and_gradient",
              T + "test_material_design.py::test_a8_yaml_example_runs")),
     Rule("tensor_responses", {"physics": "tensor_elasticity",
@@ -1134,8 +1150,15 @@ RULES: tuple[Rule, ...] = (
          "axis-aligned fixed DOFs only", enforced="component"),
     Rule("tensor_post", {"physics": "tensor_elasticity", "post": "other_than_phase_report"}, UNSUPPORTED,
          "the other post steps assume a scalar modulus or an isotropic material", enforced="catalog"),
-    Rule("angle_3d", {"link": "embed.angle", "dim": "3"}, UNSUPPORTED, "3-D orientation is not implemented",
-         enforced="component"),
+    Rule("angle_3d", {"link": "embed.angle", "dim": "3"}, SUPPORTED,
+         "fibre direction (azimuth, elevation) of phases transversely isotropic about axis 1, through a ⊗ a "
+         "(docs/olcumler/aci3d_onkayit.md)",
+         (T + "test_angle3d.py::test_fa6_homogeneous_off_axis_bar",
+          T + "test_angle3d.py::test_fa5_gradient_against_central_differences",
+          T + "test_angle3d.py::test_fa9_yaml_example_runs")),
+    Rule("angle_3d_symmetry", {"link": "embed.angle", "dim": "3", "material": "phase not transversely isotropic "
+                                                                              "about axis 1"}, UNSUPPORTED,
+         "the frame about the fibre is not designed; an orthotropic phase would depend on it", enforced="component"),
     Rule("angle_phases", {"link": "embed.angle", "interpolation": "tensor_phases with several phases"}, SUPPORTED,
          "one angle field turns every phase with rotate true (docs/olcumler/faz_aci_onkayit.md)",
          (T + "test_phase_angle.py::test_ma1_two_phase_angle_study_reduces_to_one_phase",

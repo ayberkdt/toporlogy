@@ -24,6 +24,13 @@ REFERENCES: tuple[Reference, ...] = (
               "Zeitschrift des Vereines Deutscher Ingenieure 40", note="closed thin-walled section, q = T/(2A)"),
     Reference("sutherland_hodgman_1974", "I. E. Sutherland, G. W. Hodgman", 1974, "Reentrant polygon clipping",
               "Communications of the ACM 17(1):32-42", note="half-plane clipping for the plastic modulus"),
+    Reference("koiter_1945", "W. T. Koiter", 1945, "Over de stabiliteit van het elastisch evenwicht",
+              "PhD thesis, Delft University of Technology",
+              note="imperfection sensitivity of the post-buckling path; text not read, cited for the classification"),
+    Reference("southwell_1932", "R. V. Southwell", 1932,
+              "On the analysis of experimental observations in problems of elastic stability",
+              "Proceedings of the Royal Society of London A 135",
+              note="the plot deflection/load against deflection; text not read, textbook form"),
     # --- geometrically non-linear elasticity and topology optimisation ---------------------------------
     Reference("feng_zhang_khandelwal_2025", "N. Feng, G. Zhang, K. Khandelwal", 2025,
               "Finite Strain Robust Topology Optimization Considering Multiple Uncertainties", "arXiv:2501.15337",

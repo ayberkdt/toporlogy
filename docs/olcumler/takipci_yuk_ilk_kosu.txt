@@ -1,0 +1,18 @@
+
+=================================== ERRORS ====================================
+______________ ERROR collecting tests/toporlogy/test_follower.py ______________
+ImportError while importing test module 'D:\Masaustu\Topology Optimization\tests\toporlogy\test_follower.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests\toporlogy\test_follower.py:17: in <module>
+    from toporlogy.configuration.errors import ConfigError
+E   ModuleNotFoundError: No module named 'toporlogy.configuration.errors'
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+=========================== short test summary info ===========================
+ERROR tests/toporlogy/test_follower.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 2.18s

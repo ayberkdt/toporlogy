@@ -87,9 +87,12 @@ def register_physics() -> None:
                              cutoff_step: float = 0.02, cutoff_max: float = 1.0, density_exponent: float = 3.0,
                              load_steps: int = 10, max_iter: int = 30, rtol: float = 1e-9, min_step: float = 1e-4,
                              warm_start: bool = False, solver: Any = "direct", cutoff_policy: str = "adaptive",
-                             line_search: str = "none", merit: str = "residual") -> Any:
+                             line_search: str = "none", merit: str = "residual", follower_where: Any = None,
+                             follower_p: float = 0.0) -> Any:
         """Static geometrically non-linear elasticity (large displacements, Total Lagrangian, Newton-Raphson, dead
-        loads; Q4 / H8). material svk (any material D) | neo_hooke (isotropic); nu, plane, E0 from material.
+        loads plus an optional follower pressure follower_p on the surface faces of follower_where, which turns with
+        the deformed surface (fem.follower; one load case); Q4 / H8). material svk (any material D) | neo_hooke
+        (isotropic); nu, plane, E0 from material.
         energy_interpolation: void elements linear (Wang et al. 2014 scheme; beta, cutoff, cutoff_step, cutoff_max,
         density_exponent; cutoff_policy adaptive | monotone). line_search none | backtracking, merit residual |
         energy (fem.nonlinear, docs/olcumler/nonlineer_cozucu.md). Raises when Newton does not reach the full load.
@@ -109,12 +112,19 @@ def register_physics() -> None:
         if energy_interpolation:
             ei = EnergyInterpolation(E0=float(ctx.material["E0"]), beta=beta, cutoff=cutoff, cutoff_step=cutoff_step,
                                      cutoff_max=cutoff_max, density_exponent=density_exponent, policy=cutoff_policy)
+        follower: tuple[Any, ...] = ()
+        if follower_where is not None:
+            from toporlogy.boundary.loads import follower_pressure
+            follower = (follower_pressure(d, checked_selector(ctx, follower_where, "follower_where"),
+                                          float(follower_p), "follower_pressure"),)
+        elif follower_p != 0.0:
+            raise ValueError("follower_p needs follower_where (a selector)")
         return NonlinearElasticity(d, cs.fixed, nu=ctx.material["nu"], material=material,
                                    plane=str(ctx.material.get("plane", "stress")) if d.dim == 2 else "stress",
                                    element=element, elasticity=mm.elasticity if material == "svk" else None,
                                    energy_interpolation=ei, load_steps=load_steps, max_iter=max_iter, rtol=rtol,
                                    min_step=min_step, warm_start=warm_start, solver=solver, line_search=line_search,
-                                   merit=merit)
+                                   merit=merit, follower=follower)
 
     def thermoelastic(ctx: BuildContext, alpha: Any = None, delta_T: float = 0.0, element: str | None = None) -> Any:
         """Linear elasticity with the thermal load of a uniform temperature rise delta_T (one-way, small strain;
@@ -157,13 +167,15 @@ def register_physics() -> None:
     def transient_heat(ctx: BuildContext, dt: float | None = None, n_steps: int | None = None, theta: float = 1.0,
                        conductivity: float = 1.0, capacity: float = 1.0, capacity_min_ratio: float = 1e-3,
                        initial_temperature: float = 0.0, sink_temperature: float = 0.0, source_density: float = 0.0,
-                       power: float = 0.0, source: Any = None, element: str | None = None) -> Any:
+                       power: float = 0.0, source: Any = None, element: str | None = None,
+                       checkpoint_every: int | None = None) -> Any:
         """Transient heat conduction C(x) dT/dt + K(E) T = q by the theta-method (theta 1 backward Euler, 0.5
         Crank-Nicolson; fem.transient_heat, docs/olcumler/gecici_study_onkayit.md): conductivity k = conductivity x
         E / E0, capacity c = capacity x (capacity_min_ratio + (1 - capacity_min_ratio) x). The supports are the heat
         sinks (T = sink_temperature on their nodes; support type fixed); no load_cases: the heat input is
         source_density (per volume, every active element) and / or power (total) spread over the nodes of source.
-        Response transient_thermal_compliance. Q4 / H8."""
+        Response transient_thermal_compliance. Q4 / H8. checkpoint_every m: the gradient keeps only every m-th
+        state and runs each segment again backwards (memory O(n_steps / m + m) states, one more forward march)."""
         from toporlogy.fem.transient_heat import TransientHeat, TransientHeatPhysics, nodal_source
         d = ctx.domain
         if ctx.config.get("load_cases"):
@@ -191,7 +203,7 @@ def register_physics() -> None:
         heat = TransientHeat(d, nodes, float(sink_temperature), theta=theta)
         return TransientHeatPhysics(heat, q, cast(float, dt), cast(int, n_steps), T0=float(initial_temperature),
                                     conductivity=conductivity, E0=float(ctx.material["E0"]), capacity=capacity,
-                                    capacity_min_ratio=capacity_min_ratio)
+                                    capacity_min_ratio=capacity_min_ratio, checkpoint_every=checkpoint_every)
 
     def plate(ctx: BuildContext, thickness: float | None = None, edge: str = "simply_supported",
               pressure: float = 0.0, force: float = 0.0, at: Any = None, shear: str = "reduced") -> Any:
@@ -239,12 +251,13 @@ def register_physics() -> None:
     def dynamics_newmark(ctx: BuildContext, dt: float | None = None, n_steps: int | None = None,
                          profile: str = "step", pulse_duration: float | None = None, period: float | None = None,
                          rayleigh_alpha: float = 0.0, rayleigh_beta: float = 0.0, rhomin_ratio: float = 1e-6,
-                         element: str | None = None) -> Any:
+                         element: str | None = None, checkpoint_every: int | None = None) -> Any:
         """Linear structural dynamics M(x) u'' + C u' + K(E) u = s(t) F from rest by Newmark average acceleration
         (fem.dynamics_newmark, docs/olcumler/gecici_study_onkayit.md): consistent mass rho = material.rho x
         (rhomin_ratio + (1 - rhomin_ratio) x), Rayleigh C = rayleigh_alpha M + rayleigh_beta K, F the single load
         case, profile step | half_sine (pulse_duration) | sine (period). Response dynamic_compliance. Q4 / H8, one
-        material D; supports: zero displacements along x / y / z only, one load case."""
+        material D; supports: zero displacements along x / y / z only, one load case. checkpoint_every m: as for
+        transient_heat (memory O(n_steps / m + m) states)."""
         from toporlogy.fem.dynamics_newmark import Newmark, NewmarkPhysics
         bcs, d = ctx.bc, ctx.domain
         _time_grid("dynamics_newmark", dt, n_steps)
@@ -264,11 +277,13 @@ def register_physics() -> None:
         nm = Newmark(d, cs.fixed, nu=float(ctx.material["nu"]), D=D, element=el,
                      rayleigh=(float(rayleigh_alpha), float(rayleigh_beta)))
         return NewmarkPhysics(nm, cast(float, dt), cast(int, n_steps), profile=profile, pulse_duration=pulse_duration,
-                              period=period, rho0=float(ctx.material.get("rho", 1.0)), rhomin_ratio=rhomin_ratio)
+                              period=period, rho0=float(ctx.material.get("rho", 1.0)), rhomin_ratio=rhomin_ratio,
+                              checkpoint_every=checkpoint_every)
 
     register("physics", "transient_heat", transient_heat, nested={"source": "selector"},
              units={"dt": "time"})
     register("physics", "dynamics_newmark", dynamics_newmark,
              units={"dt": "time", "pulse_duration": "time", "period": "time"})
-    register("physics", "nonlinear_elasticity", nonlinear_elasticity, nested={"solver": "solver"},
-             units={"min_step": "load factor"})
+    register("physics", "nonlinear_elasticity", nonlinear_elasticity,
+             nested={"solver": "solver", "follower_where": "selector"},
+             units={"min_step": "load factor", "follower_p": "force/length^2"})

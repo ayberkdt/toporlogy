@@ -126,6 +126,8 @@ class _Linear:
         self.ref = mesh.ref
         self.ncomp = int(ncomp)
         self.thickness = float(thickness)
+        if not (np.isfinite(self.thickness) and self.thickness > 0.0):
+            raise ValueError(f"thickness must be a finite positive number, got {thickness!r}")
         if mesh.dim == 3 and thickness != 1.0:
             raise ValueError("thickness applies to 2-D meshes only")
         self.degree = kn.default_degree(self.ref, mesh.cell_points()) if degree is None else int(degree)

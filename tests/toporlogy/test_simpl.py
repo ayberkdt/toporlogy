@@ -116,8 +116,8 @@ def test_validation() -> None:
         opt.step(x, 1.0, np.ones(4), np.zeros(1), one, cfn)
     with pytest.raises(ValueError, match="volume-like"):
         opt.step(x, 1.0, np.ones(4), np.zeros(1), -one, cfn)
-    with pytest.raises(ValueError, match="exactly one"):
-        opt.step(x, 1.0, np.ones(4), np.zeros(2), np.ones((2, 4)), cfn)
+    with pytest.raises(ValueError, match="volume-like"):          # several constraints (KU5): volume-like only
+        opt.step(x, 1.0, np.ones(4), np.zeros(2), np.vstack([np.ones(4), -np.ones(4)]), cfn)
     opt.value_fn = lambda xc: (1.0, cfn(xc))
     with pytest.raises(ValueError, match="cannot be met"):
         opt.step(x, 1.0, np.ones(4), np.ones(1), one, lambda xc: np.array([1.0]))

@@ -87,7 +87,7 @@ class Result:
     xphys: np.ndarray                  # final physical density (domain.shape), at the final β
     history: dict[str, list[float]]
     iterations: int
-    converged: bool
+    converged: bool                    # termination "design_change" AND feasible (the rule of ``feasible`` below)
     seconds: float
     U: np.ndarray | None               # displacements of the FINAL design (re-evaluated), None if not needed
     settings: dict[str, Any] = field(default_factory=dict)
@@ -541,7 +541,8 @@ class Study:
             kkt = self._kkt_residual(x, final, lam) if with_kkt else None
             stat = (kkt_estimate(x, final.df0, final.g, final.dg)["residual"] if len(self.constraints) > 0
                     else None)
-            res = Result(x, final.xphys, hist, it, termination == "design_change", time.perf_counter() - t0,
+            res = Result(x, final.xphys, hist, it, termination == "design_change" and feasible,
+                         time.perf_counter() - t0,
                          final.U, self.settings(), final, termination=termination, feasible=feasible,
                          max_violation=max(worst, 0.0), feasibility_tol=float(feasibility_tol), kkt_residual=kkt,
                          stationarity=stat)

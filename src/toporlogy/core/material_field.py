@@ -16,6 +16,14 @@ What lives here
   from components with four in-plane indices only, so D(θ + π) = D(θ) for EVERY material; the full 3-D tensor is
   π-periodic about z only when z is a two-fold axis of the material (monoclinic about z, e.g. orthotropic with
   axis 3 = z). Check A2 (the pre-registration claimed the 3-D statement for every material: wrong, measured).
+* :func:`fibre_constants` / :func:`stiffness_along`: a 3-D material transversely isotropic about its axis 1 (the
+  fibre) in the frame of the fibre direction a, written with A = a ⊗ a (Spencer's representation, checked against
+  the material-frame tensor in check FA1):
+  C_ijkl = λ δ_ij δ_kl + μ_T (δ_ik δ_jl + δ_il δ_jk) + α (A_ij δ_kl + δ_ij A_kl)
+  + (μ_L − μ_T)(A_ik δ_jl + A_il δ_jk + δ_ik A_jl + δ_il A_jk) + β A_ij A_kl,
+  with λ = C23, μ_T = C44, α = C12 − C23, μ_L = C66, β = C11 − λ − 2α − 4μ_L + 2μ_T (Voigt, material frame). C
+  depends on A only: no angle, no sign of a and no frame about the fibre enters (a 3-D orientation design without
+  pole singularities; record docs/olcumler/aci3d_onkayit.md).
 * :class:`MaterialField`: the result of an interpolation for the ACTIVE elements only: ``stiffness`` (n_active, k, k)
   in physical units with the element's solid fraction ``frac`` applied once; ``mass_density`` and ``conductivity``
   only when requested (None otherwise). Nothing of the size of the box grid times k × k is allocated.
@@ -32,12 +40,13 @@ from typing import Any
 import numpy as np
 import torch
 
-from toporlogy.core.linear_elastic import ElasticTensor
+from toporlogy.core import tensor as T
+from toporlogy.core.linear_elastic import ElasticTensor, symmetry_class
 from toporlogy.core.material import plane_strain, plane_stress, rotation_about_z
 
 __all__ = ["PhaseMaterial", "MaterialField", "as_phase_materials", "in_plane_stiffness", "rotate_in_plane",
            "rotate_in_plane_derivative", "symmetric_basis", "basis_pairs", "stiffness_coefficients",
-           "FIELD_REQUESTS", "PLANES"]
+           "fibre_constants", "stiffness_along", "FIELD_REQUESTS", "PLANES"]
 
 PLANES = ("stress", "strain")
 FIELD_REQUESTS = ("stiffness", "mass_density", "conductivity")
@@ -187,6 +196,44 @@ def rotate_in_plane_derivative(D: Any, theta: Any) -> torch.Tensor:
            + torch.einsum(e, R, R, R, dR, C))
     Dr = _from_tensor4(out)
     return 0.5 * (Dr + Dr.transpose(-1, -2))
+
+
+# ---------------------------------------------------------------------------------------------- fibre direction
+def fibre_constants(C6: Any) -> np.ndarray:
+    """(λ, μ_T, α, μ_L, β) of a (6, 6) Voigt stiffness transversely isotropic about axis 1 (module notes); an
+    isotropic one is accepted (α = β = 0, μ_L = μ_T). ValueError for any other symmetry in the given frame."""
+    C = np.asarray(C6, float)
+    if C.shape != (6, 6):
+        raise ValueError(f"a 3-D (6, 6) stiffness is required, got shape {C.shape}")
+    kind = symmetry_class(C)
+    if kind not in ("transversely_isotropic_x", "isotropic"):
+        raise ValueError(f"a designed 3-D fibre direction needs a phase transversely isotropic about its axis 1 (x), "
+                         f"the fibre; this phase is {kind} in its frame (give the fibre as axis 1: e.g. "
+                         "transversely_isotropic with axis 0, or orthotropic with E2 = E3, G12 = G13, "
+                         "G23 = E2 / (2 (1 + nu23)))")
+    lam, mu_t, mu_l = C[1, 2], C[3, 3], C[5, 5]
+    alpha = C[0, 1] - lam
+    beta = C[0, 0] - lam - 2.0 * alpha - 4.0 * mu_l + 2.0 * mu_t
+    return np.array([lam, mu_t, alpha, mu_l, beta])
+
+
+def stiffness_along(constants: Any, A: Any) -> torch.Tensor:
+    """(..., 6, 6) Voigt stiffness of :func:`fibre_constants` ``constants`` with the fibre along the unit vector a,
+    given as A = a ⊗ a (..., 3, 3) (module notes). Differentiable in A."""
+    lam, mu_t, alpha, mu_l, beta = (float(v) for v in np.asarray(constants, float))
+    At = torch.as_tensor(A, dtype=torch.float64)
+    eye = torch.eye(3, dtype=At.dtype)
+    shape = At.shape[:-2]
+    d = eye.expand(shape + (3, 3))
+    e4 = "...ij,...kl->...ijkl"
+    C4 = (lam * torch.einsum(e4, d, d)
+          + mu_t * (torch.einsum("...ik,...jl->...ijkl", d, d) + torch.einsum("...il,...jk->...ijkl", d, d))
+          + alpha * (torch.einsum(e4, At, d) + torch.einsum(e4, d, At))
+          + (mu_l - mu_t) * (torch.einsum("...ik,...jl->...ijkl", At, d) + torch.einsum("...il,...jk->...ijkl", At, d)
+                             + torch.einsum("...ik,...jl->...ijkl", d, At)
+                             + torch.einsum("...il,...jk->...ijkl", d, At))
+          + beta * torch.einsum(e4, At, At))
+    return T.tensor_to_stiffness(C4)
 
 
 # ---------------------------------------------------------------------------------------------- symmetric basis

@@ -1,0 +1,38 @@
+..............x.............................................x........... [ 43%]
+.....................x............x.............x....................... [ 86%]
+..x...................                                                   [100%]
+============================== warnings summary ===============================
+tests/toporlogy/test_angle3d.py::test_fa7_direction_only_design_beats_fibres_along_x
+tests/toporlogy/test_angle3d.py::test_fa7_direction_only_design_aligns_with_the_bending_stress
+  D:\Masaustu\Topology Optimization\src\toporlogy\optimization\study.py:507: MMASubproblemWarning: MMA step 2: the subproblem dual did not converge (ABNORMAL_TERMINATION_IN_LNSRCH, 4 L-BFGS-B iterations, residual 6.16e-05 > 1.0e-06); the step uses the last multipliers
+    xnew = self.optimizer.step(x, ev.f0, ev.df0, ev.g, ev.dg, cfn)
+
+tests/toporlogy/test_angle3d.py::test_fa7_direction_only_design_beats_fibres_along_x
+tests/toporlogy/test_angle3d.py::test_fa7_direction_only_design_aligns_with_the_bending_stress
+  D:\Masaustu\Topology Optimization\src\toporlogy\optimization\study.py:507: MMASubproblemWarning: MMA step 4: the subproblem dual did not converge (ABNORMAL_TERMINATION_IN_LNSRCH, 5 L-BFGS-B iterations, residual 4.89e-05 > 1.0e-06); the step uses the last multipliers
+    xnew = self.optimizer.step(x, ev.f0, ev.df0, ev.g, ev.dg, cfn)
+
+tests/toporlogy/test_angle3d.py::test_fa7_direction_only_design_beats_fibres_along_x
+tests/toporlogy/test_angle3d.py::test_fa7_direction_only_design_aligns_with_the_bending_stress
+  D:\Masaustu\Topology Optimization\src\toporlogy\optimization\study.py:507: MMASubproblemWarning: MMA step 8: the subproblem dual did not converge (ABNORMAL_TERMINATION_IN_LNSRCH, 11 L-BFGS-B iterations, residual 1.20e-05 > 1.0e-06); the step uses the last multipliers
+    xnew = self.optimizer.step(x, ev.f0, ev.df0, ev.g, ev.dg, cfn)
+
+tests/toporlogy/test_angle3d.py::test_fa7_direction_only_design_beats_fibres_along_x
+tests/toporlogy/test_angle3d.py::test_fa7_direction_only_design_aligns_with_the_bending_stress
+  D:\Masaustu\Topology Optimization\src\toporlogy\optimization\study.py:507: MMASubproblemWarning: MMA step 11: the subproblem dual did not converge (ABNORMAL_TERMINATION_IN_LNSRCH, 13 L-BFGS-B iterations, residual 1.34e-06 > 1.0e-06); the step uses the last multipliers
+    xnew = self.optimizer.step(x, ev.f0, ev.df0, ev.g, ev.dg, cfn)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+=========================== short test summary info ===========================
+XFAIL tests/toporlogy/test_phase_angle.py::test_ma2_gradients_finite_difference[simplex-global-density] - MA2 FAIL: central FD with the pre-registered h = 1e-6 differs from the gradient by 2.43e-6 relative (compliance, > 1e-6); round-off: the FD error is 7.2e-8 at h = 1e-4 and grows for smaller h, Richardson FD (h = 1e-3, 5e-4) agrees to 6.1e-9 (test_ma2_posthoc_richardson)
+XFAIL tests/toporlogy/test_angle3d.py::test_fa7_direction_only_design_aligns_with_the_bending_stress - pre-registered FA7 (mean P_xx >= 0.9) FAILED on the first run: mean P_xx 0.869 after 40 MMA iterations, while the compliance 93.95 is 17 % below that of fibres all along x (113.8): the compliance optimum turns fibres away from x near the support and the load; the prediction that bending aligns them with x was wrong
+XFAIL tests/toporlogy/test_material_design.py::test_a2_full_tensor_pi_periodicity - A2 (6 x 6 part) FAIL, measured 0.206: a turn by pi about z is diag(-1, -1, 1), not -I; the 3-D tensor of a triclinic material is not pi-periodic about z (the pre-registration claimed it was). The reduced 3 x 3 matrix is (test_a2_periodicity).
+XFAIL tests/toporlogy/test_material_design.py::test_g2_taylor_remainder[c-density+angle] - G2 FAIL: slope over the pre-registered h in [1.25e-2, 1e-1] is 1.55 (< 1.9; the steps are outside the asymptotic range, the slope is 2.00 for h <= 1e-3: test_g2_posthoc_small_steps)
+XFAIL tests/toporlogy/test_material_design.py::test_g2_taylor_remainder[a-recursive] - G2 FAIL: slope over the pre-registered h in [1.25e-2, 1e-1] is 1.31 (< 1.9; the steps are outside the asymptotic range, the slope is 2.00 for h <= 1e-3: test_g2_posthoc_small_steps)
+XFAIL tests/toporlogy/test_units.py::test_u8_compliance_in_mm_and_n_scales_exactly - pre-registered U8 (1e-12 relative) FAILED on the first run: the compliance ratio differs from 1000^2 / 210000 by 3.75e-12 relative. Not verified why; the moduli and loads scale exactly (post hoc test below), so the solve's rounding (cond K about 1e8-1e11 with Emin) is the likely source, which the threshold did not provide for
+160 passed, 3 deselected, 6 xfailed, 8 warnings in 73.27s (0:01:13)
