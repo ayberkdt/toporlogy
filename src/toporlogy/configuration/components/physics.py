@@ -157,13 +157,15 @@ def register_physics() -> None:
     def transient_heat(ctx: BuildContext, dt: float | None = None, n_steps: int | None = None, theta: float = 1.0,
                        conductivity: float = 1.0, capacity: float = 1.0, capacity_min_ratio: float = 1e-3,
                        initial_temperature: float = 0.0, sink_temperature: float = 0.0, source_density: float = 0.0,
-                       power: float = 0.0, source: Any = None, element: str | None = None) -> Any:
+                       power: float = 0.0, source: Any = None, element: str | None = None,
+                       checkpoint_every: int | None = None) -> Any:
         """Transient heat conduction C(x) dT/dt + K(E) T = q by the theta-method (theta 1 backward Euler, 0.5
         Crank-Nicolson; fem.transient_heat, docs/olcumler/gecici_study_onkayit.md): conductivity k = conductivity x
         E / E0, capacity c = capacity x (capacity_min_ratio + (1 - capacity_min_ratio) x). The supports are the heat
         sinks (T = sink_temperature on their nodes; support type fixed); no load_cases: the heat input is
         source_density (per volume, every active element) and / or power (total) spread over the nodes of source.
-        Response transient_thermal_compliance. Q4 / H8."""
+        Response transient_thermal_compliance. Q4 / H8. checkpoint_every m: the gradient keeps only every m-th
+        state and runs each segment again backwards (memory O(n_steps / m + m) states, one more forward march)."""
         from toporlogy.fem.transient_heat import TransientHeat, TransientHeatPhysics, nodal_source
         d = ctx.domain
         if ctx.config.get("load_cases"):
@@ -191,7 +193,7 @@ def register_physics() -> None:
         heat = TransientHeat(d, nodes, float(sink_temperature), theta=theta)
         return TransientHeatPhysics(heat, q, cast(float, dt), cast(int, n_steps), T0=float(initial_temperature),
                                     conductivity=conductivity, E0=float(ctx.material["E0"]), capacity=capacity,
-                                    capacity_min_ratio=capacity_min_ratio)
+                                    capacity_min_ratio=capacity_min_ratio, checkpoint_every=checkpoint_every)
 
     def plate(ctx: BuildContext, thickness: float | None = None, edge: str = "simply_supported",
               pressure: float = 0.0, force: float = 0.0, at: Any = None, shear: str = "reduced") -> Any:
@@ -239,12 +241,13 @@ def register_physics() -> None:
     def dynamics_newmark(ctx: BuildContext, dt: float | None = None, n_steps: int | None = None,
                          profile: str = "step", pulse_duration: float | None = None, period: float | None = None,
                          rayleigh_alpha: float = 0.0, rayleigh_beta: float = 0.0, rhomin_ratio: float = 1e-6,
-                         element: str | None = None) -> Any:
+                         element: str | None = None, checkpoint_every: int | None = None) -> Any:
         """Linear structural dynamics M(x) u'' + C u' + K(E) u = s(t) F from rest by Newmark average acceleration
         (fem.dynamics_newmark, docs/olcumler/gecici_study_onkayit.md): consistent mass rho = material.rho x
         (rhomin_ratio + (1 - rhomin_ratio) x), Rayleigh C = rayleigh_alpha M + rayleigh_beta K, F the single load
         case, profile step | half_sine (pulse_duration) | sine (period). Response dynamic_compliance. Q4 / H8, one
-        material D; supports: zero displacements along x / y / z only, one load case."""
+        material D; supports: zero displacements along x / y / z only, one load case. checkpoint_every m: as for
+        transient_heat (memory O(n_steps / m + m) states)."""
         from toporlogy.fem.dynamics_newmark import Newmark, NewmarkPhysics
         bcs, d = ctx.bc, ctx.domain
         _time_grid("dynamics_newmark", dt, n_steps)
@@ -264,7 +267,8 @@ def register_physics() -> None:
         nm = Newmark(d, cs.fixed, nu=float(ctx.material["nu"]), D=D, element=el,
                      rayleigh=(float(rayleigh_alpha), float(rayleigh_beta)))
         return NewmarkPhysics(nm, cast(float, dt), cast(int, n_steps), profile=profile, pulse_duration=pulse_duration,
-                              period=period, rho0=float(ctx.material.get("rho", 1.0)), rhomin_ratio=rhomin_ratio)
+                              period=period, rho0=float(ctx.material.get("rho", 1.0)), rhomin_ratio=rhomin_ratio,
+                              checkpoint_every=checkpoint_every)
 
     register("physics", "transient_heat", transient_heat, nested={"source": "selector"},
              units={"dt": "time"})
