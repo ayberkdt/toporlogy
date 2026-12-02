@@ -63,8 +63,8 @@ def test_ck1_checkpointed_value_and_gradient_equal_the_default(name: str, make: 
 
 # ------------------------------------------------------------------------------------------------- CK2, CK3
 def _active(st: Any, x: np.ndarray) -> tuple[torch.Tensor, torch.Tensor]:
-    xt = torch.as_tensor(st.chain(torch.as_tensor(x)).detach().numpy()).requires_grad_(True) \
-        if hasattr(st, "chain") and callable(st.chain) else torch.as_tensor(x).requires_grad_(True)
+    """(E_active, x̄) at the physical density of x, x̄ a leaf that requires gradients."""
+    xt = torch.as_tensor(np.asarray(st.evaluate(x, False).xphys, float)).requires_grad_(True)
     E = st.interp(xt).reshape(-1)[torch.as_tensor(st.domain.active_elements)]
     return E, xt
 
