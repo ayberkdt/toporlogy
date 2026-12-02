@@ -348,7 +348,11 @@ solves it on Q4 / H8 with the adjoint dJ/dC. In 2-D the fibre angle is a design 
 (`embed: {angle: {location: element | global, rmin}}`), filtered in the doubled-angle representation so that +89°
 and −89° average to 90°. Checked against Voigt/Reuss bars, an independent assembly, the off-axis modulus in closed
 form and a 1-D angle sweep. Plain MMA settles into a 2-cycle on a single angle with no active constraint (the
-documented MMA limitation); GCMMA reaches the sweep minimum.
+documented MMA limitation); GCMMA reaches the sweep minimum. In 3-D the block designs the fibre direction (azimuth
+and elevation; `elevation_bounds`, `elevation_start`, `keep_elevation`) of phases transversely isotropic about
+their axis 1. The stiffness depends on a ⊗ a only (Spencer's form), and the filter acts on that orientation
+tensor, so neither the sign of a nor the poles enter
+([`aci3d_onkayit.md`](docs/olcumler/aci3d_onkayit.md), example `examples/research/fiber_angle_cantilever3d.yaml`).
 
 **Constitutive protocol (`core.constitutive`).** Material laws share one protocol: small or finite kinematics,
 explicit stress and tangent measures, a trial state that never touches the committed one, commit only after a
@@ -440,6 +444,7 @@ constraints:
 | One-way thermoelasticity (`fem.thermoelastic`), differentiable in modulus, conductivity and thermal load | free and constrained expansion (plane stress, plane strain, 3-D), rotated orthotropic α, layered conduction to 1e-12; design gradient to central differences; cutting either coupling chain is detected | [`termoelastisite_onkayit.md`](docs/olcumler/termoelastisite_onkayit.md) |
 | Transient heat (`fem.transient_heat`, θ-method) and Newmark structural dynamics (`fem.dynamics_newmark`, Rayleigh damping), both differentiable through time; `Study` physics `transient_heat` and `dynamics_newmark` with `transient_thermal_compliance` and `dynamic_compliance` | backward Euler order 1.00, Crank–Nicolson 2.00, conservation to 1e-12; Newmark energy conserved to 1e-12, damping decay to 1.3e-4, order 2 against the modal solution; in `Study`: value = direct run (≤ 7.4e-16), design gradient 6.1e-11 – 3.7e-10 | [`gecici_isi_onkayit.md`](docs/olcumler/gecici_isi_onkayit.md), [`newmark_onkayit.md`](docs/olcumler/newmark_onkayit.md), [`gecici_study_onkayit.md`](docs/olcumler/gecici_study_onkayit.md) |
 | Memory-bounded transient adjoint (physics option `checkpoint_every`: the response is summed during the march, segments run again in the backward pass) | default path bit-identical to the code before the change; value ≤ 1.9e-16 and gradient ≤ 3.0e-15 from the default for m = 1 … N + 5; held autograd memory at N = 64, m = 8: 1.3 % (heat) and 0.8 % (Newmark) of the default, solves 2 × | [`gecici_checkpoint_onkayit.md`](docs/olcumler/gecici_checkpoint_onkayit.md) |
+| 3-D fibre direction (`angle` block in 3-D, `OrientationTensorFilter`, `stiffness_along`) | 2-D angle path bit for bit unchanged; Spencer form = rotated tensor 1.0e-15; off-axis modulus = closed form 1.0e-15; homogeneous off-axis bar compliance 5.1e-14 (after a float32 fix in the test's reference); design gradient 3.0e-8 – 6.6e-8, also at a uniform aligned start (1.1e-8); a direction-only cantilever ends 17 % below fibres along x, but its mean alignment 0.87 misses the pre-registered 0.9 (strict xfail) | [`aci3d_onkayit.md`](docs/olcumler/aci3d_onkayit.md) |
 | Several phases with their own tensors and one fibre-angle field (`tensor_phases` + `angle` block) | one phase or no rotation = the earlier paths bit for bit; design gradient ≤ 4.4e-7 in 11 of 12 cases, 2.43e-6 in one (MA2 strict xfail: finite-difference round-off; Richardson 1.8e-7) | [`faz_aci_onkayit.md`](docs/olcumler/faz_aci_onkayit.md) |
 | Mass properties (`core.mass_properties`): mass, centre, inertia tensor, differentiable | closed forms, parallel-axis theorem, superposition to 1e-12 | [`kutle_ozellikleri_onkayit.md`](docs/olcumler/kutle_ozellikleri_onkayit.md) |
 
@@ -673,7 +678,9 @@ Three categories are kept apart, as in 08 of the research plan:
   - No regularisation against localised modes: `exclude` moves a singular localisation rather than removing it.
   - The number of aggregated modes is fixed by the user; a cut cluster now marks the result unreliable.
 - **Materials.**
-  - The fibre angle is a design block in 2-D only; 3-D orientation design is not implemented.
+  - In 3-D the designed fibre direction serves phases transversely isotropic about their axis 1: the frame about
+    the fibre is not designed (rule `angle_3d_symmetry`), and the direction field is not written to the result
+    files.
   - With several phases, one angle field turns every rotating phase together (no angle per phase), and
     `density: false` is refused (rule `angle_phases_no_density`).
   - No damage after first ply failure. The plate and shell elements are isotropic: no layered (laminate) plate or

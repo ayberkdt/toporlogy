@@ -67,7 +67,8 @@ link  - chain link (design -> physical density) (11)
                         eps=0.0001  xi0=0.5  masked=true  autograd=false
   casting               direction=+z  parting=null [length]  p=40.0
   density_filter        rmin=? [elements]  backend=auto  periodic=false
-  embed                 angle=null [degrees (bounds, start, keep_angle); rmin in elements]
+  embed
+                        angle=null [degrees (bounds, start, keep_angle, elevation_bounds, elevation_start, keep_elevation); rmin in elements]
                         density=true
   extrusion             axis=?
   group_average         (no parameters)

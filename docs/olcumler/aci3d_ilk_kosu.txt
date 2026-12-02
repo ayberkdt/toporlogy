@@ -1,0 +1,97 @@
+.FA3: 1.02e-15
+....FA6: compliance 2.142544046859e-02, closed form 2.142544045743e-02, 5.21e-10
+F.FA2: 1.02e-15
+.FA5b: 1.06e-08
+..FA7: c_final 9.395435e+01, c(x) 1.138055e+02, mean P_xx 0.8693
+FFA5 rmin None: 6.63e-08
+.FA5 rmin 1.5: 3.04e-08
+.
+================================== FAILURES ===================================
+______________________ test_fa6_homogeneous_off_axis_bar ______________________
+
+    def test_fa6_homogeneous_off_axis_bar() -> None:
+        nx, ny, nz = 8, 2, 2
+        d = Domain((nx, ny, nz), h=1.0)
+        X = d.node_coords()
+        left = np.flatnonzero(np.isclose(X[:, 0], 0.0))
+        origin = left[np.isclose(X[left, 1], 0.0) & np.isclose(X[left, 2], 0.0)]
+        top = left[np.isclose(X[left, 1], ny) & np.isclose(X[left, 2], 0.0)]
+        fixed = np.concatenate([3 * left, 3 * origin + 1, 3 * origin + 2, 3 * top + 2])
+        t = 0.01
+        F = np.zeros(d.ndof)
+        right = np.isclose(X[:, 0], nx)
+        for j in range(ny):
+            for k in range(nz):
+                for dj, dk in ((0, 0), (1, 0), (0, 1), (1, 1)):
+                    n = np.flatnonzero(right & np.isclose(X[:, 1], j + dj) & np.isclose(X[:, 2], k + dk))
+                    F[3 * n] += t / 4.0
+        th, ph = math.radians(35.0), math.radians(20.0)
+        blk = AngleBlock(location="global")
+        emb = OrientedEmbed(d, blk)
+        tp = TensorPhases(d, [ti_phase()])
+        tp.attach_angle(emb)
+        te = TensorElasticity(d, fixed)
+        te.bind(tp)
+        st = Study(d, te, F, Chain([emb]), tp, Compliance(), [Constraint(Volume(), 1.0)], MMA())
+        lay = emb.layout
+        x = np.ones(st.n_var)
+        x[lay["angle"].offset] = blk.s_of(th)
+        x[lay["elevation"].offset] = blk.s_of_elevation(ph)
+        ev = st.evaluate(x)
+        a = fibre_direction(torch.tensor(th), torch.tensor(ph)).numpy()
+        psi = math.acos(abs(float(a[0])))
+        A = ny * nz
+        ref = (t * A) ** 2 * nx / (A * off_axis_modulus(ti_c6(), psi))
+        err = abs(ev.f0 - ref) / ref
+        print(f"FA6: compliance {ev.f0:.12e}, closed form {ref:.12e}, {err:.2e}")
+>       assert err <= 1e-10
+E       assert np.float64(5.206409825103076e-10) <= 1e-10
+
+tests\toporlogy\test_angle3d.py:234: AssertionError
+________ test_fa7_direction_only_design_aligns_with_the_bending_stress ________
+
+    def test_fa7_direction_only_design_aligns_with_the_bending_stress() -> None:
+        blk = AngleBlock(start=math.radians(30.0), elevation_start=math.radians(45.0), rmin=1.5)
+        st, emb = cantilever3d(blk, density=False, shape=(12, 3, 3))
+        lay = emb.layout
+        x_x = np.empty(st.n_var)
+        x_x[lay["angle"].offset:lay["angle"].offset + lay["angle"].size] = blk.s_of(0.0)
+        x_x[lay["elevation"].offset:lay["elevation"].offset + lay["elevation"].size] = blk.s_of_elevation(0.0)
+        c_x = st.evaluate(x_x).f0
+        r = st.run(max_iter=40)
+        emb(torch.as_tensor(r.x))
+        P = emb.take()
+        pxx = float(P[..., 0, 0].mean())
+        print(f"FA7: c_final {r.objective:.6e}, c(x) {c_x:.6e}, mean P_xx {pxx:.4f}")
+        assert r.objective <= c_x
+>       assert pxx >= 0.9
+E       assert 0.8693146225698245 >= 0.9
+
+tests\toporlogy\test_angle3d.py:252: AssertionError
+============================== warnings summary ===============================
+tests/toporlogy/test_angle3d.py::test_fa7_direction_only_design_aligns_with_the_bending_stress
+  D:\Masaustu\Topology Optimization\src\toporlogy\optimization\study.py:507: MMASubproblemWarning: MMA step 2: the subproblem dual did not converge (ABNORMAL_TERMINATION_IN_LNSRCH, 4 L-BFGS-B iterations, residual 6.16e-05 > 1.0e-06); the step uses the last multipliers
+    xnew = self.optimizer.step(x, ev.f0, ev.df0, ev.g, ev.dg, cfn)
+
+tests/toporlogy/test_angle3d.py::test_fa7_direction_only_design_aligns_with_the_bending_stress
+  D:\Masaustu\Topology Optimization\src\toporlogy\optimization\study.py:507: MMASubproblemWarning: MMA step 4: the subproblem dual did not converge (ABNORMAL_TERMINATION_IN_LNSRCH, 5 L-BFGS-B iterations, residual 4.89e-05 > 1.0e-06); the step uses the last multipliers
+    xnew = self.optimizer.step(x, ev.f0, ev.df0, ev.g, ev.dg, cfn)
+
+tests/toporlogy/test_angle3d.py::test_fa7_direction_only_design_aligns_with_the_bending_stress
+  D:\Masaustu\Topology Optimization\src\toporlogy\optimization\study.py:507: MMASubproblemWarning: MMA step 8: the subproblem dual did not converge (ABNORMAL_TERMINATION_IN_LNSRCH, 11 L-BFGS-B iterations, residual 1.20e-05 > 1.0e-06); the step uses the last multipliers
+    xnew = self.optimizer.step(x, ev.f0, ev.df0, ev.g, ev.dg, cfn)
+
+tests/toporlogy/test_angle3d.py::test_fa7_direction_only_design_aligns_with_the_bending_stress
+  D:\Masaustu\Topology Optimization\src\toporlogy\optimization\study.py:507: MMASubproblemWarning: MMA step 11: the subproblem dual did not converge (ABNORMAL_TERMINATION_IN_LNSRCH, 13 L-BFGS-B iterations, residual 1.34e-06 > 1.0e-06); the step uses the last multipliers
+    xnew = self.optimizer.step(x, ev.f0, ev.df0, ev.g, ev.dg, cfn)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+=========================== short test summary info ===========================
+FAILED tests/toporlogy/test_angle3d.py::test_fa6_homogeneous_off_axis_bar - a...
+FAILED tests/toporlogy/test_angle3d.py::test_fa7_direction_only_design_aligns_with_the_bending_stress
+2 failed, 11 passed, 4 warnings in 5.44s

@@ -1131,7 +1131,7 @@ RULES: tuple[Rule, ...] = (
          (T + "test_material_design.py::test_k7_independent_assembly",
           T + "test_material_design.py::test_k6_series_parallel_bar")),
     Rule("angle_elasticity", {"link": "embed.angle", "physics": "tensor_elasticity"}, SUPPORTED,
-         "density + fibre angle, 2-D, one or several phases", (
+         "density + fibre angle (2-D) or fibre direction (3-D, rule angle_3d), one or several phases", (
              T + "test_material_design.py::test_a5_off_axis_tension_and_gradient",
              T + "test_material_design.py::test_a8_yaml_example_runs")),
     Rule("tensor_responses", {"physics": "tensor_elasticity",
@@ -1150,8 +1150,15 @@ RULES: tuple[Rule, ...] = (
          "axis-aligned fixed DOFs only", enforced="component"),
     Rule("tensor_post", {"physics": "tensor_elasticity", "post": "other_than_phase_report"}, UNSUPPORTED,
          "the other post steps assume a scalar modulus or an isotropic material", enforced="catalog"),
-    Rule("angle_3d", {"link": "embed.angle", "dim": "3"}, UNSUPPORTED, "3-D orientation is not implemented",
-         enforced="component"),
+    Rule("angle_3d", {"link": "embed.angle", "dim": "3"}, SUPPORTED,
+         "fibre direction (azimuth, elevation) of phases transversely isotropic about axis 1, through a ⊗ a "
+         "(docs/olcumler/aci3d_onkayit.md)",
+         (T + "test_angle3d.py::test_fa6_homogeneous_off_axis_bar",
+          T + "test_angle3d.py::test_fa5_gradient_against_central_differences",
+          T + "test_angle3d.py::test_fa9_yaml_example_runs")),
+    Rule("angle_3d_symmetry", {"link": "embed.angle", "dim": "3", "material": "phase not transversely isotropic "
+                                                                              "about axis 1"}, UNSUPPORTED,
+         "the frame about the fibre is not designed; an orthotropic phase would depend on it", enforced="component"),
     Rule("angle_phases", {"link": "embed.angle", "interpolation": "tensor_phases with several phases"}, SUPPORTED,
          "one angle field turns every phase with rotate true (docs/olcumler/faz_aci_onkayit.md)",
          (T + "test_phase_angle.py::test_ma1_two_phase_angle_study_reduces_to_one_phase",

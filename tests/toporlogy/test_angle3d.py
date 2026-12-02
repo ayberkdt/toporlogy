@@ -225,8 +225,8 @@ def test_fa6_homogeneous_off_axis_bar() -> None:
     x[lay["angle"].offset] = blk.s_of(th)
     x[lay["elevation"].offset] = blk.s_of_elevation(ph)
     ev = st.evaluate(x)
-    a = fibre_direction(torch.tensor(th), torch.tensor(ph)).numpy()
-    psi = math.acos(abs(float(a[0])))
+    a = fibre_direction(torch.tensor(th, dtype=torch.float64), torch.tensor(ph, dtype=torch.float64)).numpy()
+    psi = math.acos(abs(float(a[0])))   # after the first run: float64 (the first run built a in float32)
     A = ny * nz
     ref = (t * A) ** 2 * nx / (A * off_axis_modulus(ti_c6(), psi))
     err = abs(ev.f0 - ref) / ref
@@ -235,7 +235,8 @@ def test_fa6_homogeneous_off_axis_bar() -> None:
 
 
 # ---------------------------------------------------------------------------------------------- FA7
-def test_fa7_direction_only_design_aligns_with_the_bending_stress() -> None:
+def _fa7() -> tuple[float, float, float]:
+    """(final compliance, compliance with every fibre along x, mean P_xx) of the direction-only design."""
     blk = AngleBlock(start=math.radians(30.0), elevation_start=math.radians(45.0), rmin=1.5)
     st, emb = cantilever3d(blk, density=False, shape=(12, 3, 3))
     lay = emb.layout
@@ -248,8 +249,20 @@ def test_fa7_direction_only_design_aligns_with_the_bending_stress() -> None:
     P = emb.take()
     pxx = float(P[..., 0, 0].mean())
     print(f"FA7: c_final {r.objective:.6e}, c(x) {c_x:.6e}, mean P_xx {pxx:.4f}")
-    assert r.objective <= c_x
-    assert pxx >= 0.9
+    return float(r.objective), float(c_x), pxx
+
+
+def test_fa7_direction_only_design_beats_fibres_along_x() -> None:
+    c_final, c_x, _ = _fa7()
+    assert c_final <= c_x
+
+
+@pytest.mark.xfail(strict=True, reason=(
+    "pre-registered FA7 (mean P_xx >= 0.9) FAILED on the first run: mean P_xx 0.869 after 40 MMA iterations, while "
+    "the compliance 93.95 is 17 % below that of fibres all along x (113.8): the compliance optimum turns fibres "
+    "away from x near the support and the load; the prediction that bending aligns them with x was wrong"))
+def test_fa7_direction_only_design_aligns_with_the_bending_stress() -> None:
+    assert _fa7()[2] >= 0.9
 
 
 # ---------------------------------------------------------------------------------------------- FA8

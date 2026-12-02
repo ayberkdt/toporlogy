@@ -67,7 +67,8 @@ def _continuation_refuses_follower() -> bool:
 
 # (sentence in the README section, what must hold in the code while the sentence stays)
 PAIRS: list[tuple[str, Callable[[], bool]]] = [
-    ("3-D orientation design is not implemented", lambda: _rule("angle_3d") == catalog.UNSUPPORTED),
+    ("the frame about the fibre is not designed (rule `angle_3d_symmetry`)",
+     lambda: _rule("angle_3d_symmetry") == catalog.UNSUPPORTED),
     ("`density: false` is refused (rule `angle_phases_no_density`)",
      lambda: _rule("angle_phases_no_density") == catalog.UNSUPPORTED),
     ("The multigrid solver takes one D only", lambda: _rule("gmg_material_field") == catalog.UNSUPPORTED),
@@ -111,8 +112,10 @@ def test_no_registered_physics_is_called_outside_study() -> None:
 
 
 def test_mutation_a_lifted_limitation_is_caught(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Negative control: pretend the angle block works in 3-D; its pair must stop holding."""
-    rules = [dataclasses.replace(r, status=catalog.SUPPORTED) if r.id == "angle_3d" else r for r in catalog.RULES]
+    """Negative control: pretend the 3-D direction block also designs the frame about the fibre; its pair must stop
+    holding."""
+    rules = [dataclasses.replace(r, status=catalog.SUPPORTED) if r.id == "angle_3d_symmetry" else r
+             for r in catalog.RULES]
     monkeypatch.setattr(catalog, "RULES", rules)
-    holds = dict(PAIRS)["3-D orientation design is not implemented"]
+    holds = dict(PAIRS)["the frame about the fibre is not designed (rule `angle_3d_symmetry`)"]
     assert not holds()

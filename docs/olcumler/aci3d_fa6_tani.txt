@@ -1,0 +1,5 @@
+1/E from S(a)_xx: 0.14935515163674695  closed form: 0.1493551559118477
+cond(C(a)): 20.071808328317847
+nx 8: u_x(L)/L mean 6.695450146433916e-02, S_xx t 6.695450334596711e-02, rel 2.81e-08, spread/L 2.41e-14, compliance rel 2.81e-08
+nx 4: u_x(L)/L mean 6.695450146433628e-02, S_xx t 6.695450334596711e-02, rel 2.81e-08, spread/L 1.76e-15, compliance rel 2.81e-08
+nx 16: u_x(L)/L mean 6.695450146435171e-02, S_xx t 6.695450334596711e-02, rel 2.81e-08, spread/L 2.54e-13, compliance rel 2.81e-08

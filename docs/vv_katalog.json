@@ -3489,7 +3489,7 @@
      "physics": "tensor_elasticity"
     },
     "status": "SUPPORTED",
-    "reason": "density + fibre angle, 2-D, one or several phases",
+    "reason": "density + fibre angle (2-D) or fibre direction (3-D, rule angle_3d), one or several phases",
     "evidence": [
      "tests/toporlogy/test_material_design.py::test_a5_off_axis_tension_and_gradient",
      "tests/toporlogy/test_material_design.py::test_a8_yaml_example_runs"
@@ -3579,8 +3579,24 @@
      "link": "embed.angle",
      "dim": "3"
     },
+    "status": "SUPPORTED",
+    "reason": "fibre direction (azimuth, elevation) of phases transversely isotropic about axis 1, through a ⊗ a (docs/olcumler/aci3d_onkayit.md)",
+    "evidence": [
+     "tests/toporlogy/test_angle3d.py::test_fa6_homogeneous_off_axis_bar",
+     "tests/toporlogy/test_angle3d.py::test_fa5_gradient_against_central_differences",
+     "tests/toporlogy/test_angle3d.py::test_fa9_yaml_example_runs"
+    ],
+    "enforced": ""
+   },
+   {
+    "id": "angle_3d_symmetry",
+    "when": {
+     "link": "embed.angle",
+     "dim": "3",
+     "material": "phase not transversely isotropic about axis 1"
+    },
     "status": "UNSUPPORTED",
-    "reason": "3-D orientation is not implemented",
+    "reason": "the frame about the fibre is not designed; an orthotropic phase would depend on it",
     "evidence": [],
     "enforced": "component"
    },

@@ -1,0 +1,39 @@
+.FA3: 1.02e-15
+..FA7: c_final 9.395435e+01, c(x) 1.138055e+02, mean P_xx 0.8693
+.FA7: c_final 9.395435e+01, c(x) 1.138055e+02, mean P_xx 0.8693
+xFA6: compliance 2.142544046859e-02, closed form 2.142544046859e-02, 5.12e-14
+.FA5 rmin 1.5: 3.04e-08
+....FA5b: 1.06e-08
+.FA2: 1.02e-15
+..FA5 rmin None: 6.63e-08
+.
+============================== warnings summary ===============================
+tests/toporlogy/test_angle3d.py::test_fa7_direction_only_design_beats_fibres_along_x
+tests/toporlogy/test_angle3d.py::test_fa7_direction_only_design_aligns_with_the_bending_stress
+  D:\Masaustu\Topology Optimization\src\toporlogy\optimization\study.py:507: MMASubproblemWarning: MMA step 2: the subproblem dual did not converge (ABNORMAL_TERMINATION_IN_LNSRCH, 4 L-BFGS-B iterations, residual 6.16e-05 > 1.0e-06); the step uses the last multipliers
+    xnew = self.optimizer.step(x, ev.f0, ev.df0, ev.g, ev.dg, cfn)
+
+tests/toporlogy/test_angle3d.py::test_fa7_direction_only_design_beats_fibres_along_x
+tests/toporlogy/test_angle3d.py::test_fa7_direction_only_design_aligns_with_the_bending_stress
+  D:\Masaustu\Topology Optimization\src\toporlogy\optimization\study.py:507: MMASubproblemWarning: MMA step 4: the subproblem dual did not converge (ABNORMAL_TERMINATION_IN_LNSRCH, 5 L-BFGS-B iterations, residual 4.89e-05 > 1.0e-06); the step uses the last multipliers
+    xnew = self.optimizer.step(x, ev.f0, ev.df0, ev.g, ev.dg, cfn)
+
+tests/toporlogy/test_angle3d.py::test_fa7_direction_only_design_beats_fibres_along_x
+tests/toporlogy/test_angle3d.py::test_fa7_direction_only_design_aligns_with_the_bending_stress
+  D:\Masaustu\Topology Optimization\src\toporlogy\optimization\study.py:507: MMASubproblemWarning: MMA step 8: the subproblem dual did not converge (ABNORMAL_TERMINATION_IN_LNSRCH, 11 L-BFGS-B iterations, residual 1.20e-05 > 1.0e-06); the step uses the last multipliers
+    xnew = self.optimizer.step(x, ev.f0, ev.df0, ev.g, ev.dg, cfn)
+
+tests/toporlogy/test_angle3d.py::test_fa7_direction_only_design_beats_fibres_along_x
+tests/toporlogy/test_angle3d.py::test_fa7_direction_only_design_aligns_with_the_bending_stress
+  D:\Masaustu\Topology Optimization\src\toporlogy\optimization\study.py:507: MMASubproblemWarning: MMA step 11: the subproblem dual did not converge (ABNORMAL_TERMINATION_IN_LNSRCH, 13 L-BFGS-B iterations, residual 1.34e-06 > 1.0e-06); the step uses the last multipliers
+    xnew = self.optimizer.step(x, ev.f0, ev.df0, ev.g, ev.dg, cfn)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+=========================== short test summary info ===========================
+XFAIL tests/toporlogy/test_angle3d.py::test_fa7_direction_only_design_aligns_with_the_bending_stress - pre-registered FA7 (mean P_xx >= 0.9) FAILED on the first run: mean P_xx 0.869 after 40 MMA iterations, while the compliance 93.95 is 17 % below that of fibres all along x (113.8): the compliance optimum turns fibres away from x near the support and the load; the prediction that bending aligns them with x was wrong
+13 passed, 1 xfailed, 8 warnings in 5.64s

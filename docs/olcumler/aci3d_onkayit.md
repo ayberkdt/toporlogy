@@ -45,3 +45,32 @@ yük yakınında eğik lifler).
 
 Ortotrop (üç farklı eksenli) fazın tam çerçeve tasarımı (lif etrafındaki dönme yok), faz başına ayrı yön, 3-D yön
 alanının VTU / sonuç dosyasına yazılması, lif sürekliliği / üretilebilirlik kısıtları.
+
+## Sonuç (2026-12-02)
+
+İlk koşu (`aci3d_ilk_kosu.txt`): 11 geçti, 2 kaldı (FA6, FA7).
+
+| # | Ölçülen | Durum |
+|:---|:---|:---|
+| FA0 | iki 2-D örneğin f0, df0, g, dg değerleri parmak iziyle bit düzeyinde aynı | geçti |
+| FA1 | enine izotrop ve izotrop faz ≤ 1e-14 | geçti |
+| FA2 | 1,02e-15 | geçti |
+| FA3 | 1,02e-15 | geçti |
+| FA4 | (a)–(d) | geçti |
+| FA5 | süzgeçsiz 6,63e-8; rmin 1,5: 3,04e-8 | geçti |
+| FA5b | 1,06e-8, gradyan sonlu | geçti |
+| FA6 | ilk koşu 5,21e-10 (test hatası, aşağıda); düzeltmeden sonra 5,12e-14 (`aci3d_ikinci_kosu.txt`) | geçti (test düzeltmesinden sonra) |
+| FA7 | c_son 93,95 ≤ c(x) 113,8; ortalama P_xx 0,8693 < 0,9 | uyum yan tümcesi geçti; hizalama strict xfail |
+| FA8 | dört ret ValueError | geçti |
+| FA9 | örnek 8 × 2 × 2'de 3 iterasyon, n_var = 3 n_design | geçti |
+
+**İlk koşudan sonra değişenler (yalnız testler; eşik ve üretim kodu değişmedi):**
+
+- FA6: testin referansı lif yönünü `torch.tensor(th)` ile, yani float32 kurmuştu; ψ ~1e-8 hatalı çıktı. Tanı
+  (`aci3d_fa6_tani.txt`): sonlu eleman uyumu float64 kapalı biçime uyuyor; aynı float32 yönle kurulan Spencer S(a)
+  kapalı biçimden 2,9e-8 sapıyor; sağ yüzde u_x yayılımı ≤ 2,5e-13 L (homojen durum). Referans float64'e çekildi.
+- FA7 iki teste bölündü: uyum yan tümcesi (`test_fa7_direction_only_design_beats_fibres_along_x`, geçiyor) ve
+  hizalama yan tümcesi (strict xfail, `docs/vv_kutugu.json`). Öngörü yanlıştı: uyum optimumu lifleri mesnet ve yük
+  yakınında x'ten çeviriyor, uyum yine de bütün liflerin x boyunca olduğu tasarımdan %17 düşük.
+- Gözlem: FA7'de MMA alt probleminin duali 4 adımda yakınsamadı (`MMASubproblemWarning`). Yön-yalnız tasarımın tek
+  kısıtı (hacim ≤ 1) sabit ve gradyanı sıfır; kurulumun özelliği, kontrol bunu ölçmüyor.
