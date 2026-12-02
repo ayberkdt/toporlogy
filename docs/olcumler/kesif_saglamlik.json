@@ -1,0 +1,70 @@
+{
+ "mutation": {
+  "ilk": {
+   "killed": 20,
+   "total": 24,
+   "when": "2026-12-02 14:39:38 +0300",
+   "deselected": 0,
+   "xpass_strict_kills": 4,
+   "survivors": [
+    2,
+    7,
+    21,
+    24
+   ]
+  },
+  "son": {
+   "killed": 24,
+   "total": 24,
+   "when": "2026-12-02 16:49:15 +0300",
+   "deselected": 0,
+   "xpass_strict_kills": 0,
+   "survivors": []
+  },
+  "xfailsiz": {
+   "killed": 24,
+   "total": 24,
+   "when": "2026-12-02 17:01:32 +0300",
+   "deselected": 10,
+   "xpass_strict_kills": 0,
+   "survivors": []
+  }
+ },
+ "coverage": {
+  "ilk": {
+   "percent": 97.73,
+   "missing_lines": 20,
+   "missing_branches": 21
+  },
+  "son": {
+   "percent": 100.0,
+   "missing_lines": 0,
+   "missing_branches": 0
+  }
+ },
+ "modularity": {
+  "base": "ff61a48",
+  "limit": 10,
+  "cycle_before": false,
+  "cycle_now": false,
+  "above_limit_before": {
+   "surrogate": [
+    [
+     "fit",
+     16
+    ]
+   ],
+   "exploration": [
+    [
+     "explore",
+     15
+    ],
+    [
+     "final_region",
+     11
+    ]
+   ]
+  },
+  "above_limit_now": {}
+ }
+}

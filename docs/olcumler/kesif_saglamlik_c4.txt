@@ -1,0 +1,5 @@
+C4 scenario (Branin, g = x1 + x2 >= 10, budget 30, high_budget 10, 3 candidates, batch 3), 2026-12-02 15:50:
+HEAD source extracted with 'git archive ff61a48 src' vs the working tree, both run now with kesif_saglamlik_c4.py
+evaluations: 40 vs 40; every row (fidelity, role, wave, unit point, f) identical: True
+rho: {'f': 1.2505525280075651, 'g': 0.9999999999999997} vs {'f': 1.2505525280075651, 'g': 0.9999999999999997}
+best verified identical: True

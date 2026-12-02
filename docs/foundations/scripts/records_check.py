@@ -23,7 +23,8 @@ acknowledged: list[str] = []
 
 
 def git(*a: str) -> str:
-    return subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+    return subprocess.run(["git", *a], cwd=ROOT,  # noqa: S603,S607 -- git from PATH, arguments from this script
+                          capture_output=True, text=True, check=True).stdout.strip()
 
 
 for f in sorted(PRE.glob("*.md")):

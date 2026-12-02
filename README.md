@@ -259,7 +259,9 @@ From Python, `explore(space, evaluate, ...)` works with any `evaluate(points, fi
 analytic models:
 
 ```python
-from toporlogy.optimization.exploration import DesignSpace, DesignVariable, Objective, Requirement, explore
+from toporlogy.optimization.design_space import DesignSpace, DesignVariable
+from toporlogy.optimization.exploration import Objective, explore
+from toporlogy.optimization.history_matching import Requirement
 
 space = DesignSpace((DesignVariable("t", 1.0, 5.0), DesignVariable("w", 10.0, 40.0)))
 def evaluate(points, fidelity):
@@ -270,7 +272,9 @@ res.final["region"], res.final["best_verified"]
 ```
 
 Measured behaviour, the five pre-registered checks that failed, and an MBB demonstration:
-[`kesif.md`](docs/olcumler/kesif.md).
+[`kesif.md`](docs/olcumler/kesif.md). Robustness checks (property tests, mutation testing, branch coverage, fault
+injection, modularity measure): [`kesif_saglamlik.md`](docs/olcumler/kesif_saglamlik.md). Sources, with what was read of each:
+[`kesif_kaynakca.md`](docs/olcumler/kesif_kaynakca.md).
 
 ## Architecture
 
@@ -286,7 +290,7 @@ module, class and config component has one name: there are no alias modules and 
 | Physics | `fem`, `solvers` | Q4, Q4IM, H8 and H8IM elasticity with any material D (per element if needed) or element tensors (`tensor_elastic`); geometrically non-linear elasticity; heat conduction, steady and transient (`transient_heat`); thermoelasticity (`thermoelastic`, also as Study physics `physics: {type: thermoelastic, alpha, delta_T}` with compliance F_totᵀ U); Newmark dynamics (`dynamics_newmark`); modal analysis; linear buckling; periodic homogenisation (`homogenization`); Mindlin–Reissner plate bending (`plate`, Q4 with reduced shear); the general-mesh package `fem.mesh`; direct (SuperLU, supernodal Cholesky), multigrid, Newton and arc-length solvers (`solvers.newton`, `solvers.continuation`) |
 | Responses | `optimization` | compliance, end compliance, volume, phase volume, mass, cost; robust minimum solid/void size; maximum thickness; one-body constraints; eigenfrequencies; von Mises stress and failure indices; buckling load factor; displacement; sums and ratios of responses |
 | Method toolkit | `optimization` (`aggregates`, `local`, `benchmark`, `diagnostics`, `stress_recovery`, `stress_singularity`, `implicit`, `mode_tracking`, `uq`, `pareto`, `identification`, `rom`, `laminate_failure`) | six smooth aggregates with proven bounds; any local criterion as one aggregated constraint or as an augmented Lagrangian; evaluation of the thresholded design; optimizer-independent first-order optimality; stress output types; peak-stress convergence diagnosis; implicit differentiation of a residual; mode tracking by MAC; sampling and uncertainty propagation; Pareto scalarisations; parameter identification; POD reduced models; first-ply failure |
-| Preliminary design | `optimization` (`surrogate`, `acquisition`, `exploration`), `execution.exploration_runs` | Gaussian-process (Kriging) surrogate with REML hyperparameters and closed-form leave-one-out; recursive two-fidelity co-Kriging; log expected improvement, probability of feasibility, 2-D expected hypervolume improvement; history-matching waves that rule out the space that cannot meet the requirements; diverse candidates verified by real runs; a run cache keyed by the resolved config and the source code |
+| Preliminary design | `optimization` (`design_space`, `surrogate`, `acquisition`, `history_matching`, `exploration`), `execution.exploration_runs` | Gaussian-process (Kriging) surrogate with REML hyperparameters and closed-form leave-one-out; recursive two-fidelity co-Kriging; log expected improvement, probability of feasibility, 2-D expected hypervolume improvement; history-matching waves that rule out the space that cannot meet the requirements; diverse candidates verified by real runs; a run cache keyed by the resolved config and the source code |
 | Optimisation | `optimizers`, `optimization.study` | OC (one constraint), MMA and GCMMA (any number of constraints), SiMPL (one volume-type constraint), β continuation, multiplier updates, move-limit control; run folders with git revision |
 | Configuration | `configuration` (`registry`, `catalog`, `units`) | YAML components; schema version and unit-checked values; versioned catalogs of elements, physics, solvers, benchmarks and materials; a compatibility matrix checked at build time |
 | Post-processing | `post` | density → signed distance → topology-preserving opening/closing → exact functional faces → smooth surface (optionally clipped to the exact CAD envelope) → manufacturing checks → T10 re-analysis with a mesh-convergence verdict → STL/PLY/OBJ; symmetry report |
@@ -590,7 +594,7 @@ Three categories are kept apart, as in 08 of the research plan:
 | T10 mesh convergence | three-grid order, Richardson value, GCI | box cantilever: CONVERGED (order 1.47, GCI 0.07 %) on the fine sequence | `test_t10_convergence.py` |
 | Material point and path-dependent laws | J2 plasticity closed forms (uniaxial, cyclic, shear), consistent tangent by central differences, AD oracle of the hyperelastic laws | ≤ 1e-14 σ_y; tangent 1.4e-10; oracle ≤ 1.3e-14 | `test_constitutive.py`, `test_nonlinear_solvers.py` |
 | Laminates, sampling, reduced models | single ply and symmetric / balanced laminates in closed form; ABD by a second integration path; seeded MC / LHS / Sobol convergence; POD with an error bound | see the record (four pre-registered checks failed and are strict xfail) | `test_laminate.py`, `test_uq.py`, `test_rom.py`, [`laminat_uq.md`](docs/olcumler/laminat_uq.md) |
-| Surrogates and exploration | Branin, Borehole (8-D) and Forrester test functions; closed-form leave-one-out against n refits; log-EI against its asymptotic series; hypervolume against grid counting; run cache and the `explore` command on `mbb2d.yaml` | held-out Q² 0.9997 / 0.9992; co-Kriging RMSE 26× below the expensive-only GP; EGO median gap 0.0048 against 1.017 for LHS; five pre-registered checks failed and are strict xfail | `test_surrogate.py`, `test_acquisition.py`, `test_exploration.py`, `test_exploration_runs.py`, [`kesif.md`](docs/olcumler/kesif.md) |
+| Surrogates and exploration | Branin, Borehole (8-D) and Forrester test functions; closed-form leave-one-out against n refits; log-EI against its asymptotic series; hypervolume against grid counting; run cache and the `explore` command on `mbb2d.yaml` | held-out Q² 0.9997 / 0.9992; co-Kriging RMSE 26× below the expensive-only GP; EGO median gap 0.0048 against 1.017 for LHS; five pre-registered checks failed and are strict xfail. Robustness: 100 % branch coverage of the six modules, 24/24 hand-made mutants killed (also with the strict xfails deselected), log-EI and the misclassification tail against mpmath at 50 digits, property tests, fault injection; five more pre-registered checks failed on floating-point rounding or a flat REML optimum and are strict xfail. Every cited source checked against its Crossref or arXiv record | `test_surrogate.py`, `test_acquisition.py`, `test_exploration.py`, `test_exploration_runs.py`, `test_design_space.py`, `test_history_matching.py`, `test_kesif_kaynakca.py`, [`kesif.md`](docs/olcumler/kesif.md), [`kesif_saglamlik.md`](docs/olcumler/kesif_saglamlik.md) |
 | Reproducibility | stored baseline of the seven examples | bitwise in the reference environment; elsewhere scalars to 1e-6 | `test_baseline.py` |
 
 ## Known limitations
@@ -700,8 +704,9 @@ Other notes:
   path separator), and the MKL DLLs through `TOPORLOGY_MKL_BIN`.
 - Under heavy CPU load, multithreaded MKL and torch can be 10–25× slower than single-threaded; `Study.run` sets one
   torch thread for its loop.
-- Static checks: `ruff check src/toporlogy tests/toporlogy` and `mypy src/toporlogy`, both clean and both run by CI
-  (`.github/workflows/tests.yml`). PARDISO, gmsh/T10 and the Linux baseline run in `backends.yml`. A test that needs
+- Static checks: `ruff check .` (the whole repository) and `mypy src/toporlogy`, both clean and both run by CI
+  (`.github/workflows/tests.yml`). CI also holds the preliminary-design modules to McCabe complexity ≤ 10 and a
+  docstring on every public class, function and method (`ruff --select C901,D1`). PARDISO, gmsh/T10 and the Linux baseline run in `backends.yml`. A test that needs
   a missing backend reports it as NOT VERIFIED, never as passed.
 
 ## Licence

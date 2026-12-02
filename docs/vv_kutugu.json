@@ -1026,6 +1026,56 @@
    "resolution": "başarı modelinde sınır payı (P ≥ 0,5 yerine daha sıkı eşik) ile yeni ön kayıt",
    "record": "docs/olcumler/kesif.md",
    "slow": false
+  },
+  {
+   "nodeid": "tests/toporlogy/test_acquisition.py::test_h5_log_h_against_mpmath",
+   "kind": "pre-registered check failed",
+   "model_backend": "acquisition.log_expected_improvement (NumPy/SciPy), mpmath 50 basamak",
+   "reason": "log h'nin mutlak hatası z = -4,2e3'ten itibaren 1e-9'u aşıyor (en büyük 6,1e-5, z = -1e6); orada |log h| = z²/2 > 9e6 ve bir double'ın son basamağı 1e-9'dan büyük (gösterim, yöntem değil)",
+   "risk": "low",
+   "resolution": "POST HOC H5b: göreli hata ≤ 1e-13 (ölçülen 2,0e-14) ve |log h| < 1e6'da mutlak ≤ 1e-9 (ölçülen 1,7e-10); eşiği göreli yazan yeni ön kayıt",
+   "record": "docs/olcumler/kesif_saglamlik.md",
+   "slow": false
+  },
+  {
+   "nodeid": "tests/toporlogy/test_acquisition.py::test_h6b_expected_improvement_grows_with_the_spread",
+   "kind": "pre-registered check failed",
+   "model_backend": "acquisition.log_expected_improvement (NumPy/SciPy)",
+   "reason": "20000 çiftin 3769'unda sd1 < sd2 iken log EI(sd1) > log EI(sd2); hepsi z > 7,5'te, EI = best − μ'nün e^(−z²/2) kadar üstünde ve gerçek fark son basamağın altında (en büyük ihlal 1,8e-15)",
+   "risk": "low",
+   "resolution": "POST HOC H6c: ihlal ≤ ε·(|log s1| + |log s2| + |a| + |b|) (ölçülen payın 0,65'i)",
+   "record": "docs/olcumler/kesif_saglamlik.md",
+   "slow": false
+  },
+  {
+   "nodeid": "tests/toporlogy/test_history_matching.py::test_h7b_implausibility_is_affine_invariant",
+   "kind": "pre-registered check failed",
+   "model_backend": "history_matching.implausibility (NumPy)",
+   "reason": "y → 0,01·y + 512 dönüşümü I'yı göreli 1e-12'den fazla oynatıyor; (a·y + b) − (a·u + b) farkı ulp(512) = 1,1e-13 kadar sadeleşme taşıyor (kayan nokta aritmetiği, formül değil)",
+   "risk": "low",
+   "resolution": "POST HOC H7c: yuvarlama sınırı 8ε(|aμ| + a|sınır| + 2|b|)/(a·sd_top) + 1e-12·I",
+   "record": "docs/olcumler/kesif_saglamlik.md",
+   "slow": false
+  },
+  {
+   "nodeid": "tests/toporlogy/test_surrogate.py::test_h9b_affine_output_map",
+   "kind": "pre-registered check failed",
+   "model_backend": "GaussianProcess.fit, REML + L-BFGS-B (CPU, NumPy/torch)",
+   "reason": "y → −3,7·y + 120 oturtulan ortalamayı 1,5e-7, sd'yi 2,5e-6 oynatıyor; standartlaştırılmış veriler yalnız yuvarlamayla ayrışıyor, REML tepesi düz (log-olabilirlikler 4,7e-11 farklı), uzunluk ölçekleri 6,4e-6 farklı",
+   "risk": "low",
+   "resolution": "POST HOC: hiperparametreler sabitken dönüşüm 1e-10 içinde tutuyor (ölçülen 4,2e-12) ve yeniden kurma aynı REML değerine göreli 1e-9 içinde ulaşıyor",
+   "record": "docs/olcumler/kesif_saglamlik.md",
+   "slow": false
+  },
+  {
+   "nodeid": "tests/toporlogy/test_surrogate.py::test_h9c_affine_input_map",
+   "kind": "pre-registered check failed",
+   "model_backend": "GaussianProcess.fit, REML + L-BFGS-B (CPU, NumPy/torch)",
+   "reason": "ilk koşu 0,90: testteki yayın (broadcasting) hatası (sınırlar sütun yerine satırla ölçeklendi); test düzeltilince ortalamada 8,2e-9, sd'de 3,6e-8: birim koordinatlar yuvarlamayla ayrışıyor, REML tepesi düz (log-olabilirlikler 5,2e-11 farklı)",
+   "risk": "low",
+   "resolution": "POST HOC: hiperparametreler sabitken dönüşüm 1e-9 içinde tutuyor (ölçülen 1,3e-11 ortalama, 2,7e-10 sd)",
+   "record": "docs/olcumler/kesif_saglamlik.md",
+   "slow": false
   }
  ],
  "skips": [

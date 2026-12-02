@@ -21,7 +21,6 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-import os
 import shutil
 import time
 from collections.abc import Callable, Mapping, Sequence
@@ -32,7 +31,9 @@ from typing import Any
 from toporlogy.configuration.build import build
 from toporlogy.configuration.registry import ConfigError
 from toporlogy.configuration.resolve import apply_overrides, resolve
-from toporlogy.optimization.exploration import DesignVariable, Objective, Requirement
+from toporlogy.optimization.design_space import DesignVariable
+from toporlogy.optimization.exploration import Objective
+from toporlogy.optimization.history_matching import Requirement
 
 __all__ = ["RunCache", "ConfigEvaluator", "config_hash", "source_fingerprint", "parse_variable", "parse_requirement",
            "run_outputs", "objectives_from", "REUSE_POLICIES", "STANDARD_OUTPUTS"]
@@ -51,7 +52,7 @@ def config_hash(resolved: Mapping[str, Any]) -> str:
 @lru_cache(maxsize=1)
 def source_fingerprint() -> str:
     """SHA-256 over every ``.py`` file of the toporlogy package (relative path and content, sorted by path)."""
-    import toporlogy
+    import toporlogy                      # the package itself, to find its folder (imported already by the caller)
     root = Path(toporlogy.__file__).resolve().parent
     h = hashlib.sha256()
     for p in sorted(root.rglob("*.py")):
@@ -78,6 +79,7 @@ class RunCache:
     """Content-addressed store of finished runs (module notes)."""
 
     def __init__(self, root: str | Path, reuse: str = "same-code", code: str | None = None) -> None:
+        """Cache under ``root``; ``reuse`` one of REUSE_POLICIES; ``code`` defaults to :func:`source_fingerprint`."""
         if reuse not in REUSE_POLICIES:
             raise ValueError(f"reuse: one of {REUSE_POLICIES}")
         self.root = Path(root)
@@ -85,6 +87,7 @@ class RunCache:
         self.code = code or source_fingerprint()
 
     def folder(self, resolved: Mapping[str, Any]) -> Path:
+        """Folder of the entry for this resolved configuration made by this code."""
         return self.root / config_hash(resolved)[:20] / self.code[:12]
 
     def lookup(self, resolved: Mapping[str, Any]) -> tuple[dict[str, Any], Path, bool] | None:
@@ -108,13 +111,15 @@ class RunCache:
         return f
 
     def commit(self, resolved: Mapping[str, Any], folder: Path, overrides: Sequence[str]) -> None:
+        """Mark a finished run complete: ``cache_entry.json`` is written last, by an atomic rename."""
         entry = {"config_sha256": config_hash(resolved), "code_sha256": self.code, "overrides": list(overrides),
                  "created": time.strftime("%Y-%m-%dT%H:%M:%S")}
         tmp = folder / "cache_entry.json.tmp"
         tmp.write_text(json.dumps(entry, indent=1) + "\n", encoding="utf-8")
-        os.replace(tmp, folder / "cache_entry.json")
+        tmp.replace(folder / "cache_entry.json")
 
     def entries(self) -> int:
+        """Number of complete entries (any code)."""
         if not self.root.is_dir():
             return 0
         return sum(1 for p in self.root.glob("*/*") if _complete(p))
@@ -183,31 +188,37 @@ class ConfigEvaluator:
                  fidelity_overrides: Mapping[str, Sequence[str]] | None = None, source: str | None = None,
                  on_run: Callable[[dict[str, Any]], None] | None = None,
                  runner: Callable[..., dict[str, Any]] | None = None) -> None:
+        """``raw``: the configuration before overrides; ``on_run``: called with each row; ``runner``: defaults to
+        :func:`~toporlogy.execution.runner.run_setup`."""
         self.raw, self.cache = dict(raw), cache
         self.base_overrides = list(base_overrides)
         self.fidelity_overrides = {k: list(v) for k, v in (fidelity_overrides or {}).items()}
         self.source, self.on_run = source, on_run
         if runner is None:
-            from toporlogy.execution.runner import run_setup
+            from toporlogy.execution.runner import run_setup   # the solver stack loads only when a run is needed
             runner = run_setup
         self.runner = runner
         self.stats = {"runs": 0, "cache": 0, "other_code": 0, "failed": 0, "not_ok_status": 0}
 
     def overrides(self, point: Mapping[str, Any], fidelity: str) -> list[str]:
+        """Base, then fidelity, then design-value overrides (later ones win)."""
         return [*self.base_overrides, *self.fidelity_overrides.get(fidelity, []),
                 *(f"{k}={json.dumps(v)}" for k, v in point.items())]
 
     def resolved(self, point: Mapping[str, Any], fidelity: str) -> dict[str, Any]:
+        """The resolved configuration of one point at one fidelity."""
         return resolve(apply_overrides(self.raw, self.overrides(point, fidelity)))
 
     def __call__(self, points: list[dict[str, float]], fidelity: str) -> list[dict[str, Any]]:
+        """One result row per point (:meth:`one`)."""
         return [self.one(p, fidelity) for p in points]
 
     def one(self, point: Mapping[str, Any], fidelity: str) -> dict[str, Any]:
+        """Result row of one point: from the cache when a complete entry exists, from a new run otherwise."""
         ov = self.overrides(point, fidelity)
         t0 = time.perf_counter()
         try:
-            resolved = resolve(apply_overrides(self.raw, ov))
+            resolved = self.resolved(point, fidelity)
         except ConfigError as e:
             return self._failed(point, fidelity, f"config error: {e}", t0)
         hit = self.cache.lookup(resolved)
@@ -251,4 +262,5 @@ class ConfigEvaluator:
 
 
 def objectives_from(minimize: Sequence[str], maximize: Sequence[str]) -> tuple[Objective, ...]:
+    """Objectives from the CLI lists: the minimised outputs first, then the maximised ones."""
     return tuple([Objective(n, "min") for n in minimize] + [Objective(n, "max") for n in maximize])

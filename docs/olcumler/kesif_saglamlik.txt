@@ -1,0 +1,58 @@
+## Mutasyon
+
+| # | Mutant | ilk: sonuç | ilk: ilk kalan test | son: sonuç | son: ilk kalan test | xfailsiz: sonuç | xfailsiz: ilk kalan test |
+|---:|:---|:---|:---|:---|:---|:---|:---|
+| 1 | Matérn 5/2: r² coefficient 5/3 -> 5/4 | XPASS(strict) | test_s1_interpolation_without_noise | öldü | test_correlation_matches_its_formula_in_both_implementations[matern52] | öldü | test_hidden_constraint_with_mostly_failing_analyses |
+| 2 | squared exponential exp(-r²/2) -> exp(-r²) | kaldı | - | öldü | test_correlation_matches_its_formula_in_both_implementations[squared_exponential] | öldü | test_correlation_matches_its_formula_in_both_implementations[squared_exponential] |
+| 3 | REML log σ² term (n - p) -> n | öldü | test_hidden_constraint_with_mostly_failing_analyses | öldü | test_c6_failed_analyses_are_kept_and_avoided | öldü | test_hidden_constraint_with_mostly_failing_analyses |
+| 4 | LOO residual (Qy)_i / Q_ii -> (Qy)_i | öldü | test_h11_leave_one_out_with_a_custom_trend_is_n_refits | öldü | test_s2_closed_form_leave_one_out_equals_refitting[linear] | öldü | test_h11_leave_one_out_with_a_custom_trend_is_n_refits |
+| 5 | LOO variance σ² / Q_ii -> σ² · Q_ii | öldü | test_s2_closed_form_leave_one_out_equals_refitting[constant] | öldü | test_s2_closed_form_leave_one_out_equals_refitting[linear] | öldü | test_s2_closed_form_leave_one_out_equals_refitting[linear] |
+| 6 | prediction variance without the trend term | öldü | test_s2_closed_form_leave_one_out_equals_refitting[linear] | öldü | test_h11_leave_one_out_with_a_custom_trend_is_n_refits | öldü | test_hidden_constraint_with_mostly_failing_analyses |
+| 7 | co-Kriging variance ρ² s²_lo -> ρ s²_lo | kaldı | - | öldü | test_co_kriging_prediction_is_unchanged_when_the_cheap_outputs_are_rescaled | öldü | test_co_kriging_prediction_is_unchanged_when_the_cheap_outputs_are_rescaled |
+| 8 | ρ̂ without the scale change (β1 in standardised coordinates) | öldü | test_h8b_co_kriging_scale_factor_with_the_source_constants | öldü | test_co_kriging_prediction_is_unchanged_when_the_cheap_outputs_are_rescaled | öldü | test_h8b_co_kriging_scale_factor_with_the_source_constants |
+| 9 | log_h middle branch 0.5·z·erfcx -> z·erfcx | XPASS(strict) | test_c6_failed_analyses_are_kept_and_avoided | öldü | test_a1b_log_ei_far_in_the_tail[-40.0-1e-06] | öldü | test_a3_ego_on_branin |
+| 10 | log_h asymptotic branch -3/z² -> +3/z² | öldü | test_h5b_log_h_relative_error_against_mpmath | öldü | test_h5b_log_h_relative_error_against_mpmath | öldü | test_h5b_log_h_relative_error_against_mpmath |
+| 11 | probability of feasibility (u - μ)/s -> (μ - u)/s | öldü | test_two_objectives_record_a_front | öldü | test_log_probability_met_is_the_sum_over_bounds | öldü | test_two_objectives_record_a_front |
+| 12 | hypervolume improvement width max(lo, y1) -> lo | öldü | test_h4_improvement_is_the_hypervolume_difference | öldü | test_h4_improvement_is_the_hypervolume_difference | öldü | test_h4_improvement_is_the_hypervolume_difference |
+| 13 | implausibility denominator without δ (shared total-sd helper) | öldü | test_n5_implausibility_formula | öldü | test_n5_implausibility_formula | öldü | test_log_probability_met_is_the_sum_over_bounds |
+| 14 | implausibility lower excess (lower - μ) -> (μ - lower) | öldü | test_n5_implausibility_formula | öldü | test_n5_implausibility_formula | öldü | test_a4_constrained_ego |
+| 15 | misclassification probability min(p, 1 - p) -> p (now: Φ(-|z|) -> Φ(-z)) | öldü | test_misclassification_is_largest_where_the_side_is_uncertain | öldü | test_misclassification_with_zero_spread | öldü | test_misclassification_tail_against_mpmath |
+| 16 | integer variable floor -> round | öldü | test_exhausted_integer_space_ends_the_waves | öldü | test_exhausted_integer_space_ends_the_waves | öldü | test_exhausted_integer_space_ends_the_waves |
+| 17 | continuous grid step range/RESOLUTION -> range/(RESOLUTION + 1) | XPASS(strict) | test_c4_two_fidelity_driver | öldü | test_c4_two_fidelity_driver | öldü | test_h9a_training_order_does_not_matter |
+| 18 | select_diverse argmax -> argmin | öldü | test_h2_select_diverse_is_the_greedy_maximin | öldü | test_h2_select_diverse_is_the_greedy_maximin | öldü | test_l3t_cli_keeps_the_record_when_the_bridge_fails |
+| 19 | Kriging believer conditions on mean + sd instead of the mean | XPASS(strict) | test_c6_failed_analyses_are_kept_and_avoided | öldü | test_c6_failed_analyses_are_kept_and_avoided | öldü | test_hidden_constraint_with_mostly_failing_analyses |
+| 20 | configuration summary keeps the 'name' field | öldü | test_c1_cache_key_and_hit | öldü | test_c1_cache_key_and_hit | öldü | test_c1_cache_key_and_hit |
+| 21 | NROY cut I <= cutoff -> I <= cutoff/3 | kaldı | - | öldü | test_final_region_when_no_design_is_likely_to_meet_the_requirements[objectives1] | öldü | test_nroy_keeps_exactly_the_points_within_the_cutoff |
+| 22 | near-optimal tolerance max(|best|, std) -> |best| | öldü | test_n4_candidates_are_good_and_spread | öldü | test_n4_candidates_are_good_and_spread | öldü | test_n4_candidates_are_good_and_spread |
+| 23 | range-edge margin lo <= margin -> lo < 0 | öldü | test_region_summaries | öldü | test_range_edge_is_flagged_only_where_the_range_cuts_the_region | öldü | test_region_summaries |
+| 24 | hidden-constraint threshold log 0.5 -> log 0.05 | kaldı | - | öldü | test_no_new_run_where_failure_is_more_likely | öldü | test_no_new_run_where_failure_is_more_likely |
+
+datawiz tablo.denetle: 2 bulgu
+- [BİLGİ] 'son: sonuç' alfabetik sıralı: anlamlı bir büyüklüğe göre sırala (Ehrenberg1977 kural 4)
+- [BİLGİ] 'xfailsiz: sonuç' alfabetik sıralı: anlamlı bir büyüklüğe göre sırala (Ehrenberg1977 kural 4)
+
+## Kapsama
+
+| Modül | ilk: dal kapsaması (%) | ilk: kaçan deyim | ilk: eksik dal | son: dal kapsaması (%) | son: kaçan deyim | son: eksik dal |
+|:---|---:|---:|---:|---:|---:|---:|
+| exploration_runs.py | 90.7 | 12 | 9 | 100.0 | 0 | 0 |
+| acquisition.py | 100.0 | 0 | 0 | 100.0 | 0 | 0 |
+| design_space.py | 100.0 | 0 | 0 | 100.0 | 0 | 0 |
+| exploration.py | 98.8 | 2 | 6 | 100.0 | 0 | 0 |
+| history_matching.py | 100.0 | 0 | 0 | 100.0 | 0 | 0 |
+| surrogate.py | 97.0 | 6 | 6 | 100.0 | 0 | 0 |
+
+datawiz tablo.denetle: 0 bulgu
+
+## Modülerlik
+
+| Modül | taban: satır | taban: en büyük karmaşıklık | şimdi: satır | şimdi: fonksiyon | şimdi: en uzun fonksiyon (satır) | şimdi: en büyük karmaşıklık | şimdi: 10'u aşan |
+|:---|---:|---:|---:|---:|---:|---:|---:|
+| design_space | — | — | 208 | 16 | 21 | 6 | 0 |
+| history_matching | — | — | 196 | 14 | 16 | 7 | 0 |
+| surrogate | 436 | 16 | 505 | 32 | 50 | 9 | 0 |
+| acquisition | 165 | 5 | 199 | 15 | 17 | 5 | 0 |
+| exploration | 888 | 15 | 834 | 54 | 64 | 8 | 0 |
+| exploration_runs | 254 | 7 | 266 | 21 | 25 | 7 | 0 |
+
+datawiz tablo.denetle: 0 bulgu

@@ -1,0 +1,12 @@
+K1 final measurement, 2026-12-02 17:06:21 +0300: python -m coverage run --branch --include=<six slice modules> -m pytest <slice tests> -m 'not slow'
+pytest: 223 passed, 10 xfailed in 275.76s (0:04:35)
+Name                                             Stmts   Miss Branch BrPart  Cover   Missing
+--------------------------------------------------------------------------------------------
+src\toporlogy\execution\exploration_runs.py        178      0     48      0   100%
+src\toporlogy\optimization\acquisition.py          122      0     28      0   100%
+src\toporlogy\optimization\design_space.py         130      0     52      0   100%
+src\toporlogy\optimization\exploration.py          542      0    150      0   100%
+src\toporlogy\optimization\history_matching.py     110      0     50      0   100%
+src\toporlogy\optimization\surrogate.py            321      0     80      0   100%
+--------------------------------------------------------------------------------------------
+TOTAL                                             1403      0    408      0   100%

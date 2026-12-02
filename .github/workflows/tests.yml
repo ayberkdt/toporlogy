@@ -44,7 +44,16 @@ jobs:
           python -m pip install -e ".[post,dev]"
 
       - name: Ruff
-        run: python -m ruff check src/toporlogy tests/toporlogy
+        run: python -m ruff check .
+
+      # docs/olcumler/kesif_saglamlik.md (Modularity): the exploration slice keeps McCabe complexity <= 10 and a
+      # docstring on every public class, function and method
+      - name: Ruff (exploration slice gate)
+        run: >-
+          python -m ruff check --isolated --select C901,D1 --config "lint.mccabe.max-complexity = 10"
+          src/toporlogy/optimization/design_space.py src/toporlogy/optimization/history_matching.py
+          src/toporlogy/optimization/surrogate.py src/toporlogy/optimization/acquisition.py
+          src/toporlogy/optimization/exploration.py src/toporlogy/execution/exploration_runs.py
 
       - name: Tests (not slow)
         env:

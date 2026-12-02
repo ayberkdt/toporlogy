@@ -20,7 +20,9 @@ from scipy.stats import qmc
 
 from toporlogy.execution.exploration_runs import ConfigEvaluator, RunCache
 from toporlogy.optimization import acquisition as acq
+from toporlogy.optimization import design_space as DS
 from toporlogy.optimization import exploration as E
+from toporlogy.optimization import history_matching as HM
 from toporlogy.optimization.surrogate import CoKriging, GaussianProcess
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -40,8 +42,8 @@ def borehole(X: np.ndarray) -> np.ndarray:
     return 2 * np.pi * Tu * (Hu - Hl) / (lr * (1 + 2 * L * Tu / (lr * rw**2 * Kw) + Tu / Tl))
 
 
-def space_of(b: np.ndarray) -> E.DesignSpace:
-    return E.DesignSpace(tuple(E.DesignVariable(f"x{j}", float(lo), float(hi)) for j, (lo, hi) in enumerate(b)))
+def space_of(b: np.ndarray) -> DS.DesignSpace:
+    return DS.DesignSpace(tuple(DS.DesignVariable(f"x{j}", float(lo), float(hi)) for j, (lo, hi) in enumerate(b)))
 
 
 def held_out(b: np.ndarray, n: int = 1000) -> np.ndarray:
@@ -94,7 +96,7 @@ def part1() -> dict:
         ego.append(min(e.outputs["f"] for e in res.evaluations) - 0.397887)
         lhs.append(float(branin(sp.values(sp.maximin_lhs(30, s))).min()) - 0.397887)
     out["A3_gap"] = {"ego": ego, "lhs": lhs, "ego_median": float(np.median(ego)), "lhs_median": float(np.median(lhs))}
-    res = E.explore(sp, ev, budget=35, objectives=[E.Objective("f")], requirements=[E.Requirement("g", lower=10.0)],
+    res = E.explore(sp, ev, budget=35, objectives=[E.Objective("f")], requirements=[HM.Requirement("g", lower=10.0)],
                     n_initial=10, batch=1, candidates=0, sensitivity=False)
     best = min(e.outputs["f"] for e in res.evaluations if e.outputs["g"] >= 10.0)
     g1, g2 = np.meshgrid(np.linspace(-5, 10, 400), np.linspace(0, 15, 400))
@@ -106,14 +108,14 @@ def part1() -> dict:
     Y = np.array([0.35, 0.35]) + np.array([0.15, 0.2]) * np.random.default_rng(11).standard_normal((200_000, 2))
     v = acq.hypervolume_improvement_2d(Y, front, [1, 1])
     out["A6c"] = {"qmc": float(q), "mc": float(v.mean()), "se": float(v.std(ddof=1) / np.sqrt(len(v)))}
-    req = E.Requirement("f", upper=20.0)
+    req = HM.Requirement("f", upper=20.0)
     res = E.explore(sp, ev, budget=40, requirements=[req], candidates=0, sensitivity=False)
     V = sp.values(qmc.Sobol(2, scramble=True, seed=123).random(2**15)[:20000])
     acc = branin(V) <= 20.0
     keep = res.implausibility(V) <= 3.0
     out["N1"] = {"true_fraction": float(acc.mean()), "nroy_fraction": float(keep.mean()),
                  "retained": float(keep[acc].mean()), "waves": [w["nroy_fraction"] for w in res.waves]}
-    sp5 = E.DesignSpace(tuple(E.DesignVariable(f"x{j}", 0.0, 1.0) for j in range(1, 6)))
+    sp5 = DS.DesignSpace(tuple(DS.DesignVariable(f"x{j}", 0.0, 1.0) for j in range(1, 6)))
     res = E.explore(sp5, lambda pts, f: [{"outputs": {"y": float(np.sin(2 * np.pi * p["x1"]) + p["x2"] ** 2)}}
                                          for p in pts], budget=60, n_initial=60, objectives=[E.Objective("y")],
                     candidates=0)
@@ -123,13 +125,13 @@ def part1() -> dict:
 
 def part2(cache_root: Path) -> dict:
     raw = yaml.safe_load((ROOT / "examples" / "mbb2d.yaml").read_text(encoding="utf-8"))
-    space = E.DesignSpace((E.DesignVariable("constraints.0.upper", 0.25, 0.6),
-                           E.DesignVariable("chain.0.rmin", 1.2, 3.5)))
+    space = DS.DesignSpace((DS.DesignVariable("constraints.0.upper", 0.25, 0.6),
+                           DS.DesignVariable("chain.0.rmin", 1.2, 3.5)))
     ev = ConfigEvaluator(raw, RunCache(cache_root), fidelity_overrides={"low": ["run.max_iter=25"], "high": []},
                          source="examples/mbb2d.yaml")
     t0 = time.perf_counter()
     res = E.explore(space, ev, budget=30, high_budget=10, objectives=[E.Objective("volume")],
-                    requirements=[E.Requirement("objective", upper=300.0)], candidates=3, batch=4, seed=0)
+                    requirements=[HM.Requirement("objective", upper=300.0)], candidates=3, batch=4, seed=0)
     wall = time.perf_counter() - t0
     rows = []
     for e in res.evaluations:

@@ -117,3 +117,90 @@ def test_parsers() -> None:
         X.parse_requirement("objective < 3")
     with pytest.raises(ConfigError):
         X.parse_variable("a=1:2:cubic")
+
+
+# ------------------------------------------------------------------- L2t, L3t of kesif_saglamlik_onkayit.md
+BASE = ["explore", str(MBB), "--set", "domain.shape=[30,10]", "--set", "run.max_iter=30",
+        "--var", "constraints.0.upper=0.3:0.6", "--minimize", "objective"]
+
+
+def test_l2t_cli_keeps_the_record_when_too_few_runs_succeed(tmp_path, capsys, monkeypatch) -> None:
+    import toporlogy.execution.runner as R
+
+    def broken(setup, folder, source=None, overrides=()):
+        raise RuntimeError("solver crashed")
+
+    monkeypatch.setattr(R, "run_setup", broken)
+    code = main([*BASE, "--budget", "8", "--candidates", "1", "--cache", str(tmp_path / "c"), "--out",
+                 str(tmp_path / "a")])
+    out = capsys.readouterr().out
+    assert code == 1
+    rec = json.loads((tmp_path / "a" / "exploration.json").read_text(encoding="utf-8"))
+    assert "0 successful analyses of 7" in rec["final"]["stopped"]
+    assert len(rec["evaluations"]) == 7 and (tmp_path / "a" / "samples.csv").is_file()
+    assert "RESULT        exploration stopped: 0 successful analyses of 7" in out
+    assert "7 failed" in out and "NEXT" in out
+
+
+def test_l3t_cli_keeps_the_record_when_the_bridge_fails(tmp_path, capsys, monkeypatch) -> None:
+    import toporlogy.execution.runner as R
+    fake = FakeRunner()
+
+    def cheap_only(setup, folder, source=None, overrides=()):
+        if "run.max_iter=31" in overrides:
+            raise RuntimeError("expensive solver crashed")
+        return fake(setup, folder, source, overrides)
+
+    monkeypatch.setattr(R, "run_setup", cheap_only)
+    code = main([*BASE, "--budget", "8", "--candidates", "1", "--high-budget", "5", "--high", "run.max_iter=31",
+                 "--cache", str(tmp_path / "c"), "--out", str(tmp_path / "a")])
+    out = capsys.readouterr().out
+    assert code == 1
+    rec = json.loads((tmp_path / "a" / "exploration.json").read_text(encoding="utf-8"))
+    assert "co-Kriging needs 4" in rec["final"]["stopped"]
+    assert [e["fidelity"] for e in rec["evaluations"]].count("high") == 4
+    assert "exploration stopped" in out
+
+
+# ------------------------------------------------------------------- K1 additions (POST HOC: added after the first
+# coverage measurement, kesif_saglamlik_kapsama_ilk.txt, found these paths unexercised)
+def test_run_outputs_leave_out_missing_and_non_numeric_values() -> None:
+    s = {"objective": 3, "iterations": True, "seconds": None, "grey_fraction": "n/a", "max_violation": 0.0,
+         "constraints": [{"name": "volume", "value": 0.4}, {"name": "stress", "value": None}]}
+    assert X.run_outputs(s) == {"objective": 3.0, "max_violation": 0.0, "volume": 0.4}
+
+
+def test_cache_refuses_an_unknown_policy_and_skips_incomplete_entries(tmp_path) -> None:
+    with pytest.raises(ValueError, match="reuse"):
+        X.RunCache(tmp_path, reuse="always")
+    resolved = resolve(raw())
+    other = X.RunCache(tmp_path, code="A" * 64)
+    f = other.prepare(resolved)                               # a run that never finished: no cache_entry.json
+    (f / "summary.json").write_text("{}", encoding="utf-8")
+    assert X.RunCache(tmp_path, reuse="any-code", code="B" * 64).lookup(resolved) is None
+    (f / "leftover.txt").write_text("x", encoding="utf-8")
+    again = other.prepare(resolved)                           # an incomplete earlier attempt is removed
+    assert again == f and list(f.iterdir()) == []
+
+
+def test_evaluator_records_config_errors_and_runner_failures_without_a_callback(tmp_path) -> None:
+    import toporlogy.execution.runner as R
+
+    def crash(setup, folder, source=None, overrides=()):
+        raise RuntimeError("solver crashed")
+
+    default = X.ConfigEvaluator(raw(), X.RunCache(tmp_path, code="A" * 64))
+    assert default.runner is R.run_setup
+    ev = X.ConfigEvaluator(raw(), X.RunCache(tmp_path, code="A" * 64), runner=crash)
+    bad, failed = ev([{"run.max_iter": -5}, {"constraints.0.upper": 0.4}], "high")
+    assert bad["status"] == "failed" and bad["note"].startswith("config error: ") and "max_iter" in bad["note"]
+    assert failed["status"] == "failed" and failed["note"] == "RuntimeError: solver crashed"
+    assert ev.stats["failed"] == 2 and ev.stats["runs"] == 0
+
+
+def test_parser_refusals() -> None:
+    assert X.parse_requirement("stress >= 2").lower == 2.0
+    for text, flag in (("chain.0.rmin", "--var"), ("a<=1~x", "--require"), ("a<=one", "--require")):
+        call = X.parse_variable if flag == "--var" else X.parse_requirement
+        with pytest.raises(ConfigError, match=flag):
+            call(text)

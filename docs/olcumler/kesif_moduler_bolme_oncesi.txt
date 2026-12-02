@@ -1,0 +1,11 @@
+Modularity before the split of _check_inputs and _final_region (2026-12-02), reconstructed 2026-12-02 16:32
+The first run of kesif_moduler.py (about 15:40) reported:
+  exploration  _check_inputs 17, _final_region 11 (above 10); every other slice function <= 10
+kesif_moduler.txt was overwritten by the run after the split. Reconstruction: the working-tree exploration.py with
+the two helpers _near_optimal_set/_pareto_set inlined back and _check_problem/_check_counts/_check_settings merged
+back, from the verbatim text of both functions read before the split. ruff on the reconstruction:
+  python -m ruff check --isolated --select C901 --config "lint.mccabe.max-complexity = 10" <reconstruction>
+  exploration.py:356:5: C901 `_final_region` is too complex (11 > 10)
+  exploration.py:615:5: C901 `_check_inputs` is too complex (17 > 10)
+Found 2 errors.
+Same line numbers (356, 615) and values as the first run. The reconstruction is kept as kesif_moduler_bolme_oncesi_exploration.py.txt, SHA-256 c3c2ed56fe6514ba1c91e1ab5c0518c2f17e89ef275883a8ebf03673f59b6657

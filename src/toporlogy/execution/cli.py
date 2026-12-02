@@ -611,7 +611,8 @@ def cmd_explore(a: argparse.Namespace) -> int:
 
     from toporlogy.execution.exploration_runs import (STANDARD_OUTPUTS, ConfigEvaluator, RunCache, config_hash,
                                                       objectives_from, parse_requirement, parse_variable)
-    from toporlogy.optimization.exploration import DesignSpace, explore
+    from toporlogy.optimization.design_space import DesignSpace
+    from toporlogy.optimization.exploration import explore
 
     src = Path(a.config)
     raw = read_config(src)
@@ -714,6 +715,17 @@ def cmd_explore(a: argparse.Namespace) -> int:
         writer.writerow(head)
         writer.writerows(rows)
     fin = res.final
+    runs_line = (f"{ev.stats['runs']} new, {ev.stats['cache']} from the cache"
+                 + (f" ({ev.stats['other_code']} made by other code)" if ev.stats["other_code"] else "")
+                 + f", {fin['counts']['failed']} failed, {ev.stats['not_ok_status']} with run status not ok"
+                 + f"  -> {root / 'samples.csv'}")
+    if res.stopped:
+        out()
+        out(kv("RESULT", f"exploration stopped: {res.stopped}"))
+        out(kv("RUNS", runs_line))
+        out(kv("NEXT", f"look at the failed runs in {root / 'samples.csv'}, then {PROG} explore {a.config} ... "
+               "--out <new folder>   (finished runs come from the cache)"))
+        return EXIT_FAIL
     region = fin["region"]
     out()
     out(kv("RANGE", f"not ruled out: {fpct(region['nroy_fraction'])} of the space (implausibility <= 3)"))
@@ -751,14 +763,12 @@ def cmd_explore(a: argparse.Namespace) -> int:
     diag = fin["bridge"]["diagnostics"] if two else fin["exploration"]["diagnostics"]
     out(kv("SURROGATE", "  ".join(f"{k}: Q2 {v['q2']:.3f}{'' if v['trustworthy'] else ' (not trustworthy)'}"
                                   for k, v in diag.items())
-           + ("  rho " + " ".join(f"{k} {r:.3g}" for k, r in fin["bridge"]["rho"].items()) if two else "")))
+           + ("  rho " + " ".join(f"{k} {'-' if r is None else f'{r:.3g}'}" for k, r in fin["bridge"]["rho"].items())
+              if two else "")))
     inactive = fin.get("sensitivity", {}).get("inactive")
     if inactive:
         out(kv("SCREENING", f"no visible effect (total Sobol index < 0.01): {', '.join(inactive)}"))
-    out(kv("RUNS", f"{ev.stats['runs']} new, {ev.stats['cache']} from the cache"
-           + (f" ({ev.stats['other_code']} made by other code)" if ev.stats["other_code"] else "")
-           + f", {fin['counts']['failed']} failed, {ev.stats['not_ok_status']} with run status not ok"
-           + f"  -> {root / 'samples.csv'}"))
+    out(kv("RUNS", runs_line))
     best = fin.get("best_verified")
     if best is None:
         why = ("the requirements look unreachable in this space" if not region.get("reachable")

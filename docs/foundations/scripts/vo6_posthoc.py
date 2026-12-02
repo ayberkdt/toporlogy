@@ -5,19 +5,21 @@ import json
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests" / "toporlogy")]
-import numpy as np
-import torch
-import test_viscoelastic_topology as T
-from toporlogy.fem.mesh.mesh import rectangle
-from toporlogy.optimization.viscoelastic_topology import ViscoelasticStructure, optimize_viscoelastic
+import numpy as np  # noqa: E402 -- the imports below need the sys.path entries above
+import torch  # noqa: E402
+import test_viscoelastic_topology as T  # noqa: E402
+from toporlogy.fem.mesh.mesh import rectangle  # noqa: E402
+from toporlogy.optimization.viscoelastic_topology import ViscoelasticStructure, optimize_viscoelastic  # noqa: E402
 nx, ny = 30, 10
-mb = rectangle(nx, ny, float(nx), float(ny)); P = mb.points
+mb = rectangle(nx, ny, float(nx), float(ny))
+P = mb.points
 left = np.flatnonzero(np.isclose(P[:, 0], 0.0))
 corner = int(np.flatnonzero(np.isclose(P[:, 0], nx) & np.isclose(P[:, 1], 0.0))[0])
 fx = np.concatenate([2 * left, [2 * corner + 1]])
 tl = int(np.flatnonzero(np.isclose(P[:, 0], 0.0) & np.isclose(P[:, 1], ny))[0])
 times = np.concatenate([[0.0], np.logspace(-1, 2, 12)])
-ld = np.zeros((len(times), mb.n_nodes * 2)); ld[:, 2 * tl + 1] = -1.0
+ld = np.zeros((len(times), mb.n_nodes * 2))
+ld[:, 2 * tl + 1] = -1.0
 s2 = ViscoelasticStructure(mb, T._nonprop(), times, ld, fx)
 def J(xp, i):
     with torch.no_grad():

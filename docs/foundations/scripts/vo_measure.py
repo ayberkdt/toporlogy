@@ -1,4 +1,5 @@
-"""Measured values of VO1-VO6 (docs/foundations/prereg/VO_viscoelastic_topology.md) -> docs/foundations/VO_measurements.json.
+"""Measured values of VO1-VO6 (docs/foundations/prereg/VO_viscoelastic_topology.md)
+-> docs/foundations/VO_measurements.json.
 
     python docs/foundations/scripts/vo_measure.py
 """

@@ -1,0 +1,430 @@
+{
+ "fetched": "2026-12-02 15:43:45 +0300",
+ "source": "https://api.crossref.org/works/<doi>",
+ "records": {
+  "Jones1998": {
+   "doi": "10.1023/A:1008306431147",
+   "title_matches": true,
+   "title": "Efficient Global Optimization of Expensive Black-Box Functions",
+   "authors": [
+    "Jones, Donald R.",
+    "Schonlau, Matthias",
+    "Welch, William J."
+   ],
+   "editors": [],
+   "container": "Journal of Global Optimization",
+   "volume": "13",
+   "issue": "4",
+   "pages": "455-492",
+   "year": 1998,
+   "publisher": "Springer Science and Business Media LLC",
+   "type": "journal-article",
+   "isbn": null
+  },
+  "Schonlau1998": {
+   "doi": "10.1214/lnms/1215456182",
+   "title_matches": true,
+   "title": "Global versus local search in constrained optimization of computer models",
+   "authors": [
+    "Schonlau, Matthias",
+    "Welch, William J.",
+    "Jones, Donald R."
+   ],
+   "editors": [],
+   "container": "Institute of Mathematical Statistics Lecture Notes - Monograph Series New developments and applications in experimental design",
+   "volume": null,
+   "issue": null,
+   "pages": "11-25",
+   "year": 1998,
+   "publisher": "Institute of Mathematical Statistics",
+   "type": "book-chapter",
+   "isbn": [
+    "0940600463"
+   ]
+  },
+  "Dubrule1983": {
+   "doi": "10.1007/BF01033232",
+   "title_matches": true,
+   "title": "Cross validation of kriging in a unique neighborhood",
+   "authors": [
+    "Dubrule, Olivier"
+   ],
+   "editors": [],
+   "container": "Journal of the International Association for Mathematical Geology",
+   "volume": "15",
+   "issue": "6",
+   "pages": "687-699",
+   "year": 1983,
+   "publisher": "Springer Science and Business Media LLC",
+   "type": "journal-article",
+   "isbn": null
+  },
+  "Harville1977": {
+   "doi": "10.1080/01621459.1977.10480998",
+   "title_matches": true,
+   "title": "Maximum Likelihood Approaches to Variance Component Estimation and to Related Problems",
+   "authors": [
+    "Harville, David A."
+   ],
+   "editors": [],
+   "container": "Journal of the American Statistical Association",
+   "volume": "72",
+   "issue": "358",
+   "pages": "320-338",
+   "year": 1977,
+   "publisher": "Informa UK Limited",
+   "type": "journal-article",
+   "isbn": null
+  },
+  "Roustant2012": {
+   "doi": "10.18637/jss.v051.i01",
+   "title_matches": true,
+   "title": "DiceKriging , DiceOptim : Two R Packages for the Analysis of Computer Experiments by Kriging-Based Metamodeling and Optimization",
+   "authors": [
+    "Roustant, Olivier",
+    "Ginsbourger, David",
+    "Deville, Yves"
+   ],
+   "editors": [],
+   "container": "Journal of Statistical Software",
+   "volume": "51",
+   "issue": "1",
+   "pages": null,
+   "year": 2012,
+   "publisher": "Foundation for Open Access Statistic",
+   "type": "journal-article",
+   "isbn": null
+  },
+  "KennedyOHagan2000": {
+   "doi": "10.1093/biomet/87.1.1",
+   "title_matches": true,
+   "title": "Predicting the output from a complex computer code when fast approximations are available",
+   "authors": [
+    "Kennedy, M."
+   ],
+   "editors": [],
+   "container": "Biometrika",
+   "volume": "87",
+   "issue": "1",
+   "pages": "1-13",
+   "year": 2000,
+   "publisher": "Oxford University Press (OUP)",
+   "type": "journal-article",
+   "isbn": null
+  },
+  "LeGratietGarnier2014": {
+   "doi": "10.1615/Int.J.UncertaintyQuantification.2014006914",
+   "title_matches": true,
+   "title": "RECURSIVE CO-KRIGING MODEL FOR DESIGN OF COMPUTER EXPERIMENTS WITH MULTIPLE LEVELS OF FIDELITY",
+   "authors": [
+    "Le Gratiet, Loic",
+    "Garnier, Josselin"
+   ],
+   "editors": [],
+   "container": "International Journal for Uncertainty Quantification",
+   "volume": "4",
+   "issue": "5",
+   "pages": "365-386",
+   "year": 2014,
+   "publisher": "Begell House",
+   "type": "journal-article",
+   "isbn": null
+  },
+  "Loeppky2009": {
+   "doi": "10.1198/TECH.2009.08040",
+   "title_matches": true,
+   "title": "Choosing the Sample Size of a Computer Experiment: A Practical Guide",
+   "authors": [
+    "Loeppky, Jason L.",
+    "Sacks, Jerome",
+    "Welch, William J."
+   ],
+   "editors": [],
+   "container": "Technometrics",
+   "volume": "51",
+   "issue": "4",
+   "pages": "366-376",
+   "year": 2009,
+   "publisher": "Informa UK Limited",
+   "type": "journal-article",
+   "isbn": null
+  },
+  "Pukelsheim1994": {
+   "doi": "10.1080/00031305.1994.10476030",
+   "title_matches": true,
+   "title": "The Three Sigma Rule",
+   "authors": [
+    "Pukelsheim, Friedrich"
+   ],
+   "editors": [],
+   "container": "The American Statistician",
+   "volume": "48",
+   "issue": "2",
+   "pages": "88-91",
+   "year": 1994,
+   "publisher": "Informa UK Limited",
+   "type": "journal-article",
+   "isbn": null
+  },
+  "Vernon2010": {
+   "doi": "10.1214/10-BA524",
+   "title_matches": true,
+   "title": "Galaxy formation: a Bayesian uncertainty analysis",
+   "authors": [
+    "Vernon, Ian",
+    "Goldstein, Michael",
+    "Bower, Richard G."
+   ],
+   "editors": [],
+   "container": "Bayesian Analysis",
+   "volume": "5",
+   "issue": "4",
+   "pages": "619-669",
+   "year": 2010,
+   "publisher": "Institute of Mathematical Statistics",
+   "type": "journal-article",
+   "isbn": null
+  },
+  "Emmerich2006": {
+   "doi": "10.1109/TEVC.2005.859463",
+   "title_matches": true,
+   "title": "Single- and multiobjective evolutionary optimization assisted by Gaussian random field metamodels",
+   "authors": [
+    "Emmerich, M.T.M.",
+    "Giannakoglou, K.C.",
+    "Naujoks, B."
+   ],
+   "editors": [],
+   "container": "IEEE Transactions on Evolutionary Computation",
+   "volume": "10",
+   "issue": "4",
+   "pages": "421-439",
+   "year": 2006,
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "type": "journal-article",
+   "isbn": null
+  },
+  "Ginsbourger2010": {
+   "doi": "10.1007/978-3-642-10701-6_6",
+   "title_matches": true,
+   "title": "Kriging Is Well-Suited to Parallelize Optimization",
+   "authors": [
+    "Ginsbourger, David",
+    "Le Riche, Rodolphe",
+    "Carraro, Laurent"
+   ],
+   "editors": [],
+   "container": "Adaptation Learning and Optimization Computational Intelligence in Expensive Optimization Problems",
+   "volume": null,
+   "issue": null,
+   "pages": "131-162",
+   "year": 2010,
+   "publisher": "Springer Berlin Heidelberg",
+   "type": "book-chapter",
+   "isbn": [
+    "9783642107009",
+    "9783642107016"
+   ]
+  },
+  "MorrisMitchell1995": {
+   "doi": "10.1016/0378-3758(94)00035-T",
+   "title_matches": true,
+   "title": "Exploratory designs for computational experiments",
+   "authors": [
+    "Morris, Max D.",
+    "Mitchell, Toby J."
+   ],
+   "editors": [],
+   "container": "Journal of Statistical Planning and Inference",
+   "volume": "43",
+   "issue": "3",
+   "pages": "381-402",
+   "year": 1995,
+   "publisher": "Elsevier BV",
+   "type": "journal-article",
+   "isbn": null
+  },
+  "Saltelli2010": {
+   "doi": "10.1016/j.cpc.2009.09.018",
+   "title_matches": true,
+   "title": "Variance based sensitivity analysis of model output. Design and estimator for the total sensitivity index",
+   "authors": [
+    "Saltelli, Andrea",
+    "Annoni, Paola",
+    "Azzini, Ivano",
+    "Campolongo, Francesca",
+    "Ratto, Marco",
+    "Tarantola, Stefano"
+   ],
+   "editors": [],
+   "container": "Computer Physics Communications",
+   "volume": "181",
+   "issue": "2",
+   "pages": "259-270",
+   "year": 2010,
+   "publisher": "Elsevier BV",
+   "type": "journal-article",
+   "isbn": null
+  },
+  "ZitzlerThiele1999": {
+   "doi": "10.1109/4235.797969",
+   "title_matches": true,
+   "title": "Multiobjective evolutionary algorithms: a comparative case study and the strength Pareto approach",
+   "authors": [
+    "Zitzler, E.",
+    "Thiele, L."
+   ],
+   "editors": [],
+   "container": "IEEE Transactions on Evolutionary Computation",
+   "volume": "3",
+   "issue": "4",
+   "pages": "257-271",
+   "year": 1999,
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "type": "journal-article",
+   "isbn": null
+  },
+  "Forrester2008": {
+   "doi": "10.1002/9780470770801",
+   "title_matches": true,
+   "title": "Engineering Design via Surrogate Modelling",
+   "authors": [
+    "Forrester, Alexander I. J.",
+    "Sóbester, András",
+    "Keane, Andy J."
+   ],
+   "editors": [],
+   "container": "",
+   "volume": null,
+   "issue": null,
+   "pages": null,
+   "year": 2008,
+   "publisher": "Wiley",
+   "type": "monograph",
+   "isbn": [
+    "9780470060681",
+    "9780470770801"
+   ]
+  },
+  "Morris1993": {
+   "doi": "10.1080/00401706.1993.10485320",
+   "title_matches": true,
+   "title": "Bayesian Design and Analysis of Computer Experiments: Use of Derivatives in Surface Prediction",
+   "authors": [
+    "Morris, Max D.",
+    "Mitchell, Toby J.",
+    "Ylvisaker, Donald"
+   ],
+   "editors": [],
+   "container": "Technometrics",
+   "volume": "35",
+   "issue": "3",
+   "pages": "243-255",
+   "year": 1993,
+   "publisher": "Informa UK Limited",
+   "type": "journal-article",
+   "isbn": null
+  },
+  "Stein1999": {
+   "doi": "10.1007/978-1-4612-1494-6",
+   "title_matches": true,
+   "title": "Interpolation of Spatial Data",
+   "authors": [
+    "Stein, Michael L."
+   ],
+   "editors": [],
+   "container": "Springer Series in Statistics",
+   "volume": null,
+   "issue": null,
+   "pages": null,
+   "year": 1999,
+   "publisher": "Springer New York",
+   "type": "book",
+   "isbn": [
+    "9781461271666",
+    "9781461214946"
+   ]
+  },
+  "Craig1996": {
+   "doi": "10.1093/oso/9780198523567.003.0004",
+   "title_matches": true,
+   "title": "Bayes Linear Strategies for Matching Hydrocarbon Reservoir History",
+   "authors": [
+    "Craig, P S",
+    "Goldstein, M",
+    "Seheult, A H",
+    "Smith, J A"
+   ],
+   "editors": [],
+   "container": "Bayesian Statistics 5",
+   "volume": null,
+   "issue": null,
+   "pages": "69-96",
+   "year": 1996,
+   "publisher": "Oxford University PressOxford",
+   "type": "book-chapter",
+   "isbn": [
+    "9780198523567",
+    "9781383023947"
+   ]
+  },
+  "McCabe1976": {
+   "doi": "10.1109/TSE.1976.233837",
+   "title_matches": true,
+   "title": "A Complexity Measure",
+   "authors": [
+    "McCabe, T.J."
+   ],
+   "editors": [],
+   "container": "IEEE Transactions on Software Engineering",
+   "volume": "SE-2",
+   "issue": "4",
+   "pages": "308-320",
+   "year": 1976,
+   "publisher": "Institute of Electrical and Electronics Engineers (IEEE)",
+   "type": "journal-article",
+   "isbn": null
+  }
+ },
+ "arxiv_source": "https://arxiv.org/abs/<id> (citation_* meta tags)",
+ "arxiv": {
+  "Ament2023": {
+   "arxiv": "2310.20708v2",
+   "title_matches": true,
+   "title": "Unexpected Improvements to Expected Improvement for Bayesian Optimization",
+   "authors": [
+    "Ament, Sebastian",
+    "Daulton, Samuel",
+    "Eriksson, David",
+    "Balandat, Maximilian",
+    "Bakshy, Eytan"
+   ],
+   "date": "2023/10/31",
+   "online_date": "2024/01/18",
+   "year": 2023
+  },
+  "LeGratiet2013": {
+   "arxiv": "1210.0686v3",
+   "title_matches": true,
+   "title": "Recursive co-kriging model for Design of Computer experiments with multiple levels of fidelity with an application to hydrodynamic",
+   "authors": [
+    "Gratiet, Loic Le"
+   ],
+   "date": "2012/10/02",
+   "online_date": "2013/01/10",
+   "year": 2012
+  },
+  "GramacyLee2011": {
+   "arxiv": "1004.4027",
+   "title_matches": true,
+   "title": "Optimization Under Unknown Constraints",
+   "authors": [
+    "Gramacy, Robert B.",
+    "Lee, Herbert K. H."
+   ],
+   "date": "2010/04/22",
+   "online_date": "2010/07/05",
+   "year": 2010
+  }
+ }
+}

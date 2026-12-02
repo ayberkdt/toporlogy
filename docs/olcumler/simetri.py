@@ -55,9 +55,10 @@ for row in field["planes"]:
     print(f"{row['axis']} = {row['coordinate']:g}: shift {row['grid_shift_max']:.3f} (§2.3 {r['grid_shift_max']}), "
           f"outside box {row['cells_outside_box']}")
     for k in ("frac", "keep", "xphys"):
-        print(f"   e_sym({k:5s}) = {f[k]['e_sym']:.6f}  (§2.3: {r.get(k, '-')}), mismatch cells {f[k]['mismatch_cells']}")
+        print(f"   e_sym({k:5s}) = {f[k]['e_sym']:.6f}  (§2.3: {r.get(k, '-')}), "
+              f"mismatch cells {f[k]['mismatch_cells']}")
 for what, rows in surface.items():
-    for (a, c), m in zip(planes, rows):
+    for (a, c), m in zip(planes, rows, strict=False):
         print(f"{what:24s} {a} = {c:g}: d_H {m['hausdorff']:.3f}, mean {m['mean']:.3f}, p95 {m['p95']:.3f} "
               f"(bbox diagonal {m['bbox_diagonal']:.1f}, {m['samples']} samples)")
 OUT.write_text(json.dumps({

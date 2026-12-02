@@ -6111,7 +6111,8 @@
   "log_constrained_expected_improvement": "log_constrained_expected_improvement(mu,sd,best_feasible,mu_c,sd_c,upper)",
   "log_expected_improvement": "log_expected_improvement(mu,sd,best)",
   "log_probability_of_feasibility": "log_probability_of_feasibility(mu,sd,upper)",
-  "pareto_front_2d": "pareto_front_2d(F)"
+  "pareto_front_2d": "pareto_front_2d(F)",
+  "pareto_mask_2d": "pareto_mask_2d(F)"
  },
  "toporlogy.optimization.aggregates": {
   "AGGREGATES": "<dict>",
@@ -6313,6 +6314,34 @@
   },
   "norton_update_torch": "norton_update_torch(eps,ecr_n,K,G,dt,A,sigma_ref,n,tol,max_iter)",
   "pnorm_creep_strain": "pnorm_creep_strain(result,P)"
+ },
+ "toporlogy.optimization.design_space": {
+  "DesignSpace": {
+   "attrs": [
+    "as_dicts",
+    "dim",
+    "maximin_lhs",
+    "names",
+    "pool",
+    "snap",
+    "unit",
+    "values"
+   ],
+   "class": "DesignSpace"
+  },
+  "DesignVariable": {
+   "attrs": [
+    "kind",
+    "log",
+    "unit",
+    "value"
+   ],
+   "class": "DesignVariable"
+  },
+  "MIN_SEPARATION": "<float>",
+  "RESOLUTION": "<int>",
+  "VARIABLE_KINDS": "<tuple>",
+  "select_diverse": "select_diverse(U,k,first,chosen)"
  },
  "toporlogy.optimization.diagnostics": {
   "field_symmetry": "field_symmetry(domain,fields,axis,coordinate,threshold)",
@@ -6545,29 +6574,6 @@
   "omega_squared_factor": "omega_squared_factor(E_unit,rho_unit,length_unit)"
  },
  "toporlogy.optimization.exploration": {
-  "DEFAULT_CUTOFF": "<float>",
-  "DesignSpace": {
-   "attrs": [
-    "as_dicts",
-    "dim",
-    "maximin_lhs",
-    "names",
-    "pool",
-    "snap",
-    "unit",
-    "values"
-   ],
-   "class": "DesignSpace"
-  },
-  "DesignVariable": {
-   "attrs": [
-    "kind",
-    "log",
-    "unit",
-    "value"
-   ],
-   "class": "DesignVariable"
-  },
   "ExplorationResult": {
    "attrs": [
     "as_dict",
@@ -6575,6 +6581,7 @@
     "cutoff",
     "implausibility",
     "predict",
+    "stopped",
     "surrogates",
     "table",
     "to_json"
@@ -6590,9 +6597,9 @@
    ],
    "class": "ExplorationRun"
   },
+  "FAILED": "<str>",
   "FIDELITIES": "<tuple>",
   "INACTIVE_TOTAL_INDEX": "<float>",
-  "MIN_SEPARATION": "<float>",
   "Objective": {
    "attrs": [
     "sense",
@@ -6600,9 +6607,15 @@
    ],
    "class": "Objective"
   },
-  "RESOLUTION": "<int>",
+  "SUCCESS": "<str>",
+  "explore": "explore(space,evaluate,budget,objectives,requirements,n_initial,batch,candidates,high_budget,cutoff,near_optimal,kernel,seed,n_starts,pool_size,sensitivity,min_separation,callback)"
+ },
+ "toporlogy.optimization.history_matching": {
+  "DEFAULT_CUTOFF": "<float>",
+  "EDGE_SPAN": "<float>",
   "Requirement": {
    "attrs": [
+    "bounds",
     "describe",
     "discrepancy",
     "lower",
@@ -6611,10 +6624,13 @@
    ],
    "class": "Requirement"
   },
-  "VARIABLE_KINDS": "<tuple>",
-  "explore": "explore(space,evaluate,budget,objectives,requirements,n_initial,batch,candidates,high_budget,cutoff,near_optimal,kernel,seed,n_starts,pool_size,sensitivity,min_separation,callback)",
+  "box_share": "box_share(U)",
   "implausibility": "implausibility(mu,sd,requirements)",
-  "select_diverse": "select_diverse(U,k,first)"
+  "log_misclassification_probability": "log_misclassification_probability(mu,sd,requirements)",
+  "log_probability_met": "log_probability_met(mu,sd,requirements)",
+  "misclassification_probability": "misclassification_probability(mu,sd,requirements)",
+  "range_edges": "range_edges(space,U,margin)",
+  "region_box": "region_box(space,U)"
  },
  "toporlogy.optimization.homogenization_responses": {
   "EffectivePoisson": {

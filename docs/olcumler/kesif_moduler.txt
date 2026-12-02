@@ -1,0 +1,14 @@
+Modularity of the exploration slice: ff61a48 -> working tree (McCabe limit 10)
+
+before: import cycle among slice modules: no
+  surrogate            436 lines  29 functions   9 public  length max  70 median   5.0  complexity max 16 median  1.0  above 10: [('fit', 16)]  imports []
+  acquisition          165 lines  10 functions   8 public  length max  20 median  10.5  complexity max  5 median  2.0  above 10: -  imports []
+  exploration          888 lines  59 functions  15 public  length max 112 median   6.0  complexity max 15 median  2.0  above 10: [('explore', 15), ('final_region', 11)]  imports ['acquisition', 'surrogate']
+  exploration_runs     254 lines  21 functions  10 public  length max  24 median   6.0  complexity max  7 median  2.0  above 10: -  imports ['exploration']
+now: import cycle among slice modules: no
+  design_space         208 lines  16 functions   6 public  length max  21 median   7.0  complexity max  6 median  2.5  above 10: -  imports []
+  history_matching     196 lines  14 functions  10 public  length max  16 median   7.5  complexity max  7 median  2.5  above 10: -  imports ['acquisition', 'design_space']
+  surrogate            505 lines  32 functions   9 public  length max  50 median   7.0  complexity max  9 median  1.0  above 10: -  imports []
+  acquisition          199 lines  15 functions   9 public  length max  17 median   7.0  complexity max  5 median  1.0  above 10: -  imports []
+  exploration          834 lines  54 functions   8 public  length max  64 median   6.0  complexity max  8 median  2.0  above 10: -  imports ['acquisition', 'design_space', 'history_matching', 'surrogate']
+  exploration_runs     266 lines  21 functions  10 public  length max  25 median   7.0  complexity max  7 median  2.0  above 10: -  imports ['design_space', 'exploration', 'history_matching']

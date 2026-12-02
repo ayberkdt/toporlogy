@@ -6,7 +6,16 @@ ile yeniden hesaplandı ve aynı çıktı. Ham kayıt [`kesif.json`](kesif.json)
 koşularının çıktıları [`kesif_ilk_kosu.txt`](kesif_ilk_kosu.txt) ve [`kesif_kosu_2.txt`](kesif_kosu_2.txt).
 §4'teki son eklemelerden sonra, aynı dört dosya CLI, API yüzeyi ve kütük testleriyle birlikte yeniden koşuldu:
 [`kesif_kosu_3.txt`](kesif_kosu_3.txt) ("55 passed, 5 xfailed"). Tam test takımı koşulmadı.
-Ölçülen kod, `bb78e79` (`main`) üstündeki commit edilmemiş çalışma ağacıdır (dal `claude/surrogate-exploration`).
+Ölçülen kod, `bb78e79` (`main`) üstündeki commit edilmemiş çalışma ağacıdır; sonra `ff61a48` olarak commit edildi (dal `claude/surrogate-exploration`).
+
+**Sonraki değişiklikler.** Kod bu ölçümden sonra değişti; ayrıntılar
+[`kesif_saglamlik.md`](kesif_saglamlik.md)'de. `DesignSpace` ile `DesignVariable` `design_space` modülüne,
+`Requirement` ve NROY hesapları `history_matching` modülüne taşındı. Üç kusur düzeltildi: L11'de aralık dışı ızgara
+değeri, iyileştirme adımında başarı kesiminin uygulanmaması ve yanlış sınıflama olasılığının kuyrukta düzleşmesi.
+Bu belgenin sayıları bugünkü kodla yeniden üretildi (2 Aralık 17:33,
+[`kesif_yeniden_uretim.txt`](kesif_yeniden_uretim.txt)): süreler dışında hiçbir sayı değişmedi; kayda yalnız
+`at_range_edge` alanı eklendi. Aşağıdaki test komutu bugün aynı dört dosyada daha çok test topluyor; dilimin güncel
+test sayıları `kesif_saglamlik.md`'de.
 Yeniden üretim depo kökünden yapılır; ölçüm yaklaşık iki dakika sürer:
 
 ```powershell
@@ -152,7 +161,8 @@ Gözlemler:
    sınırının toplam indeksi 0,907, rmin'inki 0,195. Bunlar vekil ortalamasının indeksleridir, analizin değil.
 4. **Yakın-optimal bölge rmin'in alt sınırına dayanıyor** (birim koordinatta 0–0,073). En iyi tasarım verilen
    aralığın dışında olabilir. Bu gözlemden sonra raporlara `at_range_edge` alanı ve CLI uyarısı eklendi (§4).
-   Bu alan `kesif.json`'da yok; değer, oradaki `near_optimal_box`'tan hesaplandı. Ancak rmin'i 1,2'nin altına
+   Bu alan `kesif.json`'da yok; değer, oradaki `near_optimal_box`'tan hesaplandı. Bugünkü kodla yeniden
+   üretilen kayıtta alan var ve aynı sonucu veriyor: `chain.0.rmin`, alt sınır (`kesif_yeniden_uretim.txt`). Ancak rmin'i 1,2'nin altına
    indirmek filtreyi bir eleman boyutunun altına çeker ve dama tahtası desenine yol açabilir. Uyarı, aralığı
    genişletme önerisidir; mühendislik kararı kullanıcıdadır.
 5. **Maliyet.** Aynı 40 analiz pahalı ayarla koşulsaydı yaklaşık 40 × 4,1 s ≈ 165 s sürerdi. Bu sayı ortanca
