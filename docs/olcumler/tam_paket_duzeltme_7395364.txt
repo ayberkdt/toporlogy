@@ -1,0 +1,10 @@
+..........................s............................................. [ 52%]
+................................................................         [100%]
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  pypardiso not installed (ModuleNotFoundError: No module named 'pypardiso'); set TOPORLOGY_PYLIB to test it
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+=========================== short test summary info ===========================
+SKIPPED [1] tests\toporlogy\test_core.py:209: pypardiso not installed (ModuleNotFoundError: No module named 'pypardiso'); set TOPORLOGY_PYLIB to test it
+135 passed, 1 skipped in 21.50s
