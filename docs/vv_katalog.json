@@ -461,9 +461,9 @@
   },
   {
    "id": "nonlinear_elasticity",
-   "residual": "r(u; E) = f_int(u) - f = 0 (total Lagrangian, SVK or neo-Hooke; API: small-strain models of core.constitutive incl. J2 plasticity, design sensitivity by the path adjoint over the load increments)",
-   "tangent": "consistent tangent K_T(u)",
-   "matrix": "symmetric; positive definite only on the stable branch",
+   "residual": "r(u; E) = f_int(u) - f - f_p(u) = 0 (total Lagrangian, SVK or neo-Hooke; f_p an optional follower pressure, fem.follower; API: small-strain models of core.constitutive incl. J2 plasticity, design sensitivity by the path adjoint over the load increments)",
+   "tangent": "consistent tangent K_T(u) - dF_p/du",
+   "matrix": "symmetric without a follower pressure (positive definite only on the stable branch); unsymmetric with one (sparse LU)",
    "solve": "general Newton (solvers.newton) with load steps; arc length / displacement control through continuation_problem (API); one adjoint solve with K_T per case (path-dependent: at most one per load increment)",
    "devices": [
     "cpu"
@@ -940,6 +940,17 @@
    "quantity": "stretches under dead load",
    "reference": "closed form",
    "tolerance": "<= 1e-9",
+   "runtime": "fast",
+   "validation": "code verification",
+   "note": ""
+  },
+  {
+   "id": "nl_follower_stretch",
+   "kind": "analytic",
+   "test": "tests/toporlogy/test_follower.py::test_fl5_plane_stress_strip_stretch_matches_the_semi_analytical_solution",
+   "quantity": "stretch under a follower end pressure",
+   "reference": "semi-analytical (scalar root)",
+   "tolerance": "<= 1e-10",
    "runtime": "fast",
    "validation": "code verification",
    "note": ""

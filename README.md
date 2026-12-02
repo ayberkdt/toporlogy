@@ -354,7 +354,10 @@ documented MMA limitation); GCMMA reaches the sweep minimum.
 explicit stress and tangent measures, a trial state that never touches the committed one, commit only after a
 converged step. It covers St. Venant–Kirchhoff and neo-Hooke (moved, bit for bit the same results), small-strain
 linear elasticity and J2 plasticity with isotropic hardening (radial return, consistent tangent; closed-form
-material-point checks, FE loading/unloading, dissipation and energy balance).
+material-point checks, FE loading/unloading, dissipation and energy balance). A pressure can follow the deformed
+surface (`fem.follower.FollowerPressure`; YAML `follower_where` / `follower_p` on `nonlinear_elasticity`): the
+unsymmetric load stiffness enters Newton, which then factors by sparse LU, and the adjoint uses the transposed
+tangent ([`takipci_yuk_onkayit.md`](docs/olcumler/takipci_yuk_onkayit.md)).
 
 **Laminates (`core.laminate`, `optimization.laminate_failure`).** Classical lamination theory: ply Q and Q̄, ABD,
 thermal resultants, ply stresses, angle and thickness derivatives; first-ply failure by Tsai–Wu and Hashin
@@ -427,6 +430,7 @@ constraints:
 | Geometrically non-linear statics (`physics: nonlinear_elasticity`: Total Lagrangian, Q4 / H8, St. Venant–Kirchhoff with any D or compressible neo-Hooke; energy interpolation for void) and `end_compliance` | uniaxial tension closed form 2e-14; cantilever elastica −0.13 %; tangent 1.9e-10; design gradient 1.2e-9; quadratic error contraction | [`geometrik_dogrusal_olmama.md`](docs/olcumler/geometrik_dogrusal_olmama.md) |
 | 2-D incompatible-mode element `Q4IM` (Wilson's Q6), also in the geometric stiffness | pure bending exact (Q4 −11 %); Ferrari & Sigmund 2019 column: Q4 20 × 2 gives their published error 0.119 | [`malzeme_modelleri.md`](docs/olcumler/malzeme_modelleri.md) |
 | Heat conduction, modal analysis (eigenfrequencies with KS aggregation of repeated eigenvalues) | conduction second order on three grids; first bending frequency 0.997–1.001 of Euler–Bernoulli (H8IM) | `test_fem_mms_extended.py`, `test_modal.py` |
+| Follower pressure (`fem.follower`, `NonlinearElasticity(follower=...)`) | at u = 0 = the dead face pressure to 1e-14; load stiffness = central differences 3.7e-10 (2-D), 5.2e-10 (3-D); rotates with a rigid rotation; closed surface: zero net force, symmetric stiffness (open face: not symmetric); stretched strip and bar = semi-analytical stretch to 1e-10 (1.1530 against 1.1597 under a dead load); design gradient 7.2e-10 (post hoc load; the pre-registered load did not converge, also as a dead load: strict xfail) | [`takipci_yuk_onkayit.md`](docs/olcumler/takipci_yuk_onkayit.md) |
 | Newton and path following (`solvers.newton`, `solvers.continuation`: load control, displacement control, Crisfield arc length), failure codes, line search with residual or energy merit | shallow truss snap-through against its closed form; FE arch: arc length = displacement control to 7.3e-15 | [`nonlineer_cozucu.md`](docs/olcumler/nonlineer_cozucu.md) |
 | Critical points on the path (`solvers.continuation`: `find_critical`, `locate_critical`, limit / bifurcation classification by tangent inertia, `switch_branch`) | symmetric and asymmetric bifurcation and limit point against closed forms; FE column and the arch: its bifurcation is found and the secondary branch followed; 22 passed, 4 strict xfails (A1/A2: arc length lands exactly on the singular point; FC4 load 1.4e-9 > 1e-9) | [`catallanma_onkayit.md`](docs/olcumler/catallanma_onkayit.md) |
 | Imperfection sensitivity (`solvers.imperfection`: mode-shaped load imperfection, imperfect path, first limit point, Southwell) | asymmetric two-DOF model: limit loads = closed form to ≤ 6.5e-12 at a = −1e-4, −1e-3, −1e-2, exponent 0.476; 4 × 80 column: no limit point to 1.005 λ_lin, Southwell λ_lin − 5.1e-4, a − 8.3e-4; 12 passed, 1 strict xfail (IM1 forward error 2.6e-10 > 1e-12, cond(K₀) 2.2e7) | [`burkulma_kusur_onkayit.md`](docs/olcumler/burkulma_kusur_onkayit.md) |
@@ -681,7 +685,8 @@ Three categories are kept apart, as in 08 of the research plan:
   `tensor_phases` for phases with their own tensors. Stress, buckling, modal, robust, connectivity, manufacturing
   ties and the geometry post steps refuse several phases.
 - **Non-linearity.**
-  - Dead loads only; no contact or follower loads.
+  - No contact. Follower loads are one pressure on finite-strain hyperelastic models with one load case; they
+    are not in path following (`continuation_problem` refuses them) and not with J2.
   - Branch switching follows one vector at a multiple critical point (multiple branches are not tested), is refused
     for path-dependent models, and arc length cannot leave an exactly singular accepted point (A1/A2 strict xfail).
   - Path-dependent sensitivities exist for J2 only (`evaluate_vjp`). They hold the set of yielding points fixed (a

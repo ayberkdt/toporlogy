@@ -14,11 +14,11 @@ from scipy.optimize import brentq
 from toporlogy.boundary import Pressure, SurfaceNodes, Where
 from toporlogy.boundary.part import PartInfo
 from toporlogy.configuration.build import build_setup
-from toporlogy.configuration.errors import ConfigError
+from toporlogy.configuration.registry import ConfigError
 from toporlogy.core.constitutive import J2Plasticity, LinearElastic
 from toporlogy.core.domain import Domain
 from toporlogy.fem.follower import FollowerPressure
-from toporlogy.fem.nonlinear import NonlinearElasticity
+from toporlogy.fem.nonlinear import NonlinearConvergenceError, NonlinearElasticity
 
 HERE = Path(__file__).resolve().parent
 NU = 0.3
@@ -179,12 +179,12 @@ def test_fl6_3d_bar_stretch_matches_the_semi_analytical_solution() -> None:
 
 
 # ---------------------------------------------------------------------------------------------- FL7
-def _cantilever() -> tuple[NonlinearElasticity, np.ndarray, np.ndarray]:
+def _cantilever(p: float = 0.05) -> tuple[NonlinearElasticity, np.ndarray, np.ndarray]:
     d = Domain((12, 4), h=1.0)
     X = d.node_coords()
     left = np.flatnonzero(np.isclose(X[:, 0], 0.0))
     top = Where(lambda Y: Y[:, 1] >= 4.0 - 1e-9, label="top")
-    fp = FollowerPressure.on_selection(d, top, 0.05)
+    fp = FollowerPressure.on_selection(d, top, p)
     ph = NonlinearElasticity(d, (2 * left[:, None] + np.arange(2)).ravel(), nu=NU, material="svk", load_steps=4,
                              rtol=1e-12, follower=(fp,))
     tip = np.flatnonzero(np.isclose(X[:, 0], 12.0))
@@ -194,8 +194,8 @@ def _cantilever() -> tuple[NonlinearElasticity, np.ndarray, np.ndarray]:
     return ph, g, E
 
 
-def test_fl7_design_gradient_against_central_differences() -> None:
-    ph, g, E = _cantilever()
+def _fl7(p: float) -> None:
+    ph, g, E = _cantilever(p)
     F = np.zeros((ph.domain.ndof, 1))
     U = ph.solve_numpy(E, F)
     dE = ph.adjoint_gradient(E, U, g)
@@ -216,9 +216,23 @@ def test_fl7_design_gradient_against_central_differences() -> None:
     lam[ph.free] = spla.spsolve(Af.tocsc(), g[ph.free, 0])
     wrong = -np.einsum("ep,ep->e", lam[ph.edof], st["dfdE"])
     err_wrong = np.abs(wrong[picks] - fd_arr).max() / np.abs(fd_arr).max()
-    print(f"FL7: adjoint {err:.2e}, untransposed {err_wrong:.2e}")
+    print(f"FL7 (p = {p}): adjoint {err:.2e}, untransposed {err_wrong:.2e}")
     assert err <= 1e-6
     assert err_wrong >= 1e-3
+
+
+@pytest.mark.xfail(strict=True, raises=NonlinearConvergenceError, reason=(
+    "pre-registered FL7/FL7b could not be evaluated on the first run: at p = 0.05 Newton stops at load factor 0.18 "
+    "(the dead pressure also stops, at 0.57; at p = 0.02 at 0.45 / 0.65: docs/olcumler/takipci_yuk_tani.txt). The "
+    "load was chosen too large for this 12 x 4 cantilever (linear tip deflection about 2.7 x its length); the "
+    "post hoc test below uses p = 0.005 with the same thresholds"))
+def test_fl7_design_gradient_against_central_differences() -> None:
+    _fl7(0.05)
+
+
+def test_fl7_posthoc_design_gradient_at_a_load_the_solver_reaches() -> None:
+    """Post hoc (after the first run): FL7/FL7b at p = 0.005 (tip deflection about 0.3 x the length), same thresholds."""
+    _fl7(0.005)
 
 
 # ---------------------------------------------------------------------------------------------- FL8

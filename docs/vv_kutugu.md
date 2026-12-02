@@ -2,7 +2,7 @@
 
 `tests/toporlogy/test_catalog_ledger.py` bu kütüğü toplanan testlerle karşılaştırır: her xfail strict (XPASS koşuyu kırar), kütük toplanan strict xfail listesiyle ve test kaynaklarındaki atlama noktalarıyla birebir aynı. Beklenen başarısızlık PASS sayılmaz; atlanan bir arka ucun testi NOT VERIFIED'dır. Yeniden üretim: `python tests/toporlogy/test_catalog_ledger.py --write`.
 
-Toplam 112 strict xfail (27 tanesi yavaş pakette), 25 atlama noktası.
+Toplam 113 strict xfail (27 tanesi yavaş pakette), 25 atlama noktası.
 
 Risk düzeyleri: **low** ölçüt ya da kontrolün kendisi; kod sonucu başka testle doğrulanmış; **medium** açıklanmamış sayısal fark ya da referans yeniden üretilemiyor; **high** kullanıcıya görünen sessiz kabul (yanlış sonuç üretebilir).
 
@@ -122,6 +122,7 @@ Risk düzeyleri: **low** ölçüt ya da kontrolün kendisi; kod sonucu başka te
 | `test_stress_regions.py::test_rr2_three_realisation_gradient_against_central_differences` | pre-registered check failed | stress_regions + VonMises, Study.evaluate (CPU, torch autograd) | merkezi fark h = 1e-6 yuvarlama bölgesinde: en büyük göreli 5,33e-6 (üç gerçekleşme, üç durum çözümü) | low | POST HOC: Richardson (h = 1e-3), aynı eşik: 1,73e-8 (test_rr2_posthoc_richardson) | docs/olcumler/gerilme_bolgesel_onkayit.md | — |
 | `test_imperfection.py::test_im1_linear_response_of_the_imperfection_is_the_scaled_mode` | pre-registered check failed | solvers.imperfection.imperfection_load + scipy spsolve (CPU) | ileri göreli hata 2,63e-10 > 1e-12: çözümün yuvarlaması, cond_1(K0) ~ 2,2e7 (4 x 80 kolon); eşik koşul sayısını hesaba katmamış | low | POST HOC: geri hata 5,9e-17 ≤ 1e-14 ve ileri hata ≤ 1e-8 (test_im1_posthoc_backward_error) | docs/olcumler/burkulma_kusur_onkayit.md | — |
 | `test_transient_checkpoint.py::test_ck5_invalid_checkpoint_every_is_refused[4]` | pre-registered check failed | configuration registry (YAML int coercion) + TransientHeatPhysics / NewmarkPhysics | YAML kayıt sistemi her int seçeneğinde sayısal dizeyi tamsayıya çeviriyor: checkpoint_every: '4' m = 4 ile kuruluyor; fizik kurucuları dizeyi reddediyor. Ön kayıtlı beklenti deponun dönüştürme kuralıyla çelişiyordu | low | POST HOC: test_ck5_posthoc_numeric_string_follows_the_registry_rule ('4' → 4, n_steps '12' → 12 ile aynı kural) | docs/olcumler/gecici_checkpoint_onkayit.md | — |
+| `test_follower.py::test_fl7_design_gradient_against_central_differences` | pre-registered check failed | fem.follower.FollowerPressure + NonlinearElasticity (sparse LU, CPU) | ön kayıtlı p = 0,05'te Newton yük katsayısı 0,18'de duruyor; aynı basınç ölü yük olarak da 0,57'de duruyor (p = 0,02: 0,45 / 0,65; takipci_yuk_tani.txt). Yük bu 12 x 4 konsol için çok büyük seçilmiş (doğrusal uç sehimi boyun ~2,7 katı); FL7/FL7b değerlendirilemedi | low | POST HOC: p = 0,005'te aynı eşiklerle adjoint 7,2e-10, transpozesiz 8,6e-2 (test_fl7_posthoc_design_gradient_at_a_load_the_solver_reaches) | docs/olcumler/takipci_yuk_onkayit.md | — |
 
 ## 2. Atlama noktaları
 

@@ -49,6 +49,22 @@ def _export_refuses(fmt: str) -> bool:
     return False
 
 
+def _continuation_refuses_follower() -> bool:
+    import numpy as np
+
+    from toporlogy.boundary import SurfaceNodes
+    from toporlogy.core.domain import Domain
+    from toporlogy.fem.follower import FollowerPressure
+    from toporlogy.fem.nonlinear import NonlinearElasticity
+    d = Domain((3, 2), h=1.0)
+    ph = NonlinearElasticity(d, [0, 1, 6, 7], follower=(FollowerPressure.on_selection(d, SurfaceNodes(), 0.01),))
+    try:
+        ph.continuation_problem(np.ones(ph.n_elements), np.zeros(d.ndof))
+    except ValueError as e:
+        return "follower" in str(e)
+    return False
+
+
 # (sentence in the README section, what must hold in the code while the sentence stays)
 PAIRS: list[tuple[str, Callable[[], bool]]] = [
     ("3-D orientation design is not implemented", lambda: _rule("angle_3d") == catalog.UNSUPPORTED),
@@ -60,8 +76,8 @@ PAIRS: list[tuple[str, Callable[[], bool]]] = [
     ("Plain `Elasticity` only.", lambda: _supported_physics("buckling") == {"elasticity"}),
     ("`PlasticDissipation` has no YAML entry",
      lambda: not any("plastic" in n or "dissipation" in n for n in REGISTRY.names("response"))),
-    ("Dead loads only; no contact or follower loads.",
-     lambda: not any("follower" in n or "contact" in n for n in REGISTRY.names("load"))),
+    ("No contact.", lambda: not any("contact" in n for n in REGISTRY.names("load"))),
+    ("they are not in path following (`continuation_problem` refuses them)", _continuation_refuses_follower),
     ("STEP or other B-rep output (STL/PLY/OBJ only)", lambda: _export_refuses("step")),
     ("Branch switching follows one vector at a multiple critical point",
      lambda: hasattr(continuation, "switch_branch")),

@@ -4,24 +4,24 @@ Kaynak: `tests/toporlogy/_vv_layers.py` (dosya → katman sınıflaması elle, d
 
 | Katman | core | geometry | boundary | design | fem | solvers | optimization | optimizers | configuration | execution | post | references |
 |:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| U unit / property | 41/638 | 3/30 | — | 13/163 | 22/297 | 7/102 | 28/390 | 6/98 | 9/116 | 4/34 | 5/68 | — |
+| U unit / property | 42/649 | 3/30 | 1/11 | 13/163 | 23/308 | 7/102 | 28/390 | 6/98 | 10/127 | 4/34 | 5/68 | — |
 | MP material point | 40/556 | — | — | 9/138 | 23/245 | 2/44 | 21/239 | 6/103 | 7/97 | 1/13 | 4/55 | — |
 | EL element patch / quadrature | 14/182 | — | — | 3/32 | 21/283 | 3/53 | 6/74 | 3/36 | 3/40 | 2/23 | 3/40 | — |
 | AS assembly / BC / reactions | 14/192 | 1/23 | 7/77 | 2/59 | 21/268 | 7/98 | 4/90 | 2/59 | 3/49 | — | 1/20 | — |
-| AN analytical / MMS | 52/734 | — | — | 9/143 | 59/685 | 12/177 | 38/472 | 8/131 | 12/163 | 3/36 | 3/44 | — |
+| AN analytical / MMS | 53/745 | — | 1/11 | 9/143 | 60/696 | 12/177 | 38/472 | 8/131 | 13/174 | 3/36 | 3/44 | — |
 | IS independent solver / implementation | 31/366 | — | 1/14 | 5/104 | 38/490 | 11/185 | 14/174 | 4/86 | 6/99 | 2/23 | 1/24 | — |
-| OG optimization / KKT / gradient | 34/366 | — | 3/29 | 20/229 | 52/504 | 7/98 | 65/627 | 27/307 | 30/318 | 10/106 | 3/54 | — |
+| OG optimization / KKT / gradient | 35/377 | — | 4/40 | 20/229 | 53/515 | 7/98 | 65/627 | 27/307 | 31/329 | 10/106 | 3/54 | — |
 | E2E end-to-end geometry | 4/56 | 5/39 | — | 2/13 | 7/85 | — | 12/108 | 1/21 | 5/51 | 2/23 | 11/91 | — |
-| IC integration / compatibility | 16/150 | 2/34 | 2/15 | 12/135 | 22/202 | 1/4 | 26/248 | 10/122 | 35/323 | 19/167 | 1/8 | 1/11 |
+| IC integration / compatibility | 18/165 | 2/34 | 4/30 | 12/135 | 24/217 | 1/4 | 26/248 | 10/122 | 36/334 | 19/167 | 1/8 | 1/11 |
 | PF performance | — | — | 2/25 | 1/14 | 4/45 | 3/37 | 4/27 | 1/14 | 2/22 | 1/1 | — | — |
 
 Boş hücreler (açık risk adayı; her biri bir risk değildir, örn. `references` için çoğu katman anlamsız):
 
-- **U** (unit / property): boundary, references
+- **U** (unit / property): references
 - **MP** (material point): geometry, boundary, references
 - **EL** (element patch / quadrature): geometry, boundary, references
 - **AS** (assembly / BC / reactions): execution, references
-- **AN** (analytical / MMS): geometry, boundary, references
+- **AN** (analytical / MMS): geometry, references
 - **IS** (independent solver / implementation): geometry, references
 - **OG** (optimization / KKT / gradient): geometry, references
 - **E2E** (end-to-end geometry): boundary, solvers, references
@@ -84,6 +84,7 @@ Katman sınıflaması (dosya → katmanlar):
 - `test_fem_mms.py`: AN
 - `test_fem_mms_extended.py`: AN
 - `test_fem_rates_investigation.py`: EL, AN
+- `test_follower.py`: U, AN, OG, IC
 - `test_foundations_examples.py`: IC
 - `test_fractional.py`: U, MP, AN, IS
 - `test_frame_invariance.py`: U, MP

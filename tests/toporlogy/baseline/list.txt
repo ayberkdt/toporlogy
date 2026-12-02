@@ -105,7 +105,7 @@ physics  - physics model (state solve) (9)
                         cutoff=0.1  cutoff_step=0.02  cutoff_max=1.0  density_exponent=3.0
                         load_steps=10  max_iter=30  rtol=1e-09  min_step=0.0001 [load factor]
                         warm_start=false  solver=direct  cutoff_policy=adaptive  line_search=none
-                        merit=residual
+                        merit=residual  follower_where=null  follower_p=0.0 [force/length^2]
   plate                 thickness=null  edge=simply_supported  pressure=0.0  force=0.0  at=null
                         shear=reduced
   tensor_elasticity     element=null  solver=direct

@@ -200,10 +200,12 @@ PHYSICS: tuple[Physics, ...] = (
                                                                    "eigenvalues",
              T + "test_modal.py::test_response_gradients"),
             "E_active scales K; mass from the density (linear or two-range)"),
-    Physics("nonlinear_elasticity", "r(u; E) = f_int(u) - f = 0 (total Lagrangian, SVK or neo-Hooke; API: "
-                                    "small-strain models of core.constitutive incl. J2 plasticity, design "
-                                    "sensitivity by the path adjoint over the load increments)",
-            "consistent tangent K_T(u)", "symmetric; positive definite only on the stable branch",
+    Physics("nonlinear_elasticity", "r(u; E) = f_int(u) - f - f_p(u) = 0 (total Lagrangian, SVK or neo-Hooke; "
+                                    "f_p an optional follower pressure, fem.follower; API: small-strain models of "
+                                    "core.constitutive incl. J2 plasticity, design sensitivity by the path adjoint "
+                                    "over the load increments)",
+            "consistent tangent K_T(u) - dF_p/du", "symmetric without a follower pressure (positive definite only on "
+                                                   "the stable branch); unsymmetric with one (sparse LU)",
             "general Newton (solvers.newton) with load steps; arc length / displacement control through "
             "continuation_problem (API); one adjoint solve with K_T per case (path-dependent: at most one per "
             "load increment)", ("cpu",), (2, 3), ("Q4", "H8"),
@@ -584,6 +586,16 @@ _BENCHMARK_ROWS: tuple[tuple[str, ...], ...] = (
         'stretches under dead load',
         'closed form',
         '<= 1e-9',
+        'fast',
+        'code verification',
+    ),
+    (
+        'nl_follower_stretch',
+        'analytic',
+        'test_follower.py::test_fl5_plane_stress_strip_stretch_matches_the_semi_analytical_solution',
+        'stretch under a follower end pressure',
+        'semi-analytical (scalar root)',
+        '<= 1e-10',
         'fast',
         'code verification',
     ),

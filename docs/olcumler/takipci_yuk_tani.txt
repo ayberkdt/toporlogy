@@ -1,0 +1,8 @@
+p 0.05: dead     FAILED at load factor 0.5675
+p 0.05: follower FAILED at load factor 0.1801
+p 0.02: dead     FAILED at load factor 0.6498
+p 0.02: follower FAILED at load factor 0.4503
+p 0.005: dead     tip u_y -3.8609, min det F 0.846
+p 0.005: follower tip u_y -3.6442, min det F 0.844
+p 0.002: dead     tip u_y -1.4918, min det F 0.945
+p 0.002: follower tip u_y -1.4369, min det F 0.945

@@ -43,3 +43,31 @@ ikinci dereceden olduğundan merkezi fark yuvarlama düzeyinde (~1e-10).
 
 Takipçi yüklü yol izleme (`continuation_problem`), yol bağımlı modeller, birden çok yük durumu, düzgün olmayan
 basınç, temas. Akışkan-yapı etkileşimi yok: p sabit ve yük katsayısıyla ölçeklenir.
+
+## Sonuç (2026-12-02)
+
+İlk koşu (`takipci_yuk_ilk_kosu.txt`): test modülü içe aktarılamadı (`toporlogy.configuration.errors` yok;
+`ConfigError` `configuration.registry`'de). Hiçbir kontrol koşmadı. İçe aktarma düzeltildi, eşik ve kod
+değişmedi. İkinci koşu (`takipci_yuk_ikinci_kosu.txt`): 15 geçti, 1 kaldı (FL7).
+
+| # | Ölçülen | Durum |
+|:---|:---|:---|
+| FL0 | Study f0/df0, 2-D SVK ve 3-D neo-Hooke U ve adjoint gradyanı parmak iziyle bit düzeyinde aynı | geçti |
+| FL1 | dört durumda ≤ 1e-14 | geçti |
+| FL2 | 3,68e-10 (2-D), 5,16e-10 (3-D) | geçti |
+| FL3 | ≤ 1e-12 | geçti |
+| FL4 | kapalı: asimetri 0 (2-D), 7,4e-16 (3-D); açık: 2,00 / 1,88 | geçti |
+| FL5 / FL5b | λ₁ 1,152972193467 = referans (12 basamak); ölü yük 1,159704852765; yayılım 7,8e-15 | geçti |
+| FL6 | λ₁ 1,147038295369 = referans; yayılım 6,3e-15 | geçti |
+| FL7 / FL7b | p = 0,05'te Newton yük katsayısı 0,1801'de duruyor; değerlendirilemedi | strict xfail |
+| FL8 | altı ret ValueError | geçti |
+| FL9 | bir takipçi yük, 16 kenar, 3 iterasyon sonlu amaç; seçicisiz `follower_p` ConfigError | geçti |
+
+**FL7 tanısı** (`takipci_yuk_tani.txt`, aynı konsol ve E): ölü basınç da p = 0,05'te (0,5675) ve 0,02'de (0,6498)
+duruyor; takipçi 0,1801 ve 0,4503'te. p = 0,005 ve 0,002'de ikisi de tam yüke ulaşıyor (uç u_y −3,64 / −1,44
+takipçi, −3,86 / −1,49 ölü). Ön kayıttaki yük bu konsol için çok büyük seçilmiş (doğrusal uç sehimi boyun ~2,7
+katı); sorun takipçi koduna özgü değil.
+
+**İlk koşudan sonra eklenen (post hoc):** `test_fl7_posthoc_design_gradient_at_a_load_the_solver_reaches`, aynı
+eşiklerle p = 0,005: adjoint 7,19e-10, transpozesiz 8,61e-2 (`takipci_yuk_fl7_posthoc.txt`). Ön kayıtlı FL7 strict
+xfail (`NonlinearConvergenceError`) ve `docs/vv_kutugu.json`'da.

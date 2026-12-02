@@ -5018,6 +5018,19 @@
   "ke_q4im_from_D": "ke_q4im_from_D(D)",
   "mode_recovery_from_D": "mode_recovery_from_D(dim,D)"
  },
+ "toporlogy.fem.follower": {
+  "FollowerPressure": {
+   "attrs": [
+    "facet_forces",
+    "facet_stiffness",
+    "force",
+    "on_selection",
+    "resultant",
+    "stiffness"
+   ],
+   "class": "FollowerPressure"
+  }
+ },
  "toporlogy.fem.grid_spd": {
   "GridSPD": {
    "attrs": [
@@ -5837,6 +5850,8 @@
     "dim",
     "element_energies",
     "element_state",
+    "follower_force",
+    "full_tangent",
     "internal_force",
     "min_det_f",
     "n_elements",
