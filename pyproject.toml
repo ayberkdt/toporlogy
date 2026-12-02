@@ -50,6 +50,8 @@ ignore = ["E741", "E731", "S101", "RET504", "SIM108"]
 "tests/**" = ["S", "B", "E501"]
 # PARDISO must be loaded before torch is imported (duplicate libiomp5md otherwise aborts the process)
 "src/toporlogy/__init__.py" = ["E402"]
+# frozen record: its SHA-256 is pinned in docs/olcumler/kesif_saglamlik_onkayit.sha256, so it is not edited
+"docs/olcumler/kesif_saglamlik_altin.py" = ["SIM115"]
 
 [tool.mypy]
 python_version = "3.12"

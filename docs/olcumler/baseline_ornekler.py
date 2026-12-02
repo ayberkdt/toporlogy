@@ -95,7 +95,8 @@ Path(out).write_text(json.dumps(row, default=str), encoding="utf-8")
 
 
 def _git(*args: str) -> str:
-    p = subprocess.run(["git", "-C", str(REPO), *args], capture_output=True, text=True)
+    p = subprocess.run(["git", "-C", str(REPO), *args],  # noqa: S603,S607 -- git from PATH, arguments from this script
+                       capture_output=True, text=True)
     return p.stdout.strip()
 
 
@@ -151,7 +152,8 @@ def run_one(path: Path, workdir: Path) -> dict[str, Any]:
     env["PYTHONPATH"] = os.pathsep.join(p for p in (str(REPO / "src"), env.get("PYTHONPATH", "")) if p)
     out = workdir / f"{path.stem}.row.json"
     t = time.perf_counter()
-    p = subprocess.run([sys.executable, "-c", CHILD, str(path), str(workdir / path.stem), str(out)], env=env,
+    p = subprocess.run([sys.executable, "-c", CHILD, str(path), str(workdir / path.stem), str(out)],  # noqa: S603
+                       env=env,
                        capture_output=True, text=True, timeout=TIMEOUT)
     elapsed = time.perf_counter() - t
     if p.returncode != 0 or not out.is_file():

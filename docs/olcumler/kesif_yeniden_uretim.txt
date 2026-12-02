@@ -1,0 +1,16 @@
+kesif.py rerun on the working tree, 2026-12-02 17:33: stored kesif.json (ff61a48 code) vs the new output
+command: PYTHONPATH=src python docs/olcumler/kesif.py <tmp>.json; comparison: kesif_saglamlik_karsilastir.py (|a-b| <= 1e-12 + 1e-9|a|)
+compared: 472 floats (47 not bit-identical), 231 discrete
+every difference, grouped by field:
+   40  $.part2_mbb_demonstration.evaluations[].seconds
+    3  $.part2_mbb_demonstration.candidates[].computed.seconds
+    3  $.part2_mbb_demonstration.candidates[].note
+    1  $.created
+    1  $.part1_registered.S4a_S5_S7_branin.fit_seconds
+    1  $.part1_registered.S4b_S7_borehole.fit_seconds
+    1  $.part2_mbb_demonstration.wall_seconds
+    1  $.part2_mbb_demonstration.region
+    1  $.part2_mbb_demonstration.best_verified.computed.seconds
+reading: the *seconds fields and 'created' are wall-clock times; the candidate notes differ only in the temporary
+cache folder and the source fingerprint; 'region' differs by the key at_range_edge, which the code now records
+(value in the new output: [['chain.0.rmin', 'lower']]). No other number changed.

@@ -43,7 +43,8 @@ def timeit(fn, repeats=5):
 
 
 rng = np.random.default_rng(0)
-out: dict = {"sha": subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True,
+out: dict = {"sha": subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT,  # noqa: S607 -- git from PATH
+                                   capture_output=True,
                                    text=True).stdout.strip(),
              "python": sys.version.split()[0], "numpy": np.__version__, "scipy": scipy.__version__,
              "torch": torch.__version__, "platform": platform.platform(), "torch_threads": torch.get_num_threads(),

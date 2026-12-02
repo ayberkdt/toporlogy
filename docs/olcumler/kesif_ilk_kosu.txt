@@ -1,0 +1,115 @@
+2026-12-02 12:34:33 +0300
+F......F.................F...FF.........                                 [100%]
+================================== FAILURES ===================================
+_____________________ test_s1_interpolation_without_noise _____________________
+
+    def test_s1_interpolation_without_noise() -> None:
+        rng = np.random.default_rng(0)
+        X = rng.random((15, 2))
+        y = np.sin(3 * X[:, 0]) + np.cos(2 * X[:, 1])
+        gp = GaussianProcess.fit(X, y, [[0, 1], [0, 1]], noise="none")
+        m, s = gp.predict(X)
+>       assert np.abs(m - y).max() / np.ptp(y) <= 1e-6
+E       AssertionError: assert (np.float64(2.7177069765738082e-06) / np.float64(2.0322485582081002)) <= 1e-06
+E        +  where np.float64(2.7177069765738082e-06) = <built-in method max of numpy.ndarray object at 0x000002222F3579F0>()
+E        +    where <built-in method max of numpy.ndarray object at 0x000002222F3579F0> = array([4.50033333e-07, 3.37545081e-08, 1.08387767e-07, 3.40687069e-07,\n       5.24507927e-08, 2.76563557e-07, 2.270221...1.08912004e-08, 4.72194603e-08, 3.79044032e-08, 2.71770698e-06,\n       3.16021760e-07, 3.15595996e-08, 2.47512995e-06]).max
+E        +      where array([4.50033333e-07, 3.37545081e-08, 1.08387767e-07, 3.40687069e-07,\n       5.24507927e-08, 2.76563557e-07, 2.270221...1.08912004e-08, 4.72194603e-08, 3.79044032e-08, 2.71770698e-06,\n       3.16021760e-07, 3.15595996e-08, 2.47512995e-06]) = <ufunc 'absolute'>((array([ 1.80065254,  1.12206502,  0.39361001,  1.08070275,  0.70329801,\n        1.63962693,  1.53685446,  1.75386275,  0.99318769,  1.44624055,\n        1.05412287,  1.17720043,  1.68207732, -0.23159554,  1.15090398]) - array([ 1.80065299,  1.12206499,  0.39361012,  1.08070241,  0.70329806,\n        1.63962666,  1.53685468,  1.75386266,  0.9931877 ,  1.44624051,\n        1.05412291,  1.17720315,  1.68207701, -0.23159557,  1.1509015 ])))
+E        +        where <ufunc 'absolute'> = np.abs
+E        +  and   np.float64(2.0322485582081002) = <function ptp at 0x000002227ECC45B0>(array([ 1.80065299,  1.12206499,  0.39361012,  1.08070241,  0.70329806,\n        1.63962666,  1.53685468,  1.75386266,  0.9931877 ,  1.44624051,\n        1.05412291,  1.17720315,  1.68207701, -0.23159557,  1.1509015 ]))
+E        +    where <function ptp at 0x000002227ECC45B0> = np.ptp
+
+tests\toporlogy\test_surrogate.py:66: AssertionError
+_________ test_s7_leave_one_out_error_matches_held_out_error[branin] __________
+
+case = 'branin'
+branin_gp = <toporlogy.optimization.surrogate.GaussianProcess object at 0x00000222312CBE00>
+borehole_gp = <toporlogy.optimization.surrogate.GaussianProcess object at 0x0000022232494050>
+
+    @pytest.mark.parametrize("case", ["branin", "borehole"])
+    def test_s7_leave_one_out_error_matches_held_out_error(case: str, branin_gp: GaussianProcess,
+                                                           borehole_gp: GaussianProcess) -> None:
+        gp, f, b = (branin_gp, branin, BRANIN_BOUNDS) if case == "branin" else (borehole_gp, borehole, BOREHOLE_BOUNDS)
+        Xt = held_out(b)
+        m, _ = gp.predict(Xt)
+        test_rmse = float(np.sqrt(np.mean((f(Xt) - m) ** 2)))
+        ratio = gp.diagnostics().rmse / test_rmse
+>       assert 0.5 <= ratio <= 2.0
+E       assert 2.8176153506532406 <= 2.0
+
+tests\toporlogy\test_surrogate.py:138: AssertionError
+___________ test_n2_unreachable_requirement_is_reported_not_raised ____________
+
+    def test_n2_unreachable_requirement_is_reported_not_raised() -> None:
+        req = E.Requirement("f", upper=BRANIN_MIN - 10.0)
+        r = E.explore(SPACE, branin_eval, budget=20, requirements=[req], candidates=0, sensitivity=False)
+>       assert r.final["region"]["reachable"] is False
+E       assert True is False
+
+tests\toporlogy\test_exploration.py:47: AssertionError
+_________________________ test_c4_two_fidelity_driver _________________________
+
+    def test_c4_two_fidelity_driver() -> None:
+        count = {"low": 0, "high": 0}
+    
+        def ev(points: list[dict[str, float]], fidelity: str) -> list[dict]:
+            count[fidelity] += len(points)
+            f = branin if fidelity == "high" else branin_low
+            return [{"outputs": {"f": float(f(p["x1"], p["x2"])), "g": p["x1"] + p["x2"]}} for p in points]
+    
+        r = E.explore(SPACE, ev, budget=30, high_budget=10, objectives=[E.Objective("f")],
+                      requirements=[E.Requirement("g", lower=10.0)], candidates=3, batch=3, sensitivity=False)
+        assert count["high"] <= 10
+        cands = r.final["candidates"]
+        assert np.mean([c["computed"]["g"] >= 10.0 for c in cands]) >= 0.6
+        x1, x2 = np.meshgrid(np.linspace(-5, 10, 400), np.linspace(0, 15, 400))
+        f = branin(x1, x2)
+        opt = f[x1 + x2 >= 10].min()
+>       assert abs(r.final["best_verified"]["computed"]["f"] - opt) <= 0.05 * abs(opt)
+E       assert np.float64(0.05707370833330394) <= (0.05 * np.float64(0.3985129900071769))
+E        +  where np.float64(0.05707370833330394) = abs((0.4555866983404808 - np.float64(0.3985129900071769)))
+E        +  and   np.float64(0.3985129900071769) = abs(np.float64(0.3985129900071769))
+
+tests\toporlogy\test_exploration.py:120: AssertionError
+________________ test_c6_failed_analyses_are_kept_and_avoided _________________
+
+    def test_c6_failed_analyses_are_kept_and_avoided() -> None:
+        def ev(points: list[dict[str, float]], fidelity: str) -> list[dict]:
+            out = []
+            for p in points:
+                if p["x1"] > 6.0:
+                    out.append({"status": "failed", "note": "diverged"})
+                else:
+                    out.append({"outputs": {"f": float(branin(p["x1"], p["x2"]))}})
+            return out
+    
+        r = E.explore(SPACE, ev, budget=30, objectives=[E.Objective("f")], candidates=2, batch=4, sensitivity=False)
+        waves = sorted({e.wave for e in r.evaluations if e.role != "verify"})
+        share = lambda w: np.mean([e.status != "ok" for e in r.evaluations if e.wave == w])  # noqa: E731
+        assert any(e.status == "failed" for e in r.evaluations)
+>       assert share(waves[-1]) < share(waves[0])
+E       assert np.float64(0.25) < np.float64(0.25)
+E        +  where np.float64(0.25) = <function test_c6_failed_analyses_are_kept_and_avoided.<locals>.<lambda> at 0x00000222326F3E20>(3)
+E        +  and   np.float64(0.25) = <function test_c6_failed_analyses_are_kept_and_avoided.<locals>.<lambda> at 0x00000222326F3E20>(0)
+
+tests\toporlogy\test_exploration.py:138: AssertionError
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+============================= slowest 8 durations =============================
+52.63s call     tests/toporlogy/test_acquisition.py::test_a3_ego_on_branin
+24.43s call     tests/toporlogy/test_acquisition.py::test_a4_constrained_ego
+12.88s call     tests/toporlogy/test_exploration_runs.py::test_c3_explore_command_end_to_end_and_cached_repeat
+8.50s call     tests/toporlogy/test_exploration.py::test_c4_two_fidelity_driver
+4.53s call     tests/toporlogy/test_exploration.py::test_c6_failed_analyses_are_kept_and_avoided
+4.36s call     tests/toporlogy/test_exploration.py::test_n1_narrowing_keeps_the_acceptable_designs
+2.80s call     tests/toporlogy/test_exploration.py::test_n4_candidates_are_good_and_spread
+2.03s call     tests/toporlogy/test_exploration.py::test_n2_unreachable_requirement_is_reported_not_raised
+=========================== short test summary info ===========================
+FAILED tests/toporlogy/test_surrogate.py::test_s1_interpolation_without_noise
+FAILED tests/toporlogy/test_surrogate.py::test_s7_leave_one_out_error_matches_held_out_error[branin]
+FAILED tests/toporlogy/test_exploration.py::test_n2_unreachable_requirement_is_reported_not_raised
+FAILED tests/toporlogy/test_exploration.py::test_c4_two_fidelity_driver - ass...
+FAILED tests/toporlogy/test_exploration.py::test_c6_failed_analyses_are_kept_and_avoided
+5 failed, 35 passed in 124.71s (0:02:04)

@@ -1,0 +1,26 @@
+M1 mutation testing, 2026-12-02 16:49:15 +0300: 24/24 killed
+baseline (unmutated copy): exit 0, 223 passed, 10 xfailed in 123.32s (0:02:03), 131.7 s
+M01 KILLED   Matérn 5/2: r² coefficient 5/3 -> 5/4; exit 1; first failure tests/toporlogy/test_surrogate.py::test_correlation_matches_its_formula_in_both_implementations[matern52] (failure); 30.8 s
+M02 KILLED   squared exponential exp(-r²/2) -> exp(-r²); exit 1; first failure tests/toporlogy/test_surrogate.py::test_correlation_matches_its_formula_in_both_implementations[squared_exponential] (failure); 87.3 s
+M03 KILLED   REML log σ² term (n - p) -> n; exit 1; first failure tests/toporlogy/test_exploration.py::test_c6_failed_analyses_are_kept_and_avoided (failure); 62.8 s
+M04 KILLED   LOO residual (Qy)_i / Q_ii -> (Qy)_i; exit 1; first failure tests/toporlogy/test_surrogate.py::test_s2_closed_form_leave_one_out_equals_refitting[linear] (failure); 169.1 s
+M05 KILLED   LOO variance σ² / Q_ii -> σ² · Q_ii; exit 1; first failure tests/toporlogy/test_surrogate.py::test_s2_closed_form_leave_one_out_equals_refitting[linear] (failure); 85.4 s
+M06 KILLED   prediction variance without the trend term; exit 1; first failure tests/toporlogy/test_surrogate.py::test_h11_leave_one_out_with_a_custom_trend_is_n_refits (failure); 128.9 s
+M07 KILLED   co-Kriging variance ρ² s²_lo -> ρ s²_lo; exit 1; first failure tests/toporlogy/test_surrogate.py::test_co_kriging_prediction_is_unchanged_when_the_cheap_outputs_are_rescaled (failure); 35.7 s
+M08 KILLED   ρ̂ without the scale change (β1 in standardised coordinates); exit 1; first failure tests/toporlogy/test_surrogate.py::test_co_kriging_prediction_is_unchanged_when_the_cheap_outputs_are_rescaled (failure); 102.8 s
+M09 KILLED   log_h middle branch 0.5·z·erfcx -> z·erfcx; exit 1; first failure tests/toporlogy/test_acquisition.py::test_a1b_log_ei_far_in_the_tail[-40.0-1e-06] (failure); 20.7 s
+M10 KILLED   log_h asymptotic branch -3/z² -> +3/z²; exit 1; first failure tests/toporlogy/test_acquisition.py::test_h5b_log_h_relative_error_against_mpmath (failure); 22.7 s
+M11 KILLED   probability of feasibility (u - μ)/s -> (μ - u)/s; exit 1; first failure tests/toporlogy/test_history_matching.py::test_log_probability_met_is_the_sum_over_bounds (failure); 37.6 s
+M12 KILLED   hypervolume improvement width max(lo, y1) -> lo; exit 1; first failure tests/toporlogy/test_acquisition.py::test_h4_improvement_is_the_hypervolume_difference (failure); 100.9 s
+M13 KILLED   implausibility denominator without δ (shared total-sd helper); exit 1; first failure tests/toporlogy/test_exploration.py::test_n5_implausibility_formula (failure); 159.4 s
+M14 KILLED   implausibility lower excess (lower - μ) -> (μ - lower); exit 1; first failure tests/toporlogy/test_exploration.py::test_n5_implausibility_formula (failure); 43.5 s
+M15 KILLED   misclassification probability min(p, 1 - p) -> p (now: Φ(-|z|) -> Φ(-z)); exit 1; first failure tests/toporlogy/test_history_matching.py::test_misclassification_with_zero_spread (failure); 21.1 s
+M16 KILLED   integer variable floor -> round; exit 1; first failure tests/toporlogy/test_exploration.py::test_exhausted_integer_space_ends_the_waves (failure); 61.7 s
+M17 KILLED   continuous grid step range/RESOLUTION -> range/(RESOLUTION + 1); exit 1; first failure tests/toporlogy/test_exploration.py::test_c4_two_fidelity_driver (failure); 26.4 s
+M18 KILLED   select_diverse argmax -> argmin; exit 1; first failure tests/toporlogy/test_design_space.py::test_h2_select_diverse_is_the_greedy_maximin (failure); 101.5 s
+M19 KILLED   Kriging believer conditions on mean + sd instead of the mean; exit 1; first failure tests/toporlogy/test_exploration.py::test_c6_failed_analyses_are_kept_and_avoided (failure); 161.9 s
+M20 KILLED   configuration summary keeps the 'name' field; exit 1; first failure tests/toporlogy/test_exploration_runs.py::test_c1_cache_key_and_hit (failure); 120.4 s
+M21 KILLED   NROY cut I <= cutoff -> I <= cutoff/3; exit 1; first failure tests/toporlogy/test_exploration.py::test_final_region_when_no_design_is_likely_to_meet_the_requirements[objectives1] (failure); 122.7 s
+M22 KILLED   near-optimal tolerance max(|best|, std) -> |best|; exit 1; first failure tests/toporlogy/test_exploration.py::test_n4_candidates_are_good_and_spread (failure); 71.7 s
+M23 KILLED   range-edge margin lo <= margin -> lo < 0; exit 1; first failure tests/toporlogy/test_exploration.py::test_range_edge_is_flagged_only_where_the_range_cuts_the_region (failure); 132.2 s
+M24 KILLED   hidden-constraint threshold log 0.5 -> log 0.05; exit 1; first failure tests/toporlogy/test_exploration.py::test_no_new_run_where_failure_is_more_likely (failure); 116.8 s

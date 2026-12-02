@@ -1,0 +1,24 @@
+Son koşu, 2026-12-02 17:06:23 +0300: python -m pytest <six slice test files> tests/toporlogy/test_kesif_kaynakca.py test_catalog_ledger.py test_api_surface.py test_architecture.py test_uq.py test_cli.py (slow included)
+..................x....................x.........x...................... [ 23%]
+..................x..................................................... [ 47%]
+...................x..............x.................x................... [ 70%]
+..x...x..........x...................................................... [ 94%]
+....x.............                                                       [100%]
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+=========================== short test summary info ===========================
+XFAIL tests/toporlogy/test_exploration.py::test_n2_unreachable_requirement_is_reported_not_raised - N2 failed on the first run (2026-12-02): after 20 analyses 0.38 % of the space is still not ruled out (surrogate sd near the minima about 3.3 for a requirement 10 below the minimum; the waves reported reachable = True); threshold not changed
+XFAIL tests/toporlogy/test_exploration.py::test_c6_failed_analyses_are_kept_and_avoided - C6 failed on the first run (2026-12-02): failed share 1/4 in the last wave, 4/16 in the initial design; the later failures are boundary probes (x1 = 6.02, 6.26, failure for x1 > 6); unchanged after the post hoc success cut; threshold not changed
+XFAIL tests/toporlogy/test_exploration.py::test_c4_two_fidelity_driver - C4 failed on the first run (2026-12-02): best verified 0.4556 against the constrained optimum 0.3985 (14 %, threshold 5 % of an optimum close to zero; 0.02 % of the range of f); the other two C4 conditions held; threshold not changed
+XFAIL tests/toporlogy/test_uq.py::test_u10c_robust_design_beats_the_nominal_one_on_held_out_scenarios - pre-registered U10c failed: on the held-out scenarios the robust design is slightly worse than the nominal one (see docstring)
+XFAIL tests/toporlogy/test_surrogate.py::test_h9c_affine_input_map - H9c failed on the first run (2026-12-02): 0.90 normwise, from a broadcasting error in the test (the bounds were scaled by column); with the test corrected, 8.2e-9 for the mean and 3.6e-8 for the sd: the unit coordinates differ by rounding, the REML optimum is flat (log-likelihoods 5.2e-11 apart) and L-BFGS-B stops at length scales 1.6e-7 apart; threshold not changed
+XFAIL tests/toporlogy/test_surrogate.py::test_s7_leave_one_out_error_matches_held_out_error[branin] - S7 failed on the first run (2026-12-02): LOO RMSE / test RMSE = 2.82 (range [0.5, 2]); with 30 points LOO is pessimistic; threshold not changed
+XFAIL tests/toporlogy/test_surrogate.py::test_s1_interpolation_without_noise - S1 failed on the first run (2026-12-02): interpolation error 1.34e-6 of the output range (threshold 1e-6); the 1e-10 nugget and the conditioning of R; threshold not changed
+XFAIL tests/toporlogy/test_surrogate.py::test_h9b_affine_output_map - H9b failed on the first run (2026-12-02): y -> -3.7 y + 120 moves the fitted mean by 1.5e-7 and the sd by 2.5e-6 (normwise); the standardised data differ by rounding only, the REML optimum is flat (log-likelihoods 4.7e-11 apart) and L-BFGS-B stops at length scales 6.4e-6 apart; with the hyperparameters fixed the map holds to 4.2e-12; threshold not changed
+XFAIL tests/toporlogy/test_acquisition.py::test_h5_log_h_against_mpmath - H5 failed on the first run (2026-12-02): absolute error of log h above 1e-9 from z = -4.2e3 on (largest 6.1e-5 at z = -1e6), where |log h| = z^2/2 > 9e6 and one unit in the last place of a double exceeds 1e-9 (representation, not the method); threshold not changed
+XFAIL tests/toporlogy/test_acquisition.py::test_h6b_expected_improvement_grows_with_the_spread - H6 (sd part) failed on the first run (2026-12-02): 3769 of 20000 pairs have log EI(sd1) > log EI(sd2) for sd1 < sd2, all with z > 7.5 where EI = best - mu up to e^(-z^2/2) and the true difference is below one unit in the last place (largest violation 1.8e-15 in log EI); threshold not changed
+XFAIL tests/toporlogy/test_history_matching.py::test_h7b_implausibility_is_affine_invariant - H7 (affine part) failed on the first run (2026-12-02): y -> 0.01 y + 512 moves I by more than 1e-12 relative; (a y + b) - (a u + b) cancels about ulp(512) = 1.1e-13 of an excess of order 1e-2 (floating-point arithmetic, not the formula); threshold not changed
+295 passed, 11 xfailed in 303.45s (0:05:03)

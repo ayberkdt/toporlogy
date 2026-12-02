@@ -6,7 +6,8 @@ is not a dependency of toporlogy).
 FİGÜR BRİFİ (ikisi için): okur uzman; ortam web (depo belgesi), ondalık virgül; set burkulma_geometri.seti.json.
 1 burkulma_yakinsama — mesaj: Euler kolonunda ve gömülü basınç elemanında λ1 ağla yerleşiyor; tekil duvarda inceltme
   sürdükçe düşmeye devam ediyor ve sıkıştırma ucunu dışlamak bunu durdurmuyor. Veri: λ1 / λ1(en kaba ağ) (nicel)
-  × inceltme h0/h (1, 2, 4, 8; log2), dört seri (nominal). Tür: işaretli çizgi, lejant (çizgi sonu etiketleri çakışıyor).
+  × inceltme h0/h (1, 2, 4, 8; log2), dört seri (nominal). Tür: işaretli çizgi, lejant (çizgi sonu etiketleri
+  çakışıyor).
 2 hacim_esit — mesaj: aynı hacimdeki dört tasarımda uyum %26'ya, en büyük von Mises %21'e, λ1 %10'a kadar değişiyor.
   Veri: üç nicelik / V1 değeri (nicel) × değişken (nominal, 4). Tür: nokta grafiği (ortak ölçek), referans 1.
 """

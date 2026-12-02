@@ -1,6 +1,6 @@
 """Command line: ``python -m toporlogy <command>``.
 
-Commands: ``run``, ``validate``, ``show``, ``compare``, ``list`` (``python -m toporlogy <command> -h``).
+Commands: ``run``, ``validate``, ``show``, ``compare``, ``list``, ``explore`` (``python -m toporlogy <command> -h``).
 Exit codes: 0 = ok; 1 = run finished but not converged, a constraint violated or unverified, an objective unverified
 or a post step failed (connectivity verdict FAIL, manufacturing checks); 2 = config or input error (incl.
 boundary-condition check errors).
@@ -19,7 +19,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from toporlogy.configuration.build import Setup, build_setup
+from toporlogy.configuration.build import Setup, build, build_setup
 from toporlogy.configuration.history_build import HistorySetup, is_history_config
 from toporlogy.configuration.registry import KINDS, REGISTRY, ConfigError, suggest
 from toporlogy.configuration.resolve import (apply_overrides, combination_label, parse_sweep, read_config, resolve,
@@ -33,7 +33,7 @@ from toporlogy.execution.runs import read_run, write_sweep_csv
 __all__ = ["main"]
 
 PROG = "python -m toporlogy"
-COMMANDS = ("run", "validate", "show", "compare", "list")
+COMMANDS = ("run", "validate", "show", "compare", "list", "explore")
 EXIT_OK, EXIT_FAIL, EXIT_CONFIG = 0, 1, 2
 LABEL = 14                       # width of the label column of key-value output (fits "CONFIG ERROR")
 
@@ -605,6 +605,191 @@ def cmd_show(a: argparse.Namespace) -> int:
     return EXIT_OK if s["status"] == STATUS_OK else EXIT_FAIL
 
 
+def cmd_explore(a: argparse.Namespace) -> int:
+    """Preliminary-design exploration (toporlogy.optimization.exploration; docs/olcumler/kesif_onkayit.md)."""
+    import csv
+
+    from toporlogy.execution.exploration_runs import (STANDARD_OUTPUTS, ConfigEvaluator, RunCache, config_hash,
+                                                      objectives_from, parse_requirement, parse_variable)
+    from toporlogy.optimization.design_space import DesignSpace
+    from toporlogy.optimization.exploration import explore
+
+    src = Path(a.config)
+    raw = read_config(src)
+    if is_history_config(raw):
+        raise ConfigError("explore is not supported by the history path (analysis type history) yet", "explore")
+    base = apply_overrides(raw, a.set)
+    two = a.high_budget > 0
+    if (a.low or a.high) and not two:
+        raise ConfigError("--low / --high need --high-budget > 0 (two fidelities)", "--low")
+    if not a.var:
+        raise ConfigError("at least one --var KEY=LOW:HIGH", "--var")
+    space = DesignSpace(tuple(parse_variable(t) for t in a.var))
+    objectives = objectives_from(a.minimize, a.maximize)
+    requirements = tuple(parse_requirement(t) for t in a.require)
+    if not objectives and not requirements:
+        raise ConfigError("give --minimize / --maximize or --require", "--minimize")
+    if len(objectives) > 2:
+        raise ConfigError("at most two objectives", "--minimize")
+    # everything is checked before the first solve: paths, the corners of the box, output names, budgets
+    resolved = resolve(base)
+    problems: list[tuple[str, str]] = []
+    fid = {"low": list(a.low), "high": list(a.high)}
+    for f in (("low", "high") if two else ("high",)):
+        for v in space.variables:
+            ends = []
+            for end in (v.lower, v.upper):
+                val = int(end) if v.kind == "integer" else end
+                try:
+                    ends.append(config_hash(resolve(apply_overrides(base, [*fid[f], f"{v.name}={json.dumps(val)}"]))))
+                except ConfigError as e:
+                    problems += [(f"[{f} {v.name}={val}] {p}", m) for p, m in e.errors]
+            if len(ends) == 2 and ends[0] == ends[1]:
+                problems.append(("--var", f'"{v.name}" changes nothing in the resolved config (a raw config path, '
+                                          'e.g. chain.0.rmin, is expected)'))
+    if problems:
+        raise ConfigError(problems)
+    known = list(STANDARD_OUTPUTS) + list(build(resolved).constraint_names)
+    for name in [o.output for o in objectives] + [r.output for r in requirements]:
+        if name not in known:
+            raise ConfigError(f'unknown output "{name}" (outputs: {", ".join(known)})', "--minimize/--require")
+    explore_budget = a.budget if two else a.budget - a.candidates
+    if explore_budget < space.dim + 3 or (two and a.high_budget < a.candidates + 4):
+        raise ConfigError(f"budget too small: the exploration needs >= {space.dim + 3} analyses"
+                          + (f" and --high-budget >= {a.candidates + 4}" if two else
+                             f" plus the {a.candidates} candidate checks"), "--budget")
+    root = Path(a.out) if a.out else _default_folder(resolved, "_explore")
+    if (root / "exploration.json").is_file():
+        err(kv("ERROR", f"{root} already holds an exploration; it is not overwritten"))
+        err(kv("NEXT", f"{PROG} explore {a.config} ... --out <new folder>   (finished runs come from the cache)"))
+        return EXIT_CONFIG
+    cache = RunCache(a.cache or Path(resolved["output"]["folder"]) / "_cache",
+                     "any-code" if a.reuse_any_code else "same-code")
+    root.mkdir(parents=True, exist_ok=True)
+    out(kv("EXPLORE", f"{resolved['name']}: {space.dim} variable{'s' if space.dim != 1 else ''}, budget "
+           f"{a.budget}{f' cheap + {a.high_budget} expensive' if two else ''} -> {root}"))
+    out(kv("cache", f"{cache.root} ({cache.entries()} finished runs)"))
+    goal_names = list(dict.fromkeys([o.output for o in objectives] + [r.output for r in requirements]))
+    out(kv("goal", "; ".join([f"{o.sense} {o.output}" for o in objectives] + [r.describe() for r in requirements])))
+    count = [0]
+    total = a.budget + a.high_budget          # an upper bound: an exploration may stop early
+    width = len(str(total))
+
+    def on_run(row: dict[str, Any]) -> None:
+        count[0] += 1
+        vals = "  ".join(f"{k.split('.')[-1]}={fval(v)}" for k, v in row["point"].items())
+        if row["status"] != "ok":
+            res = f"FAILED  {row['note']}"
+        else:
+            o = row["outputs"]
+            res = "  ".join(f"{n} {fval(o[n])}" for n in goal_names if n in o)
+            res += f"  {row['source']}" + (f" {fsec(row['seconds'])} s" if row["source"] == "run" else "")
+            if row["run_status"] != "ok":
+                res += f"  ({row['run_status']})"
+        out(f"  [{count[0]:>{width}}/{total}] " + (f"{row['fidelity']:<4} " if two else "") + f"{vals}  -> {res}")
+
+    def on_wave(w: dict[str, Any]) -> None:
+        if "stage" in w:                       # a surrogate fit starts: seconds without a run line otherwise
+            if w["stage"] == "sensitivity":
+                out(kv("", "screening: Sobol indices of the surrogates ..."))
+                return
+            what = {"wave": f"wave {w['wave']}", "bridge": "bridge (co-Kriging)", "final": "final"}[w["stage"]]
+            out(kv("", f"{what}: fitting the surrogates on {w['evaluations']} runs ..."))
+            return
+        q2 = "  ".join(f"Q2({k}) {v['q2']:.3f}" for k, v in w["diagnostics"].items())
+        best = w.get("best_feasible_observed")
+        line = (f"wave {w['wave']}: NROY {fpct(w['nroy_fraction'])}  {q2}"
+                + (f"  best {fval(best)}" if best is not None else ""))
+        if w.get("reachable") is False:
+            line += f"  requirements look unreachable (min implausibility {w['min_implausibility']:.2f})"
+        out(kv("", line))
+
+    ev = ConfigEvaluator(base, cache, fidelity_overrides=fid if two else None, source=str(src), on_run=on_run)
+    res = explore(space, ev, budget=a.budget, objectives=objectives, requirements=requirements,
+                  n_initial=a.initial, batch=a.batch, candidates=a.candidates, high_budget=a.high_budget,
+                  seed=a.seed, callback=on_wave)
+    (root / "exploration.json").write_text(res.to_json(), encoding="utf-8")
+    head, rows = res.table()
+    with open(root / "samples.csv", "w", newline="", encoding="utf-8") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(head)
+        writer.writerows(rows)
+    fin = res.final
+    runs_line = (f"{ev.stats['runs']} new, {ev.stats['cache']} from the cache"
+                 + (f" ({ev.stats['other_code']} made by other code)" if ev.stats["other_code"] else "")
+                 + f", {fin['counts']['failed']} failed, {ev.stats['not_ok_status']} with run status not ok"
+                 + f"  -> {root / 'samples.csv'}")
+    if res.stopped:
+        out()
+        out(kv("RESULT", f"exploration stopped: {res.stopped}"))
+        out(kv("RUNS", runs_line))
+        out(kv("NEXT", f"look at the failed runs in {root / 'samples.csv'}, then {PROG} explore {a.config} ... "
+               "--out <new folder>   (finished runs come from the cache)"))
+        return EXIT_FAIL
+    region = fin["region"]
+    out()
+    out(kv("RANGE", f"not ruled out: {fpct(region['nroy_fraction'])} of the space (implausibility <= 3)"))
+    if region.get("nroy_box"):
+        trows = []
+        for v in space.variables:
+            lo, hi = region["nroy_box"][v.name]
+            near = region.get("near_optimal_box", {}).get(v.name)
+            trows.append([v.name, f"{fval(v.lower)} .. {fval(v.upper)}", f"{fval(lo)} .. {fval(hi)}",
+                          "-" if not near else f"{fval(near[0])} .. {fval(near[1])}"])
+        for line in table(["variable", "given", "not ruled out", "near optimal"], trows, [False] * 4):
+            out("  " + line)
+        for name, side in region.get("at_range_edge", []):
+            out(kv("warning", f"the near-optimal region reaches the {side} limit of {name}: the best design may "
+                   f"lie outside the given range; widen --var {name}"))
+    cands = fin["candidates"]
+    if cands:
+        out(kv("CANDIDATES", f"{len(cands)} run with the {'expensive' if two else 'same'} analysis"))
+        name = goal_names[0]
+        crows = []
+        for i, c in enumerate(cands, 1):
+            vals = " ".join(f"{k.split('.')[-1]}={fval(v)}" for k, v in c["values"].items())
+            p = c["predicted"][name]
+            z = c.get("standardised_error", {}).get(name)
+            verdict = "failed" if c["status"] != "ok" else "meets" if c.get("meets_requirements") else "misses"
+            crows.append([str(i), vals, f"{fval(p['mean'])} +- {fval(p['sd'])}", fval(c["computed"].get(name)),
+                          "-" if z is None else f"{z:+.1f}", verdict])
+        for line in table(["#", "values", f"predicted {name}", "computed", "z", "requirements"], crows,
+                          [True, False, False, True, True, False]):
+            out("  " + line)
+        miss = sum(1 for c in cands if c.get("surrogate_miss"))
+        if miss:
+            out(kv("warning", f"{miss} candidate(s) more than 3 standard deviations from the prediction: the "
+                   "surrogate is not reliable there"))
+    diag = fin["bridge"]["diagnostics"] if two else fin["exploration"]["diagnostics"]
+    out(kv("SURROGATE", "  ".join(f"{k}: Q2 {v['q2']:.3f}{'' if v['trustworthy'] else ' (not trustworthy)'}"
+                                  for k, v in diag.items())
+           + ("  rho " + " ".join(f"{k} {'-' if r is None else f'{r:.3g}'}" for k, r in fin["bridge"]["rho"].items())
+              if two else "")))
+    inactive = fin.get("sensitivity", {}).get("inactive")
+    if inactive:
+        out(kv("SCREENING", f"no visible effect (total Sobol index < 0.01): {', '.join(inactive)}"))
+    out(kv("RUNS", runs_line))
+    best = fin.get("best_verified")
+    if best is None:
+        why = ("the requirements look unreachable in this space" if not region.get("reachable")
+               else "no verified candidate meets every requirement")
+        out(kv("RESULT", f"no verified design: {why}"))
+        done = [e for e in res.evaluations if e.status == "ok"]
+        for r in requirements:
+            seen = [e.outputs[r.output] for e in done if r.output in e.outputs]
+            if seen:
+                closest = min(seen, key=lambda y: max(0.0, (r.lower if r.lower is not None else y) - y,
+                                                      y - (r.upper if r.upper is not None else y)))
+                out(kv("", f"closest {r.output} seen: {fval(closest)}  (required {r.describe()})"))
+        out(kv("NEXT", f"widen the --var ranges or relax --require, then {PROG} explore {a.config} ..."))
+        return EXIT_FAIL
+    shown = "  ".join(f"{n} {fval(best['computed'][n])}" for n in goal_names)
+    out(kv("RESULT", f"best verified design: {shown}  -> {root / 'exploration.json'}"))
+    sets = [f"--set {k}={json.dumps(v)}" for k, v in best["values"].items()] + [f"--set {s}" for s in a.high]
+    out(kv("NEXT", f"{PROG} run {a.config} {' '.join(sets)}"))
+    return EXIT_OK
+
+
 def cmd_compare(a: argparse.Namespace) -> int:
     try:
         runs = _load_runs(a.run_dirs)
@@ -704,6 +889,33 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("run_dir", help="run folder")
     c = sub.add_parser("compare", help="table of several runs (a sweep folder expands to its runs)")
     c.add_argument("run_dirs", nargs="+", help="run folders or sweep folders")
+    e = sub.add_parser("explore", help="explore design variables with a surrogate, narrow their range and verify "
+                       "candidates (runs are cached)")
+    e.add_argument("config", help="YAML or JSON config file")
+    e.add_argument("--var", action="append", default=[], metavar="KEY.PATH=LOW:HIGH[:int][:log]",
+                   help="a design variable (repeatable), e.g. --var constraints.0.upper=0.3:0.6")
+    e.add_argument("--minimize", action="append", default=[], metavar="OUTPUT",
+                   help="output to minimise: objective, a constraint name, seconds, ... (at most two objectives)")
+    e.add_argument("--maximize", action="append", default=[], metavar="OUTPUT", help="output to maximise")
+    e.add_argument("--require", action="append", default=[], metavar="OUTPUT<=V|OUTPUT>=V|OUTPUT=LO:HI[~SD]",
+                   help="a requirement (repeatable); ~SD adds a model discrepancy standard deviation")
+    e.add_argument("--budget", type=int, required=True, metavar="N",
+                   help="analyses (one fidelity: including the --candidates checks; two: the cheap ones)")
+    e.add_argument("--high-budget", type=int, default=0, metavar="N",
+                   help="expensive analyses for the bridge and the checks (0 = one fidelity)")
+    e.add_argument("--low", action="append", default=[], metavar="KEY.PATH=VALUE",
+                   help="override of the cheap analysis, e.g. --low domain.shape=[60,20] (repeatable)")
+    e.add_argument("--high", action="append", default=[], metavar="KEY.PATH=VALUE",
+                   help="override of the expensive analysis (repeatable)")
+    e.add_argument("--initial", type=int, metavar="N", help="initial design size (default 10 x variables, capped)")
+    e.add_argument("--batch", type=int, default=4, metavar="N", help="analyses chosen per wave (default 4)")
+    e.add_argument("--candidates", type=int, default=3, metavar="N", help="diverse designs verified (default 3)")
+    e.add_argument("--seed", type=int, default=0)
+    e.add_argument("--set", action="append", default=[], metavar="KEY.PATH=VALUE", help="override (repeatable)")
+    e.add_argument("--out", metavar="DIR", help="exploration folder (default: <output.folder>/<date>_<name>_explore)")
+    e.add_argument("--cache", metavar="DIR", help="run cache (default: <output.folder>/_cache)")
+    e.add_argument("--reuse-any-code", action="store_true",
+                   help="reuse cached runs made by another version of the code (counted in the report)")
     li = sub.add_parser("list", help="registered components with their parameters")
     li.add_argument("kind", nargs="?", help=f"one kind: {', '.join(KINDS)}")
     return p
@@ -718,8 +930,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         args[0] = args[0].lower()
     a = parser().parse_args(args)
     handlers = {"run": cmd_run, "validate": cmd_validate, "show": cmd_show, "compare": cmd_compare,
-                "list": cmd_list}
-    if a.command == "run":
+                "list": cmd_list, "explore": cmd_explore}
+    if a.command in ("run", "explore"):
         return _with_torch_threads(lambda: _dispatch(handlers, a))
     return _dispatch(handlers, a)
 

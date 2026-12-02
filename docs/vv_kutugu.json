@@ -976,6 +976,106 @@
    "resolution": "as IH3",
    "record": "docs/foundations/prereg/IH_inverse_homogenization.md",
    "slow": true
+  },
+  {
+   "nodeid": "tests/toporlogy/test_surrogate.py::test_s1_interpolation_without_noise",
+   "kind": "pre-registered check failed",
+   "model_backend": "GaussianProcess, noise='none' (CPU, NumPy/torch)",
+   "reason": "enterpolasyon hatası çıktı aralığının 1,34e-6'sı (eşik 1e-6); 1e-10 nugget ve R'nin koşullanması",
+   "risk": "low",
+   "resolution": "koşullanmaya göre ölçeklenen eşikle ya da uyarlamalı jitter ile yeni ön kayıt",
+   "record": "docs/olcumler/kesif.md",
+   "slow": false
+  },
+  {
+   "nodeid": "tests/toporlogy/test_surrogate.py::test_s7_leave_one_out_error_matches_held_out_error[branin]",
+   "kind": "pre-registered check failed",
+   "model_backend": "GaussianProcess, Branin 30 nokta (CPU)",
+   "reason": "LOO RMSE / test RMSE = 2,82 (aralık [0,5; 2]); 30 noktada LOO kötümser",
+   "risk": "low",
+   "resolution": "LOO'nun seyrek tasarımdaki yanlılığını hesaba katan yeni ön kayıt",
+   "record": "docs/olcumler/kesif.md",
+   "slow": false
+  },
+  {
+   "nodeid": "tests/toporlogy/test_exploration.py::test_n2_unreachable_requirement_is_reported_not_raised",
+   "kind": "pre-registered check failed",
+   "model_backend": "explore, Branin, bütçe 20 (CPU)",
+   "reason": "20 analizden sonra uzayın %0,38'i hâlâ elenmedi (minimumlar yakınında sd ≈ 3,3); rapor istisnasız ama reachable = True",
+   "risk": "low",
+   "resolution": "daha büyük bütçe ya da en az makul olmayan noktayı yoklayan dalga kuralı, yeni ön kayıtla",
+   "record": "docs/olcumler/kesif.md",
+   "slow": false
+  },
+  {
+   "nodeid": "tests/toporlogy/test_exploration.py::test_c4_two_fidelity_driver",
+   "kind": "pre-registered check failed",
+   "model_backend": "explore iki sadakat + CoKriging, Branin çifti (CPU)",
+   "reason": "en iyi doğrulanan 0,4556, kısıtlı optimum 0,3985 (%14; eşik sıfıra yakın bir optimumun %5'i); öteki iki C4 koşulu tuttu",
+   "risk": "low",
+   "resolution": "eşiği f aralığına göre yazan yeni ön kayıt ya da adaylar için yerel iyileştirme",
+   "record": "docs/olcumler/kesif.md",
+   "slow": false
+  },
+  {
+   "nodeid": "tests/toporlogy/test_exploration.py::test_c6_failed_analyses_are_kept_and_avoided",
+   "kind": "pre-registered check failed",
+   "model_backend": "explore, gizli kısıt GP'si (CPU)",
+   "reason": "son dalgada çöken pay 1/4, başlangıçta 4/16; sonraki çökenler sınır yoklamaları (x1 = 6,02; 6,26)",
+   "risk": "medium",
+   "resolution": "başarı modelinde sınır payı (P ≥ 0,5 yerine daha sıkı eşik) ile yeni ön kayıt",
+   "record": "docs/olcumler/kesif.md",
+   "slow": false
+  },
+  {
+   "nodeid": "tests/toporlogy/test_acquisition.py::test_h5_log_h_against_mpmath",
+   "kind": "pre-registered check failed",
+   "model_backend": "acquisition.log_expected_improvement (NumPy/SciPy), mpmath 50 basamak",
+   "reason": "log h'nin mutlak hatası z = -4,2e3'ten itibaren 1e-9'u aşıyor (en büyük 6,1e-5, z = -1e6); orada |log h| = z²/2 > 9e6 ve bir double'ın son basamağı 1e-9'dan büyük (gösterim, yöntem değil)",
+   "risk": "low",
+   "resolution": "POST HOC H5b: göreli hata ≤ 1e-13 (ölçülen 2,0e-14) ve |log h| < 1e6'da mutlak ≤ 1e-9 (ölçülen 1,7e-10); eşiği göreli yazan yeni ön kayıt",
+   "record": "docs/olcumler/kesif_saglamlik.md",
+   "slow": false
+  },
+  {
+   "nodeid": "tests/toporlogy/test_acquisition.py::test_h6b_expected_improvement_grows_with_the_spread",
+   "kind": "pre-registered check failed",
+   "model_backend": "acquisition.log_expected_improvement (NumPy/SciPy)",
+   "reason": "20000 çiftin 3769'unda sd1 < sd2 iken log EI(sd1) > log EI(sd2); hepsi z > 7,5'te, EI = best − μ'nün e^(−z²/2) kadar üstünde ve gerçek fark son basamağın altında (en büyük ihlal 1,8e-15)",
+   "risk": "low",
+   "resolution": "POST HOC H6c: ihlal ≤ ε·(|log s1| + |log s2| + |a| + |b|) (ölçülen payın 0,65'i)",
+   "record": "docs/olcumler/kesif_saglamlik.md",
+   "slow": false
+  },
+  {
+   "nodeid": "tests/toporlogy/test_history_matching.py::test_h7b_implausibility_is_affine_invariant",
+   "kind": "pre-registered check failed",
+   "model_backend": "history_matching.implausibility (NumPy)",
+   "reason": "y → 0,01·y + 512 dönüşümü I'yı göreli 1e-12'den fazla oynatıyor; (a·y + b) − (a·u + b) farkı ulp(512) = 1,1e-13 kadar sadeleşme taşıyor (kayan nokta aritmetiği, formül değil)",
+   "risk": "low",
+   "resolution": "POST HOC H7c: yuvarlama sınırı 8ε(|aμ| + a|sınır| + 2|b|)/(a·sd_top) + 1e-12·I",
+   "record": "docs/olcumler/kesif_saglamlik.md",
+   "slow": false
+  },
+  {
+   "nodeid": "tests/toporlogy/test_surrogate.py::test_h9b_affine_output_map",
+   "kind": "pre-registered check failed",
+   "model_backend": "GaussianProcess.fit, REML + L-BFGS-B (CPU, NumPy/torch)",
+   "reason": "y → −3,7·y + 120 oturtulan ortalamayı 1,5e-7, sd'yi 2,5e-6 oynatıyor; standartlaştırılmış veriler yalnız yuvarlamayla ayrışıyor, REML tepesi düz (log-olabilirlikler 4,7e-11 farklı), uzunluk ölçekleri 6,4e-6 farklı",
+   "risk": "low",
+   "resolution": "POST HOC: hiperparametreler sabitken dönüşüm 1e-10 içinde tutuyor (ölçülen 4,2e-12) ve yeniden kurma aynı REML değerine göreli 1e-9 içinde ulaşıyor",
+   "record": "docs/olcumler/kesif_saglamlik.md",
+   "slow": false
+  },
+  {
+   "nodeid": "tests/toporlogy/test_surrogate.py::test_h9c_affine_input_map",
+   "kind": "pre-registered check failed",
+   "model_backend": "GaussianProcess.fit, REML + L-BFGS-B (CPU, NumPy/torch)",
+   "reason": "ilk koşu 0,90: testteki yayın (broadcasting) hatası (sınırlar sütun yerine satırla ölçeklendi); test düzeltilince ortalamada 8,2e-9, sd'de 3,6e-8: birim koordinatlar yuvarlamayla ayrışıyor, REML tepesi düz (log-olabilirlikler 5,2e-11 farklı)",
+   "risk": "low",
+   "resolution": "POST HOC: hiperparametreler sabitken dönüşüm 1e-9 içinde tutuyor (ölçülen 1,3e-11 ortalama, 2,7e-10 sd)",
+   "record": "docs/olcumler/kesif_saglamlik.md",
+   "slow": false
   }
  ],
  "skips": [

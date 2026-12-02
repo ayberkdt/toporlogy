@@ -92,7 +92,8 @@ def main() -> int:
         core[label] = {"module": m, "imports": graph[m]["module_level"], "imports_lazy": graph[m]["lazy"],
                        "imported_by": sorted(k for k, v in graph.items() if m in v["module_level"]),
                        "imported_by_lazy": sorted(k for k, v in graph.items() if m in v["lazy"])}
-    sha = subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    sha = subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"],  # noqa: S603,S607 -- fixed git command
+                         capture_output=True, text=True).stdout.strip()
     out = {"git_sha": sha, "core": core, "graph": graph}
     Path(sys.argv[1]).write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8", newline="\n")
     for label, row in core.items():

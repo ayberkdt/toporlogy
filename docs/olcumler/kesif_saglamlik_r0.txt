@@ -1,0 +1,6 @@
+R0 golden equivalence: docs/olcumler/kesif_saglamlik_altin_once.json -> docs/olcumler/kesif_saglamlik_altin_sonra.json
+tolerance: |a - b| <= 1e-12 + 1e-09 |a| for floats; discrete values equal
+compared: 1135 floats (0 not bit-identical), 701 discrete
+largest relative difference: 0
+differences breaking R0: 0
+R0: PASS

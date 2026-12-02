@@ -1,0 +1,1845 @@
+{
+ "base": "ff61a48",
+ "limit": 10,
+ "before": {
+  "modules": {
+   "surrogate": {
+    "lines": 436,
+    "functions": 29,
+    "public": 9,
+    "length_max": 70,
+    "length_median": 5,
+    "complexity_max": 16,
+    "complexity_median": 1,
+    "above_limit": [
+     [
+      "fit",
+      16
+     ]
+    ],
+    "imports": [],
+    "functions_detail": [
+     {
+      "name": "_as_bounds",
+      "line": 68,
+      "length": 5,
+      "complexity": 2
+     },
+     {
+      "name": "_unit",
+      "line": 75,
+      "length": 12,
+      "complexity": 5
+     },
+     {
+      "name": "_correlation_np",
+      "line": 89,
+      "length": 7,
+      "complexity": 2
+     },
+     {
+      "name": "_correlation_torch",
+      "line": 98,
+      "length": 7,
+      "complexity": 2
+     },
+     {
+      "name": "_trend",
+      "line": 107,
+      "length": 4,
+      "complexity": 2
+     },
+     {
+      "name": "restricted_log_likelihood",
+      "line": 113,
+      "length": 19,
+      "complexity": 1
+     },
+     {
+      "name": "_has_duplicates",
+      "line": 381,
+      "length": 5,
+      "complexity": 2
+     },
+     {
+      "name": "standardised",
+      "line": 143,
+      "length": 2,
+      "complexity": 1
+     },
+     {
+      "name": "as_dict",
+      "line": 158,
+      "length": 4,
+      "complexity": 1
+     },
+     {
+      "name": "__init__",
+      "line": 168,
+      "length": 46,
+      "complexity": 10
+     },
+     {
+      "name": "_trend_matrix",
+      "line": 216,
+      "length": 13,
+      "complexity": 6
+     },
+     {
+      "name": "fit",
+      "line": 231,
+      "length": 70,
+      "complexity": 16
+     },
+     {
+      "name": "with_hyperparameters",
+      "line": 303,
+      "length": 8,
+      "complexity": 1
+     },
+     {
+      "name": "condition",
+      "line": 312,
+      "length": 11,
+      "complexity": 3
+     },
+     {
+      "name": "dim",
+      "line": 326,
+      "length": 2,
+      "complexity": 1
+     },
+     {
+      "name": "lengthscales",
+      "line": 330,
+      "length": 3,
+      "complexity": 1
+     },
+     {
+      "name": "signal_variance",
+      "line": 335,
+      "length": 2,
+      "complexity": 1
+     },
+     {
+      "name": "noise_variance",
+      "line": 339,
+      "length": 2,
+      "complexity": 1
+     },
+     {
+      "name": "predict",
+      "line": 342,
+      "length": 17,
+      "complexity": 3
+     },
+     {
+      "name": "leave_one_out",
+      "line": 360,
+      "length": 9,
+      "complexity": 1
+     },
+     {
+      "name": "diagnostics",
+      "line": 370,
+      "length": 9,
+      "complexity": 1
+     },
+     {
+      "name": "__init__",
+      "line": 391,
+      "length": 2,
+      "complexity": 1
+     },
+     {
+      "name": "fit",
+      "line": 395,
+      "length": 19,
+      "complexity": 3
+     },
+     {
+      "name": "rho",
+      "line": 416,
+      "length": 3,
+      "complexity": 1
+     },
+     {
+      "name": "bounds",
+      "line": 421,
+      "length": 2,
+      "complexity": 1
+     },
+     {
+      "name": "dim",
+      "line": 425,
+      "length": 2,
+      "complexity": 1
+     },
+     {
+      "name": "predict",
+      "line": 428,
+      "length": 5,
+      "complexity": 1
+     },
+     {
+      "name": "diagnostics",
+      "line": 434,
+      "length": 3,
+      "complexity": 1
+     },
+     {
+      "name": "objective",
+      "line": 270,
+      "length": 12,
+      "complexity": 3
+     }
+    ]
+   },
+   "acquisition": {
+    "lines": 165,
+    "functions": 10,
+    "public": 8,
+    "length_max": 20,
+    "length_median": 10.5,
+    "complexity_max": 5,
+    "complexity_median": 2.0,
+    "above_limit": [],
+    "imports": [],
+    "functions_detail": [
+     {
+      "name": "_log_h",
+      "line": 37,
+      "length": 14,
+      "complexity": 1
+     },
+     {
+      "name": "log_expected_improvement",
+      "line": 53,
+      "length": 14,
+      "complexity": 2
+     },
+     {
+      "name": "expected_improvement",
+      "line": 69,
+      "length": 2,
+      "complexity": 1
+     },
+     {
+      "name": "log_probability_of_feasibility",
+      "line": 73,
+      "length": 12,
+      "complexity": 3
+     },
+     {
+      "name": "log_constrained_expected_improvement",
+      "line": 87,
+      "length": 9,
+      "complexity": 3
+     },
+     {
+      "name": "pareto_front_2d",
+      "line": 99,
+      "length": 14,
+      "complexity": 5
+     },
+     {
+      "name": "hypervolume_2d",
+      "line": 115,
+      "length": 9,
+      "complexity": 2
+     },
+     {
+      "name": "_staircase",
+      "line": 126,
+      "length": 8,
+      "complexity": 1
+     },
+     {
+      "name": "hypervolume_improvement_2d",
+      "line": 136,
+      "length": 8,
+      "complexity": 1
+     },
+     {
+      "name": "expected_hypervolume_improvement",
+      "line": 146,
+      "length": 20,
+      "complexity": 4
+     }
+    ]
+   },
+   "exploration": {
+    "lines": 888,
+    "functions": 59,
+    "public": 15,
+    "length_max": 112,
+    "length_median": 6,
+    "complexity_max": 15,
+    "complexity_median": 2,
+    "above_limit": [
+     [
+      "explore",
+      15
+     ],
+     [
+      "final_region",
+      11
+     ]
+    ],
+    "imports": [
+     "acquisition",
+     "optimization",
+     "surrogate",
+     "uq"
+    ],
+    "functions_detail": [
+     {
+      "name": "_min_distance",
+      "line": 183,
+      "length": 5,
+      "complexity": 2
+     },
+     {
+      "name": "_unique_rows",
+      "line": 190,
+      "length": 6,
+      "complexity": 3
+     },
+     {
+      "name": "implausibility",
+      "line": 240,
+      "length": 19,
+      "complexity": 5
+     },
+     {
+      "name": "_log_pof",
+      "line": 261,
+      "length": 15,
+      "complexity": 4
+     },
+     {
+      "name": "_misclassification",
+      "line": 278,
+      "length": 15,
+      "complexity": 4
+     },
+     {
+      "name": "_extend_diverse",
+      "line": 295,
+      "length": 8,
+      "complexity": 2
+     },
+     {
+      "name": "select_diverse",
+      "line": 305,
+      "length": 13,
+      "complexity": 4
+     },
+     {
+      "name": "_json_default",
+      "line": 391,
+      "length": 6,
+      "complexity": 3
+     },
+     {
+      "name": "_fit_models",
+      "line": 435,
+      "length": 15,
+      "complexity": 3
+     },
+     {
+      "name": "_box",
+      "line": 452,
+      "length": 5,
+      "complexity": 2
+     },
+     {
+      "name": "_range_edges",
+      "line": 459,
+      "length": 17,
+      "complexity": 6
+     },
+     {
+      "name": "_box_share",
+      "line": 478,
+      "length": 5,
+      "complexity": 2
+     },
+     {
+      "name": "explore",
+      "line": 777,
+      "length": 112,
+      "complexity": 15
+     },
+     {
+      "name": "__post_init__",
+      "line": 85,
+      "length": 11,
+      "complexity": 6
+     },
+     {
+      "name": "value",
+      "line": 97,
+      "length": 14,
+      "complexity": 3
+     },
+     {
+      "name": "unit",
+      "line": 112,
+      "length": 8,
+      "complexity": 3
+     },
+     {
+      "name": "__post_init__",
+      "line": 126,
+      "length": 8,
+      "complexity": 3
+     },
+     {
+      "name": "dim",
+      "line": 136,
+      "length": 2,
+      "complexity": 1
+     },
+     {
+      "name": "names",
+      "line": 140,
+      "length": 2,
+      "complexity": 1
+     },
+     {
+      "name": "values",
+      "line": 143,
+      "length": 4,
+      "complexity": 1
+     },
+     {
+      "name": "unit",
+      "line": 148,
+      "length": 3,
+      "complexity": 1
+     },
+     {
+      "name": "snap",
+      "line": 152,
+      "length": 3,
+      "complexity": 1
+     },
+     {
+      "name": "as_dicts",
+      "line": 156,
+      "length": 6,
+      "complexity": 2
+     },
+     {
+      "name": "maximin_lhs",
+      "line": 163,
+      "length": 14,
+      "complexity": 4
+     },
+     {
+      "name": "pool",
+      "line": 178,
+      "length": 3,
+      "complexity": 1
+     },
+     {
+      "name": "__post_init__",
+      "line": 209,
+      "length": 7,
+      "complexity": 4
+     },
+     {
+      "name": "met",
+      "line": 217,
+      "length": 2,
+      "complexity": 1
+     },
+     {
+      "name": "describe",
+      "line": 220,
+      "length": 4,
+      "complexity": 2
+     },
+     {
+      "name": "__post_init__",
+      "line": 231,
+      "length": 3,
+      "complexity": 2
+     },
+     {
+      "name": "sign",
+      "line": 236,
+      "length": 2,
+      "complexity": 1
+     },
+     {
+      "name": "as_dict",
+      "line": 337,
+      "length": 4,
+      "complexity": 1
+     },
+     {
+      "name": "predict",
+      "line": 355,
+      "length": 6,
+      "complexity": 2
+     },
+     {
+      "name": "implausibility",
+      "line": 362,
+      "length": 5,
+      "complexity": 2
+     },
+     {
+      "name": "count",
+      "line": 368,
+      "length": 3,
+      "complexity": 1
+     },
+     {
+      "name": "as_dict",
+      "line": 372,
+      "length": 5,
+      "complexity": 1
+     },
+     {
+      "name": "to_json",
+      "line": 378,
+      "length": 2,
+      "complexity": 1
+     },
+     {
+      "name": "table",
+      "line": 381,
+      "length": 8,
+      "complexity": 1
+     },
+     {
+      "name": "__init__",
+      "line": 406,
+      "length": 2,
+      "complexity": 1
+     },
+     {
+      "name": "predict",
+      "line": 409,
+      "length": 5,
+      "complexity": 2
+     },
+     {
+      "name": "log_success",
+      "line": 415,
+      "length": 6,
+      "complexity": 2
+     },
+     {
+      "name": "believe",
+      "line": 422,
+      "length": 11,
+      "complexity": 3
+     },
+     {
+      "name": "__init__",
+      "line": 486,
+      "length": 11,
+      "complexity": 1
+     },
+     {
+      "name": "run",
+      "line": 499,
+      "length": 22,
+      "complexity": 5
+     },
+     {
+      "name": "of",
+      "line": 522,
+      "length": 2,
+      "complexity": 1
+     },
+     {
+      "name": "_signed",
+      "line": 526,
+      "length": 2,
+      "complexity": 1
+     },
+     {
+      "name": "best_feasible",
+      "line": 529,
+      "length": 8,
+      "complexity": 2
+     },
+     {
+      "name": "observed_front",
+      "line": 538,
+      "length": 4,
+      "complexity": 1
+     },
+     {
+      "name": "improvement_score",
+      "line": 543,
+      "length": 21,
+      "complexity": 3
+     },
+     {
+      "name": "uncertainty_score",
+      "line": 565,
+      "length": 7,
+      "complexity": 2
+     },
+     {
+      "name": "nroy",
+      "line": 574,
+      "length": 7,
+      "complexity": 2
+     },
+     {
+      "name": "ref_point",
+      "line": 582,
+      "length": 6,
+      "complexity": 2
+     },
+     {
+      "name": "wave",
+      "line": 590,
+      "length": 61,
+      "complexity": 9
+     },
+     {
+      "name": "_refine",
+      "line": 652,
+      "length": 14,
+      "complexity": 3
+     },
+     {
+      "name": "stage",
+      "line": 667,
+      "length": 4,
+      "complexity": 2
+     },
+     {
+      "name": "_report",
+      "line": 672,
+      "length": 4,
+      "complexity": 2
+     },
+     {
+      "name": "final_region",
+      "line": 678,
+      "length": 59,
+      "complexity": 11
+     },
+     {
+      "name": "verify",
+      "line": 738,
+      "length": 18,
+      "complexity": 4
+     },
+     {
+      "name": "sensitivity",
+      "line": 757,
+      "length": 18,
+      "complexity": 4
+     },
+     {
+      "name": "model",
+      "line": 762,
+      "length": 2,
+      "complexity": 1
+     }
+    ]
+   },
+   "exploration_runs": {
+    "lines": 254,
+    "functions": 21,
+    "public": 10,
+    "length_max": 24,
+    "length_median": 6,
+    "complexity_max": 7,
+    "complexity_median": 2,
+    "above_limit": [],
+    "imports": [
+     "build",
+     "exploration",
+     "registry",
+     "resolve",
+     "runner"
+    ],
+    "functions_detail": [
+     {
+      "name": "config_hash",
+      "line": 45,
+      "length": 4,
+      "complexity": 1
+     },
+     {
+      "name": "source_fingerprint",
+      "line": 52,
+      "length": 10,
+      "complexity": 2
+     },
+     {
+      "name": "run_outputs",
+      "line": 64,
+      "length": 11,
+      "complexity": 5
+     },
+     {
+      "name": "_complete",
+      "line": 123,
+      "length": 2,
+      "complexity": 1
+     },
+     {
+      "name": "_read_summary",
+      "line": 127,
+      "length": 3,
+      "complexity": 1
+     },
+     {
+      "name": "parse_variable",
+      "line": 133,
+      "length": 15,
+      "complexity": 4
+     },
+     {
+      "name": "parse_requirement",
+      "line": 150,
+      "length": 24,
+      "complexity": 7
+     },
+     {
+      "name": "objectives_from",
+      "line": 253,
+      "length": 2,
+      "complexity": 1
+     },
+     {
+      "name": "__init__",
+      "line": 80,
+      "length": 6,
+      "complexity": 2
+     },
+     {
+      "name": "folder",
+      "line": 87,
+      "length": 2,
+      "complexity": 1
+     },
+     {
+      "name": "lookup",
+      "line": 90,
+      "length": 11,
+      "complexity": 5
+     },
+     {
+      "name": "prepare",
+      "line": 102,
+      "length": 7,
+      "complexity": 2
+     },
+     {
+      "name": "commit",
+      "line": 110,
+      "length": 6,
+      "complexity": 1
+     },
+     {
+      "name": "entries",
+      "line": 117,
+      "length": 4,
+      "complexity": 2
+     },
+     {
+      "name": "__init__",
+      "line": 182,
+      "length": 13,
+      "complexity": 2
+     },
+     {
+      "name": "overrides",
+      "line": 196,
+      "length": 3,
+      "complexity": 1
+     },
+     {
+      "name": "resolved",
+      "line": 200,
+      "length": 2,
+      "complexity": 1
+     },
+     {
+      "name": "__call__",
+      "line": 203,
+      "length": 2,
+      "complexity": 1
+     },
+     {
+      "name": "one",
+      "line": 206,
+      "length": 24,
+      "complexity": 5
+     },
+     {
+      "name": "_done",
+      "line": 231,
+      "length": 12,
+      "complexity": 3
+     },
+     {
+      "name": "_failed",
+      "line": 244,
+      "length": 7,
+      "complexity": 2
+     }
+    ]
+   }
+  },
+  "graph": {
+   "surrogate": [],
+   "acquisition": [],
+   "exploration": [
+    "acquisition",
+    "surrogate"
+   ],
+   "exploration_runs": [
+    "exploration"
+   ]
+  },
+  "cycle": false
+ },
+ "now": {
+  "modules": {
+   "design_space": {
+    "lines": 208,
+    "functions": 16,
+    "public": 6,
+    "length_max": 21,
+    "length_median": 7.0,
+    "complexity_max": 6,
+    "complexity_median": 2.5,
+    "above_limit": [],
+    "imports": [],
+    "functions_detail": [
+     {
+      "name": "_min_distance",
+      "line": 171,
+      "length": 6,
+      "complexity": 2
+     },
+     {
+      "name": "_unique_rows",
+      "line": 179,
+      "length": 7,
+      "complexity": 3
+     },
+     {
+      "name": "select_diverse",
+      "line": 188,
+      "length": 21,
+      "complexity": 6
+     },
+     {
+      "name": "__post_init__",
+      "line": 56,
+      "length": 12,
+      "complexity": 6
+     },
+     {
+      "name": "value",
+      "line": 69,
+      "length": 13,
+      "complexity": 3
+     },
+     {
+      "name": "unit",
+      "line": 83,
+      "length": 9,
+      "complexity": 3
+     },
+     {
+      "name": "__post_init__",
+      "line": 100,
+      "length": 11,
+      "complexity": 4
+     },
+     {
+      "name": "dim",
+      "line": 113,
+      "length": 3,
+      "complexity": 1
+     },
+     {
+      "name": "names",
+      "line": 118,
+      "length": 3,
+      "complexity": 1
+     },
+     {
+      "name": "_points",
+      "line": 122,
+      "length": 8,
+      "complexity": 3
+     },
+     {
+      "name": "values",
+      "line": 131,
+      "length": 4,
+      "complexity": 1
+     },
+     {
+      "name": "unit",
+      "line": 136,
+      "length": 7,
+      "complexity": 3
+     },
+     {
+      "name": "snap",
+      "line": 144,
+      "length": 3,
+      "complexity": 1
+     },
+     {
+      "name": "as_dicts",
+      "line": 148,
+      "length": 5,
+      "complexity": 1
+     },
+     {
+      "name": "maximin_lhs",
+      "line": 154,
+      "length": 9,
+      "complexity": 2
+     },
+     {
+      "name": "pool",
+      "line": 164,
+      "length": 5,
+      "complexity": 2
+     }
+    ]
+   },
+   "history_matching": {
+    "lines": 196,
+    "functions": 14,
+    "public": 10,
+    "length_max": 16,
+    "length_median": 7.5,
+    "complexity_max": 7,
+    "complexity_median": 2.5,
+    "above_limit": [],
+    "imports": [
+     "acquisition",
+     "design_space",
+     "optimization"
+    ],
+    "functions_detail": [
+     {
+      "name": "_prediction",
+      "line": 98,
+      "length": 8,
+      "complexity": 3
+     },
+     {
+      "name": "_requirements",
+      "line": 108,
+      "length": 4,
+      "complexity": 2
+     },
+     {
+      "name": "implausibility",
+      "line": 114,
+      "length": 14,
+      "complexity": 3
+     },
+     {
+      "name": "log_probability_met",
+      "line": 130,
+      "length": 11,
+      "complexity": 3
+     },
+     {
+      "name": "_side_distances",
+      "line": 143,
+      "length": 9,
+      "complexity": 2
+     },
+     {
+      "name": "misclassification_probability",
+      "line": 154,
+      "length": 4,
+      "complexity": 1
+     },
+     {
+      "name": "log_misclassification_probability",
+      "line": 160,
+      "length": 4,
+      "complexity": 1
+     },
+     {
+      "name": "region_box",
+      "line": 166,
+      "length": 6,
+      "complexity": 2
+     },
+     {
+      "name": "box_share",
+      "line": 174,
+      "length": 5,
+      "complexity": 2
+     },
+     {
+      "name": "range_edges",
+      "line": 181,
+      "length": 16,
+      "complexity": 6
+     },
+     {
+      "name": "__post_init__",
+      "line": 62,
+      "length": 13,
+      "complexity": 7
+     },
+     {
+      "name": "met",
+      "line": 76,
+      "length": 3,
+      "complexity": 1
+     },
+     {
+      "name": "describe",
+      "line": 80,
+      "length": 7,
+      "complexity": 3
+     },
+     {
+      "name": "bounds",
+      "line": 88,
+      "length": 8,
+      "complexity": 3
+     }
+    ]
+   },
+   "surrogate": {
+    "lines": 505,
+    "functions": 32,
+    "public": 9,
+    "length_max": 50,
+    "length_median": 7.0,
+    "complexity_max": 9,
+    "complexity_median": 1.0,
+    "above_limit": [],
+    "imports": [],
+    "functions_detail": [
+     {
+      "name": "_as_bounds",
+      "line": 92,
+      "length": 5,
+      "complexity": 2
+     },
+     {
+      "name": "_unit",
+      "line": 99,
+      "length": 12,
+      "complexity": 5
+     },
+     {
+      "name": "_trend_matrix",
+      "line": 113,
+      "length": 16,
+      "complexity": 7
+     },
+     {
+      "name": "_prepare",
+      "line": 131,
+      "length": 21,
+      "complexity": 7
+     },
+     {
+      "name": "_standardisation",
+      "line": 154,
+      "length": 4,
+      "complexity": 1
+     },
+     {
+      "name": "_fixed_nugget",
+      "line": 160,
+      "length": 12,
+      "complexity": 5
+     },
+     {
+      "name": "_has_duplicates",
+      "line": 174,
+      "length": 4,
+      "complexity": 1
+     },
+     {
+      "name": "_correlation_np",
+      "line": 181,
+      "length": 7,
+      "complexity": 2
+     },
+     {
+      "name": "_correlation_torch",
+      "line": 190,
+      "length": 7,
+      "complexity": 2
+     },
+     {
+      "name": "restricted_log_likelihood",
+      "line": 199,
+      "length": 19,
+      "complexity": 1
+     },
+     {
+      "name": "_finite",
+      "line": 258,
+      "length": 5,
+      "complexity": 2
+     },
+     {
+      "name": "standardised",
+      "line": 230,
+      "length": 5,
+      "complexity": 1
+     },
+     {
+      "name": "as_dict",
+      "line": 251,
+      "length": 5,
+      "complexity": 1
+     },
+     {
+      "name": "__init__",
+      "line": 270,
+      "length": 38,
+      "complexity": 6
+     },
+     {
+      "name": "fit",
+      "line": 311,
+      "length": 50,
+      "complexity": 9
+     },
+     {
+      "name": "with_hyperparameters",
+      "line": 363,
+      "length": 8,
+      "complexity": 1
+     },
+     {
+      "name": "condition",
+      "line": 372,
+      "length": 11,
+      "complexity": 3
+     },
+     {
+      "name": "dim",
+      "line": 386,
+      "length": 3,
+      "complexity": 1
+     },
+     {
+      "name": "lengthscales",
+      "line": 391,
+      "length": 3,
+      "complexity": 1
+     },
+     {
+      "name": "signal_variance",
+      "line": 396,
+      "length": 3,
+      "complexity": 1
+     },
+     {
+      "name": "noise_variance",
+      "line": 401,
+      "length": 3,
+      "complexity": 1
+     },
+     {
+      "name": "predict",
+      "line": 405,
+      "length": 18,
+      "complexity": 3
+     },
+     {
+      "name": "leave_one_out",
+      "line": 424,
+      "length": 10,
+      "complexity": 1
+     },
+     {
+      "name": "diagnostics",
+      "line": 435,
+      "length": 11,
+      "complexity": 1
+     },
+     {
+      "name": "__init__",
+      "line": 451,
+      "length": 4,
+      "complexity": 1
+     },
+     {
+      "name": "fit",
+      "line": 457,
+      "length": 22,
+      "complexity": 4
+     },
+     {
+      "name": "rho",
+      "line": 481,
+      "length": 3,
+      "complexity": 1
+     },
+     {
+      "name": "bounds",
+      "line": 486,
+      "length": 3,
+      "complexity": 1
+     },
+     {
+      "name": "dim",
+      "line": 491,
+      "length": 3,
+      "complexity": 1
+     },
+     {
+      "name": "predict",
+      "line": 495,
+      "length": 7,
+      "complexity": 1
+     },
+     {
+      "name": "diagnostics",
+      "line": 503,
+      "length": 3,
+      "complexity": 1
+     },
+     {
+      "name": "objective",
+      "line": 336,
+      "length": 10,
+      "complexity": 2
+     }
+    ]
+   },
+   "acquisition": {
+    "lines": 199,
+    "functions": 15,
+    "public": 9,
+    "length_max": 17,
+    "length_median": 7,
+    "complexity_max": 5,
+    "complexity_median": 1,
+    "above_limit": [],
+    "imports": [],
+    "functions_detail": [
+     {
+      "name": "_log_h",
+      "line": 46,
+      "length": 14,
+      "complexity": 1
+     },
+     {
+      "name": "log_expected_improvement",
+      "line": 62,
+      "length": 14,
+      "complexity": 2
+     },
+     {
+      "name": "expected_improvement",
+      "line": 78,
+      "length": 3,
+      "complexity": 1
+     },
+     {
+      "name": "log_probability_of_feasibility",
+      "line": 83,
+      "length": 17,
+      "complexity": 5
+     },
+     {
+      "name": "log_constrained_expected_improvement",
+      "line": 102,
+      "length": 9,
+      "complexity": 3
+     },
+     {
+      "name": "_pairs",
+      "line": 114,
+      "length": 9,
+      "complexity": 3
+     },
+     {
+      "name": "_reference",
+      "line": 125,
+      "length": 5,
+      "complexity": 2
+     },
+     {
+      "name": "pareto_mask_2d",
+      "line": 132,
+      "length": 10,
+      "complexity": 3
+     },
+     {
+      "name": "pareto_front_2d",
+      "line": 144,
+      "length": 5,
+      "complexity": 1
+     },
+     {
+      "name": "_front_inside",
+      "line": 151,
+      "length": 3,
+      "complexity": 1
+     },
+     {
+      "name": "hypervolume_2d",
+      "line": 156,
+      "length": 6,
+      "complexity": 1
+     },
+     {
+      "name": "_staircase",
+      "line": 164,
+      "length": 7,
+      "complexity": 1
+     },
+     {
+      "name": "_improvement",
+      "line": 173,
+      "length": 6,
+      "complexity": 1
+     },
+     {
+      "name": "hypervolume_improvement_2d",
+      "line": 181,
+      "length": 4,
+      "complexity": 1
+     },
+     {
+      "name": "expected_hypervolume_improvement",
+      "line": 187,
+      "length": 13,
+      "complexity": 3
+     }
+    ]
+   },
+   "exploration": {
+    "lines": 834,
+    "functions": 54,
+    "public": 8,
+    "length_max": 64,
+    "length_median": 6.0,
+    "complexity_max": 8,
+    "complexity_median": 2.0,
+    "above_limit": [],
+    "imports": [
+     "acquisition",
+     "design_space",
+     "history_matching",
+     "optimization",
+     "surrogate",
+     "uq"
+    ],
+    "functions_detail": [
+     {
+      "name": "_json_default",
+      "line": 204,
+      "length": 6,
+      "complexity": 3
+     },
+     {
+      "name": "_improvement_score",
+      "line": 320,
+      "length": 20,
+      "complexity": 3
+     },
+     {
+      "name": "_uncertainty_score",
+      "line": 342,
+      "length": 9,
+      "complexity": 2
+     },
+     {
+      "name": "_likely_to_succeed",
+      "line": 353,
+      "length": 3,
+      "complexity": 1
+     },
+     {
+      "name": "_near",
+      "line": 358,
+      "length": 5,
+      "complexity": 2
+     },
+     {
+      "name": "_final_region",
+      "line": 366,
+      "length": 28,
+      "complexity": 6
+     },
+     {
+      "name": "_near_optimal_set",
+      "line": 396,
+      "length": 22,
+      "complexity": 3
+     },
+     {
+      "name": "_pareto_set",
+      "line": 420,
+      "length": 8,
+      "complexity": 2
+     },
+     {
+      "name": "_standardised_error",
+      "line": 430,
+      "length": 5,
+      "complexity": 2
+     },
+     {
+      "name": "_sensitivity",
+      "line": 437,
+      "length": 17,
+      "complexity": 4
+     },
+     {
+      "name": "_check_inputs",
+      "line": 636,
+      "length": 8,
+      "complexity": 1
+     },
+     {
+      "name": "_check_problem",
+      "line": 646,
+      "length": 16,
+      "complexity": 7
+     },
+     {
+      "name": "_is_integer",
+      "line": 664,
+      "length": 2,
+      "complexity": 1
+     },
+     {
+      "name": "_check_counts",
+      "line": 668,
+      "length": 11,
+      "complexity": 5
+     },
+     {
+      "name": "_check_settings",
+      "line": 681,
+      "length": 14,
+      "complexity": 6
+     },
+     {
+      "name": "_initial_size",
+      "line": 697,
+      "length": 6,
+      "complexity": 2
+     },
+     {
+      "name": "_explore_stage",
+      "line": 705,
+      "length": 15,
+      "complexity": 4
+     },
+     {
+      "name": "_bridge_stage",
+      "line": 722,
+      "length": 47,
+      "complexity": 6
+     },
+     {
+      "name": "explore",
+      "line": 771,
+      "length": 64,
+      "complexity": 6
+     },
+     {
+      "name": "__post_init__",
+      "line": 107,
+      "length": 6,
+      "complexity": 3
+     },
+     {
+      "name": "sign",
+      "line": 115,
+      "length": 3,
+      "complexity": 1
+     },
+     {
+      "name": "as_dict",
+      "line": 137,
+      "length": 5,
+      "complexity": 1
+     },
+     {
+      "name": "stopped",
+      "line": 160,
+      "length": 3,
+      "complexity": 1
+     },
+     {
+      "name": "predict",
+      "line": 164,
+      "length": 6,
+      "complexity": 2
+     },
+     {
+      "name": "implausibility",
+      "line": 171,
+      "length": 6,
+      "complexity": 2
+     },
+     {
+      "name": "count",
+      "line": 178,
+      "length": 4,
+      "complexity": 1
+     },
+     {
+      "name": "as_dict",
+      "line": 183,
+      "length": 6,
+      "complexity": 1
+     },
+     {
+      "name": "to_json",
+      "line": 190,
+      "length": 3,
+      "complexity": 1
+     },
+     {
+      "name": "table",
+      "line": 194,
+      "length": 8,
+      "complexity": 1
+     },
+     {
+      "name": "fit",
+      "line": 221,
+      "length": 18,
+      "complexity": 3
+     },
+     {
+      "name": "predict",
+      "line": 240,
+      "length": 5,
+      "complexity": 2
+     },
+     {
+      "name": "log_success",
+      "line": 246,
+      "length": 6,
+      "complexity": 2
+     },
+     {
+      "name": "believe",
+      "line": 253,
+      "length": 11,
+      "complexity": 3
+     },
+     {
+      "name": "diagnostics",
+      "line": 265,
+      "length": 2,
+      "complexity": 1
+     },
+     {
+      "name": "outputs",
+      "line": 278,
+      "length": 3,
+      "complexity": 1
+     },
+     {
+      "name": "signed",
+      "line": 282,
+      "length": 2,
+      "complexity": 1
+     },
+     {
+      "name": "feasible",
+      "line": 285,
+      "length": 2,
+      "complexity": 1
+     },
+     {
+      "name": "best_feasible",
+      "line": 288,
+      "length": 7,
+      "complexity": 2
+     },
+     {
+      "name": "observed_front",
+      "line": 296,
+      "length": 3,
+      "complexity": 1
+     },
+     {
+      "name": "reference_point",
+      "line": 300,
+      "length": 5,
+      "complexity": 1
+     },
+     {
+      "name": "nroy",
+      "line": 306,
+      "length": 7,
+      "complexity": 2
+     },
+     {
+      "name": "log_met",
+      "line": 314,
+      "length": 3,
+      "complexity": 1
+     },
+     {
+      "name": "__init__",
+      "line": 472,
+      "length": 6,
+      "complexity": 1
+     },
+     {
+      "name": "run",
+      "line": 480,
+      "length": 14,
+      "complexity": 3
+     },
+     {
+      "name": "_record",
+      "line": 495,
+      "length": 22,
+      "complexity": 5
+     },
+     {
+      "name": "of",
+      "line": 518,
+      "length": 2,
+      "complexity": 1
+     },
+     {
+      "name": "stage",
+      "line": 521,
+      "length": 4,
+      "complexity": 2
+     },
+     {
+      "name": "report",
+      "line": 526,
+      "length": 4,
+      "complexity": 2
+     },
+     {
+      "name": "fit",
+      "line": 531,
+      "length": 3,
+      "complexity": 1
+     },
+     {
+      "name": "score",
+      "line": 536,
+      "length": 4,
+      "complexity": 2
+     },
+     {
+      "name": "wave",
+      "line": 541,
+      "length": 56,
+      "complexity": 8
+     },
+     {
+      "name": "refine",
+      "line": 598,
+      "length": 17,
+      "complexity": 3
+     },
+     {
+      "name": "verify",
+      "line": 617,
+      "length": 17,
+      "complexity": 4
+     },
+     {
+      "name": "model",
+      "line": 442,
+      "length": 2,
+      "complexity": 1
+     }
+    ]
+   },
+   "exploration_runs": {
+    "lines": 266,
+    "functions": 21,
+    "public": 10,
+    "length_max": 25,
+    "length_median": 7,
+    "complexity_max": 7,
+    "complexity_median": 2,
+    "above_limit": [],
+    "imports": [
+     "build",
+     "design_space",
+     "exploration",
+     "history_matching",
+     "registry",
+     "resolve",
+     "runner"
+    ],
+    "functions_detail": [
+     {
+      "name": "config_hash",
+      "line": 46,
+      "length": 4,
+      "complexity": 1
+     },
+     {
+      "name": "source_fingerprint",
+      "line": 53,
+      "length": 10,
+      "complexity": 2
+     },
+     {
+      "name": "run_outputs",
+      "line": 65,
+      "length": 11,
+      "complexity": 5
+     },
+     {
+      "name": "_complete",
+      "line": 128,
+      "length": 2,
+      "complexity": 1
+     },
+     {
+      "name": "_read_summary",
+      "line": 132,
+      "length": 3,
+      "complexity": 1
+     },
+     {
+      "name": "parse_variable",
+      "line": 138,
+      "length": 15,
+      "complexity": 4
+     },
+     {
+      "name": "parse_requirement",
+      "line": 155,
+      "length": 24,
+      "complexity": 7
+     },
+     {
+      "name": "objectives_from",
+      "line": 264,
+      "length": 3,
+      "complexity": 1
+     },
+     {
+      "name": "__init__",
+      "line": 81,
+      "length": 7,
+      "complexity": 2
+     },
+     {
+      "name": "folder",
+      "line": 89,
+      "length": 3,
+      "complexity": 1
+     },
+     {
+      "name": "lookup",
+      "line": 93,
+      "length": 11,
+      "complexity": 5
+     },
+     {
+      "name": "prepare",
+      "line": 105,
+      "length": 7,
+      "complexity": 2
+     },
+     {
+      "name": "commit",
+      "line": 113,
+      "length": 7,
+      "complexity": 1
+     },
+     {
+      "name": "entries",
+      "line": 121,
+      "length": 5,
+      "complexity": 2
+     },
+     {
+      "name": "__init__",
+      "line": 187,
+      "length": 15,
+      "complexity": 2
+     },
+     {
+      "name": "overrides",
+      "line": 203,
+      "length": 4,
+      "complexity": 1
+     },
+     {
+      "name": "resolved",
+      "line": 208,
+      "length": 3,
+      "complexity": 1
+     },
+     {
+      "name": "__call__",
+      "line": 212,
+      "length": 3,
+      "complexity": 1
+     },
+     {
+      "name": "one",
+      "line": 216,
+      "length": 25,
+      "complexity": 5
+     },
+     {
+      "name": "_done",
+      "line": 242,
+      "length": 12,
+      "complexity": 3
+     },
+     {
+      "name": "_failed",
+      "line": 255,
+      "length": 7,
+      "complexity": 2
+     }
+    ]
+   }
+  },
+  "graph": {
+   "design_space": [],
+   "history_matching": [
+    "acquisition",
+    "design_space"
+   ],
+   "surrogate": [],
+   "acquisition": [],
+   "exploration": [
+    "acquisition",
+    "design_space",
+    "history_matching",
+    "surrogate"
+   ],
+   "exploration_runs": [
+    "design_space",
+    "exploration",
+    "history_matching"
+   ]
+  },
+  "cycle": false
+ }
+}

@@ -1,0 +1,16 @@
+syntax-tree equivalence, HEAD -> working tree (normalised: one import per name, zip strict=False, single-use with open, module docstring whitespace)
+SAME     docs/olcumler/yontemler.py  (38 top-level statements)
+SAME     docs/olcumler/dogrulama_turu.py  (20 top-level statements)
+SAME     docs/olcumler/dogrulama_turu_o11_o12.py  (37 top-level statements)
+SAME     docs/foundations/scripts/vo6_posthoc.py  (27 top-level statements)
+SAME     docs/foundations/scripts/benchmarks.py  (50 top-level statements)
+SAME     docs/foundations/scripts/records_check.py  (21 top-level statements)
+SAME     docs/foundations/scripts/status.py  (15 top-level statements)
+SAME     docs/olcumler/baseline_bagimlilik.py  (16 top-level statements)
+SAME     docs/olcumler/baseline_ornekler.py  (22 top-level statements)
+SAME     docs/olcumler/simetri.py  (40 top-level statements)
+SAME     docs/foundations/scripts/vo_measure.py  (52 top-level statements)
+SAME     docs/olcumler/burkulma_geometri_figur.py  (8 top-level statements)
+
+negative control (the checker must see a real change): python docs/olcumler/ast_esdegerlik.py HEAD src/toporlogy/optimization/surrogate.py
+DIFFERS  src/toporlogy/optimization/surrogate.py  30 -> 42 top-level statements

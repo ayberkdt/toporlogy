@@ -1,0 +1,940 @@
+{
+ "created": "2026-12-02 12:46:07 +0300",
+ "part1_registered": {
+  "S4a_S5_S7_branin": {
+   "n": 30,
+   "q2_test": 0.9997484635932846,
+   "coverage95_test": 1.0,
+   "rmse_test": 0.807596948180858,
+   "q2_loo": 0.9981316050377826,
+   "rmse_loo": 2.275497558335095,
+   "loo_over_test": 2.8176153506532406,
+   "fit_seconds": 0.7825451000244357
+  },
+  "S4b_S7_borehole": {
+   "n": 80,
+   "q2_test": 0.9991639295681802,
+   "coverage95_test": 0.962,
+   "rmse_test": 1.315861136371659,
+   "q2_loo": 0.9997101278992351,
+   "rmse_loo": 0.7118937426673133,
+   "loo_over_test": 0.5410097790639834,
+   "fit_seconds": 1.5881307999952696
+  },
+  "S6_noise_ratio": 0.9695530476874126,
+  "S8_forrester": {
+   "rho": 1.995616557530329,
+   "rmse_cokriging": 0.19516517494884358,
+   "rmse_high_only": 5.091041316871149
+  },
+  "A3_gap": {
+   "ego": [
+    0.011500735660214256,
+    0.0022613386200046603,
+    0.014247159971863321,
+    0.0009897801464021638,
+    0.004840679211750465
+   ],
+   "lhs": [
+    1.8086111954974449,
+    4.343687234091447,
+    1.017343634589806,
+    0.044531865070607135,
+    0.043314168855043245
+   ],
+   "ego_median": 0.004840679211750465,
+   "lhs_median": 1.017343634589806
+  },
+  "A4": {
+   "best_feasible": 0.3988660855340189,
+   "grid_min": 0.3985129900071769,
+   "gap_over_range": 1.147417729414487e-06
+  },
+  "A6c": {
+   "qmc": 0.07674786823426566,
+   "mc": 0.07659822852783445,
+   "se": 0.0002035222095297446
+  },
+  "N1": {
+   "true_fraction": 0.3275,
+   "nroy_fraction": 0.34345,
+   "retained": 1.0,
+   "waves": [
+    0.43212890625,
+    0.39208984375,
+    0.36376953125,
+    0.353515625,
+    0.34716796875
+   ]
+  },
+  "N3_total": {
+   "x1": 0.8492087242381515,
+   "x2": 0.14992863452853947,
+   "x3": 2.893109940737582e-06,
+   "x4": 3.1695417486122406e-06,
+   "x5": 1.3841684660038737e-06
+  }
+ },
+ "part2_mbb_demonstration": {
+  "wall_seconds": 95.66270630000508,
+  "stats": {
+   "runs": 40,
+   "cache": 0,
+   "other_code": 0,
+   "failed": 0,
+   "not_ok_status": 30
+  },
+  "waves": [
+   {
+    "wave": 1,
+    "nroy_fraction": 0.56591796875,
+    "nroy_box": {
+     "constraints.0.upper": [
+      0.302955,
+      0.599825
+     ],
+     "chain.0.rmin": [
+      1.2,
+      3.49954
+     ]
+    }
+   },
+   {
+    "wave": 2,
+    "nroy_fraction": 0.52685546875,
+    "nroy_box": {
+     "constraints.0.upper": [
+      0.37509,
+      0.599825
+     ],
+     "chain.0.rmin": [
+      1.20184,
+      3.49885
+     ]
+    }
+   },
+   {
+    "wave": 3,
+    "nroy_fraction": 0.521484375,
+    "nroy_box": {
+     "constraints.0.upper": [
+      0.37593,
+      0.599895
+     ],
+     "chain.0.rmin": [
+      1.20046,
+      3.49609
+     ]
+    }
+   }
+  ],
+  "region": {
+   "nroy_fraction": 0.554443359375,
+   "nroy_se": 0.005491425318512879,
+   "nroy_box": {
+    "constraints.0.upper": [
+     0.366865,
+     0.6
+    ],
+    "chain.0.rmin": [
+     1.2,
+     3.49954
+    ]
+   },
+   "nroy_box_share": 0.6659667800000001,
+   "reachable": true,
+   "near_optimal_threshold": 0.3801943242886007,
+   "near_optimal_fraction": 0.001953125,
+   "near_optimal_box": {
+    "constraints.0.upper": [
+     0.366865,
+     0.38006
+    ],
+    "chain.0.rmin": [
+     1.2,
+     1.36836
+    ]
+   }
+  },
+  "bridge": {
+   "evaluations": 7,
+   "rho": {
+    "volume": 1.000258032835042,
+    "objective": 1.0014322818658004
+   },
+   "diagnostics": {
+    "volume": {
+     "n": 7,
+     "q2": 0.9999994756089577,
+     "rmse": 5.5881107866392693e-05,
+     "coverage95": 1.0,
+     "lengthscales": [
+      0.850060003116662,
+      19.999999999999996
+     ],
+     "signal_sd": 0.00032095821671465294,
+     "noise_sd": 3.1272897025517506e-05,
+     "trustworthy": true
+    },
+    "objective": {
+     "n": 7,
+     "q2": 0.9665722478194915,
+     "rmse": 7.594005596303946,
+     "coverage95": 1.0,
+     "lengthscales": [
+      19.999999999999996,
+      0.2842265248271939
+     ],
+     "signal_sd": 10.109662695787165,
+     "noise_sd": 0.0010109662695787155,
+     "trustworthy": true
+    }
+   }
+  },
+  "candidates": [
+   {
+    "values": {
+     "constraints.0.upper": 0.366865,
+     "chain.0.rmin": 1.2
+    },
+    "status": "ok",
+    "predicted": {
+     "volume": {
+      "mean": 0.3668812841547879,
+      "sd": 3.497053762958991e-05
+     },
+     "objective": {
+      "mean": 298.2201298037804,
+      "sd": 0.35130079364709155
+     }
+    },
+    "computed": {
+     "objective": 296.81865834780575,
+     "iterations": 80.0,
+     "seconds": 2.299402000004193,
+     "grey_fraction": 0.26666666666666666,
+     "max_violation": 0.0,
+     "volume": 0.36685226861222814
+    },
+    "source": "run",
+    "note": "C:/Users/ayber/AppData/Local/Temp/tmp_ywnacjt/cache/763d2eeca0d7aef7cc36/8710608cf787 | run status: ok",
+    "standardised_error": {
+     "volume": -0.8297139399764139,
+     "objective": -3.989377426179564
+    },
+    "surrogate_miss": [
+     "objective"
+    ],
+    "meets_requirements": true
+   },
+   {
+    "values": {
+     "constraints.0.upper": 0.38006,
+     "chain.0.rmin": 1.36836
+    },
+    "status": "ok",
+    "predicted": {
+     "volume": {
+      "mean": 0.3800801138905699,
+      "sd": 2.7357362561263695e-05
+     },
+     "objective": {
+      "mean": 298.6644885853192,
+      "sd": 1.9220783241452841
+     }
+    },
+    "computed": {
+     "objective": 296.0426371916962,
+     "iterations": 119.0,
+     "seconds": 3.83860050002113,
+     "grey_fraction": 0.3283333333333333,
+     "max_violation": 0.0,
+     "volume": 0.38002571059319035
+    },
+    "source": "run",
+    "note": "C:/Users/ayber/AppData/Local/Temp/tmp_ywnacjt/cache/c5f8a41160e3e752369f/8710608cf787 | run status: ok",
+    "standardised_error": {
+     "volume": -1.9886163096941853,
+     "objective": -1.3640710478272955
+    },
+    "surrogate_miss": [],
+    "meets_requirements": true
+   },
+   {
+    "values": {
+     "constraints.0.upper": 0.378555,
+     "chain.0.rmin": 1.25589
+    },
+    "status": "ok",
+    "predicted": {
+     "volume": {
+      "mean": 0.3785716249618657,
+      "sd": 2.8008410074719495e-05
+     },
+     "objective": {
+      "mean": 291.8344558369479,
+      "sd": 0.7416862688604342
+     }
+    },
+    "computed": {
+     "objective": 291.7740304024357,
+     "iterations": 102.0,
+     "seconds": 3.2900684000051115,
+     "grey_fraction": 0.3233333333333333,
+     "max_violation": 5.7258912829546034e-05,
+     "volume": 0.37857667564774616
+    },
+    "source": "run",
+    "note": "C:/Users/ayber/AppData/Local/Temp/tmp_ywnacjt/cache/d01769bbf97145bb24c6/8710608cf787 | run status: ok",
+    "standardised_error": {
+     "volume": 0.18032747546169153,
+     "objective": -0.0814703427165018
+    },
+    "surrogate_miss": [],
+    "meets_requirements": true
+   }
+  ],
+  "best_verified": {
+   "values": {
+    "constraints.0.upper": 0.366865,
+    "chain.0.rmin": 1.2
+   },
+   "computed": {
+    "objective": 296.81865834780575,
+    "iterations": 80.0,
+    "seconds": 2.299402000004193,
+    "grey_fraction": 0.26666666666666666,
+    "max_violation": 0.0,
+    "volume": 0.36685226861222814
+   }
+  },
+  "sensitivity": {
+   "indices": {
+    "volume": {
+     "first": {
+      "constraints.0.upper": 0.9999925856826669,
+      "chain.0.rmin": 1.9330340461943115e-06
+     },
+     "total": {
+      "constraints.0.upper": 0.9999962026473062,
+      "chain.0.rmin": 1.3562437897171653e-07
+     }
+    },
+    "objective": {
+     "first": {
+      "constraints.0.upper": 0.8009782957606181,
+      "chain.0.rmin": 0.09270229874383114
+     },
+     "total": {
+      "constraints.0.upper": 0.9066967698189106,
+      "chain.0.rmin": 0.19500467993674456
+     }
+    }
+   },
+   "inactive": [],
+   "note": "Sobol indices of the surrogate means, not of the analysis"
+  },
+  "evaluations": [
+   {
+    "fidelity": "low",
+    "role": "initial",
+    "wave": 0,
+    "constraints.0.upper": 0.38293,
+    "chain.0.rmin": 2.05146,
+    "objective": 324.1437748390316,
+    "iterations": 25.0,
+    "seconds": 1.1609762000152841,
+    "grey_fraction": 0.3883333333333333,
+    "max_violation": 4.882575586799815e-05,
+    "volume": 0.3829486968466945,
+    "status": "ok",
+    "run_status": "not converged"
+   },
+   {
+    "fidelity": "low",
+    "role": "initial",
+    "wave": 0,
+    "constraints.0.upper": 0.534165,
+    "chain.0.rmin": 3.37695,
+    "objective": 258.1993161602435,
+    "iterations": 25.0,
+    "seconds": 1.4268083999922965,
+    "grey_fraction": 0.7,
+    "max_violation": 6.586011091726116e-05,
+    "volume": 0.5342001801661481,
+    "status": "ok",
+    "run_status": "not converged"
+   },
+   {
+    "fidelity": "low",
+    "role": "initial",
+    "wave": 0,
+    "constraints.0.upper": 0.3907,
+    "chain.0.rmin": 1.25313,
+    "objective": 287.80308626268123,
+    "iterations": 25.0,
+    "seconds": 1.0395551999972668,
+    "grey_fraction": 0.32916666666666666,
+    "max_violation": 8.168031651338425e-05,
+    "volume": 0.39073191249966177,
+    "status": "ok",
+    "run_status": "not converged"
+   },
+   {
+    "fidelity": "low",
+    "role": "initial",
+    "wave": 0,
+    "constraints.0.upper": 0.59755,
+    "chain.0.rmin": 2.28606,
+    "objective": 198.4275559623639,
+    "iterations": 25.0,
+    "seconds": 0.9639569999999367,
+    "grey_fraction": 0.5225,
+    "max_violation": 0.0,
+    "volume": 0.5974947041788948,
+    "status": "ok",
+    "run_status": "not converged"
+   },
+   {
+    "fidelity": "low",
+    "role": "initial",
+    "wave": 0,
+    "constraints.0.upper": 0.456535,
+    "chain.0.rmin": 1.56018,
+    "objective": 254.39489023904852,
+    "iterations": 25.0,
+    "seconds": 0.9658984999987297,
+    "grey_fraction": 0.39166666666666666,
+    "max_violation": 0.0,
+    "volume": 0.4564697639091842,
+    "status": "ok",
+    "run_status": "not converged"
+   },
+   {
+    "fidelity": "low",
+    "role": "initial",
+    "wave": 0,
+    "constraints.0.upper": 0.25924,
+    "chain.0.rmin": 3.03517,
+    "objective": 930.8780318748554,
+    "iterations": 25.0,
+    "seconds": 1.2349182000034489,
+    "grey_fraction": 0.5566666666666666,
+    "max_violation": 0.00012973358771286377,
+    "volume": 0.2592736321352787,
+    "status": "ok",
+    "run_status": "not converged"
+   },
+   {
+    "fidelity": "low",
+    "role": "initial",
+    "wave": 0,
+    "constraints.0.upper": 0.56227,
+    "chain.0.rmin": 2.82265,
+    "objective": 223.82223068007792,
+    "iterations": 25.0,
+    "seconds": 1.033718399994541,
+    "grey_fraction": 0.5883333333333334,
+    "max_violation": 0.00021102767455714836,
+    "volume": 0.5623886545305733,
+    "status": "ok",
+    "run_status": "not converged"
+   },
+   {
+    "fidelity": "low",
+    "role": "initial",
+    "wave": 0,
+    "constraints.0.upper": 0.290635,
+    "chain.0.rmin": 1.8279,
+    "objective": 473.29917417425276,
+    "iterations": 25.0,
+    "seconds": 0.8776397000183351,
+    "grey_fraction": 0.39416666666666667,
+    "max_violation": 0.0,
+    "volume": 0.2906100328445502,
+    "status": "ok",
+    "run_status": "not converged"
+   },
+   {
+    "fidelity": "low",
+    "role": "initial",
+    "wave": 0,
+    "constraints.0.upper": 0.51649,
+    "chain.0.rmin": 2.4144,
+    "objective": 234.0634111965685,
+    "iterations": 25.0,
+    "seconds": 0.9246222000219859,
+    "grey_fraction": 0.4475,
+    "max_violation": 0.00010485163888963857,
+    "volume": 0.5165441548229701,
+    "status": "ok",
+    "run_status": "not converged"
+   },
+   {
+    "fidelity": "low",
+    "role": "initial",
+    "wave": 0,
+    "constraints.0.upper": 0.4292,
+    "chain.0.rmin": 2.97422,
+    "objective": 322.6472091845102,
+    "iterations": 25.0,
+    "seconds": 1.0340973999991547,
+    "grey_fraction": 0.5775,
+    "max_violation": 0.0,
+    "volume": 0.4291868040527311,
+    "status": "ok",
+    "run_status": "not converged"
+   },
+   {
+    "fidelity": "low",
+    "role": "initial",
+    "wave": 0,
+    "constraints.0.upper": 0.34163,
+    "chain.0.rmin": 2.68833,
+    "objective": 462.1770616284365,
+    "iterations": 25.0,
+    "seconds": 0.9143245999875944,
+    "grey_fraction": 0.5116666666666667,
+    "max_violation": 0.0,
+    "volume": 0.341607623408798,
+    "status": "ok",
+    "run_status": "not converged"
+   },
+   {
+    "fidelity": "low",
+    "role": "initial",
+    "wave": 0,
+    "constraints.0.upper": 0.278035,
+    "chain.0.rmin": 1.41758,
+    "objective": 433.3422856945584,
+    "iterations": 25.0,
+    "seconds": 1.1408583000011276,
+    "grey_fraction": 0.32916666666666666,
+    "max_violation": 0.0,
+    "volume": 0.27802242999023313,
+    "status": "ok",
+    "run_status": "not converged"
+   },
+   {
+    "fidelity": "low",
+    "role": "initial",
+    "wave": 0,
+    "constraints.0.upper": 0.46406,
+    "chain.0.rmin": 1.93807,
+    "objective": 249.96474986529856,
+    "iterations": 25.0,
+    "seconds": 0.8998597000027075,
+    "grey_fraction": 0.3825,
+    "max_violation": 3.8434696499516134e-05,
+    "volume": 0.46407783600525754,
+    "status": "ok",
+    "run_status": "not converged"
+   },
+   {
+    "fidelity": "low",
+    "role": "initial",
+    "wave": 0,
+    "constraints.0.upper": 0.42458,
+    "chain.0.rmin": 2.53101,
+    "objective": 309.12079753127585,
+    "iterations": 25.0,
+    "seconds": 1.044858099980047,
+    "grey_fraction": 0.46166666666666667,
+    "max_violation": 0.0,
+    "volume": 0.4245523788157916,
+    "status": "ok",
+    "run_status": "not converged"
+   },
+   {
+    "fidelity": "low",
+    "role": "initial",
+    "wave": 0,
+    "constraints.0.upper": 0.311355,
+    "chain.0.rmin": 2.16255,
+    "objective": 461.6660717467263,
+    "iterations": 25.0,
+    "seconds": 0.9032118000031915,
+    "grey_fraction": 0.44333333333333336,
+    "max_violation": 0.0,
+    "volume": 0.3113411339466523,
+    "status": "ok",
+    "run_status": "not converged"
+   },
+   {
+    "fidelity": "low",
+    "role": "initial",
+    "wave": 0,
+    "constraints.0.upper": 0.35248,
+    "chain.0.rmin": 3.32681,
+    "objective": 514.4293927303721,
+    "iterations": 25.0,
+    "seconds": 0.9441896000062115,
+    "grey_fraction": 0.635,
+    "max_violation": 0.0,
+    "volume": 0.35246055210918675,
+    "status": "ok",
+    "run_status": "not converged"
+   },
+   {
+    "fidelity": "low",
+    "role": "initial",
+    "wave": 0,
+    "constraints.0.upper": 0.4957,
+    "chain.0.rmin": 3.1964,
+    "objective": 272.5208280745181,
+    "iterations": 25.0,
+    "seconds": 0.9744480000226758,
+    "grey_fraction": 0.6233333333333333,
+    "max_violation": 0.0,
+    "volume": 0.495638147759192,
+    "status": "ok",
+    "run_status": "not converged"
+   },
+   {
+    "fidelity": "low",
+    "role": "initial",
+    "wave": 0,
+    "constraints.0.upper": 0.55296,
+    "chain.0.rmin": 1.66989,
+    "objective": 207.1373931542398,
+    "iterations": 25.0,
+    "seconds": 1.194902200018987,
+    "grey_fraction": 0.42333333333333334,
+    "max_violation": 6.037747204207861e-05,
+    "volume": 0.5529933863269404,
+    "status": "ok",
+    "run_status": "not converged"
+   },
+   {
+    "fidelity": "low",
+    "role": "improve",
+    "wave": 1,
+    "constraints.0.upper": 0.332775,
+    "chain.0.rmin": 1.2,
+    "objective": 348.5341883434746,
+    "iterations": 25.0,
+    "seconds": 0.8860595999867655,
+    "grey_fraction": 0.3016666666666667,
+    "max_violation": 5.492799114687422e-05,
+    "volume": 0.3327932786622539,
+    "status": "ok",
+    "run_status": "not converged"
+   },
+   {
+    "fidelity": "low",
+    "role": "improve",
+    "wave": 1,
+    "constraints.0.upper": 0.326685,
+    "chain.0.rmin": 1.2,
+    "objective": 354.19922419508043,
+    "iterations": 25.0,
+    "seconds": 0.9666102999763098,
+    "grey_fraction": 0.2991666666666667,
+    "max_violation": 0.0,
+    "volume": 0.32665967831554094,
+    "status": "ok",
+    "run_status": "not converged"
+   },
+   {
+    "fidelity": "low",
+    "role": "narrow",
+    "wave": 1,
+    "constraints.0.upper": 0.477045,
+    "chain.0.rmin": 3.49011,
+    "objective": 304.58043232597817,
+    "iterations": 25.0,
+    "seconds": 1.1274306999985129,
+    "grey_fraction": 0.6733333333333333,
+    "max_violation": 0.0,
+    "volume": 0.47699981509345996,
+    "status": "ok",
+    "run_status": "not converged"
+   },
+   {
+    "fidelity": "low",
+    "role": "narrow",
+    "wave": 1,
+    "constraints.0.upper": 0.36116,
+    "chain.0.rmin": 1.4599,
+    "objective": 328.6262819818534,
+    "iterations": 25.0,
+    "seconds": 0.9458635000046343,
+    "grey_fraction": 0.36,
+    "max_violation": 0.0,
+    "volume": 0.36112398571334964,
+    "status": "ok",
+    "run_status": "not converged"
+   },
+   {
+    "fidelity": "low",
+    "role": "improve",
+    "wave": 2,
+    "constraints.0.upper": 0.37943,
+    "chain.0.rmin": 1.2,
+    "objective": 291.63929894463183,
+    "iterations": 25.0,
+    "seconds": 0.97670639998978,
+    "grey_fraction": 0.2891666666666667,
+    "max_violation": 0.0,
+    "volume": 0.3794276636372294,
+    "status": "ok",
+    "run_status": "not converged"
+   },
+   {
+    "fidelity": "low",
+    "role": "improve",
+    "wave": 2,
+    "constraints.0.upper": 0.38111,
+    "chain.0.rmin": 1.26325,
+    "objective": 295.7861615623265,
+    "iterations": 25.0,
+    "seconds": 0.980500600009691,
+    "grey_fraction": 0.3358333333333333,
+    "max_violation": 0.0,
+    "volume": 0.38110268101450323,
+    "status": "ok",
+    "run_status": "not converged"
+   },
+   {
+    "fidelity": "low",
+    "role": "narrow",
+    "wave": 2,
+    "constraints.0.upper": 0.401795,
+    "chain.0.rmin": 1.95486,
+    "objective": 300.0703122545688,
+    "iterations": 25.0,
+    "seconds": 1.2517144000157714,
+    "grey_fraction": 0.37166666666666665,
+    "max_violation": 1.7831066725840506e-05,
+    "volume": 0.4018021644334551,
+    "status": "ok",
+    "run_status": "not converged"
+   },
+   {
+    "fidelity": "low",
+    "role": "narrow",
+    "wave": 2,
+    "constraints.0.upper": 0.44551,
+    "chain.0.rmin": 2.85738,
+    "objective": 295.96573805146585,
+    "iterations": 25.0,
+    "seconds": 0.982764499989571,
+    "grey_fraction": 0.525,
+    "max_violation": 2.915943865373304e-06,
+    "volume": 0.4455112990821515,
+    "status": "ok",
+    "run_status": "not converged"
+   },
+   {
+    "fidelity": "low",
+    "role": "improve",
+    "wave": 3,
+    "constraints.0.upper": 0.372745,
+    "chain.0.rmin": 1.20276,
+    "objective": 297.54014019925296,
+    "iterations": 25.0,
+    "seconds": 1.047025100007886,
+    "grey_fraction": 0.31416666666666665,
+    "max_violation": 0.0,
+    "volume": 0.3726979479326644,
+    "status": "ok",
+    "run_status": "not converged"
+   },
+   {
+    "fidelity": "low",
+    "role": "improve",
+    "wave": 3,
+    "constraints.0.upper": 0.37565,
+    "chain.0.rmin": 1.26509,
+    "objective": 300.49016744345676,
+    "iterations": 25.0,
+    "seconds": 0.9703020000015385,
+    "grey_fraction": 0.33166666666666667,
+    "max_violation": 5.7548978099775576e-05,
+    "volume": 0.37567161827362316,
+    "status": "ok",
+    "run_status": "not converged"
+   },
+   {
+    "fidelity": "low",
+    "role": "narrow",
+    "wave": 3,
+    "constraints.0.upper": 0.45902,
+    "chain.0.rmin": 3.20261,
+    "objective": 301.24689925795553,
+    "iterations": 25.0,
+    "seconds": 0.9727623999933712,
+    "grey_fraction": 0.6175,
+    "max_violation": 6.095611558076672e-05,
+    "volume": 0.45904798007617387,
+    "status": "ok",
+    "run_status": "not converged"
+   },
+   {
+    "fidelity": "low",
+    "role": "narrow",
+    "wave": 3,
+    "constraints.0.upper": 0.389895,
+    "chain.0.rmin": 1.54684,
+    "objective": 306.2926472825815,
+    "iterations": 25.0,
+    "seconds": 0.8886018999910448,
+    "grey_fraction": 0.36583333333333334,
+    "max_violation": 4.630251569692545e-05,
+    "volume": 0.38991305311935764,
+    "status": "ok",
+    "run_status": "not converged"
+   },
+   {
+    "fidelity": "high",
+    "role": "bridge",
+    "wave": 4,
+    "constraints.0.upper": 0.372745,
+    "chain.0.rmin": 1.20276,
+    "objective": 292.33335537626965,
+    "iterations": 80.0,
+    "seconds": 2.6383617000246886,
+    "grey_fraction": 0.32666666666666666,
+    "max_violation": 0.0,
+    "volume": 0.3727395336162752,
+    "status": "ok",
+    "run_status": "ok"
+   },
+   {
+    "fidelity": "high",
+    "role": "bridge",
+    "wave": 4,
+    "constraints.0.upper": 0.534165,
+    "chain.0.rmin": 3.37695,
+    "objective": 236.35258568071526,
+    "iterations": 229.0,
+    "seconds": 7.79285989998607,
+    "grey_fraction": 0.5666666666666667,
+    "max_violation": 8.593591302522492e-06,
+    "volume": 0.5341695903956981,
+    "status": "ok",
+    "run_status": "ok"
+   },
+   {
+    "fidelity": "high",
+    "role": "bridge",
+    "wave": 4,
+    "constraints.0.upper": 0.55296,
+    "chain.0.rmin": 1.66989,
+    "objective": 196.66640345968938,
+    "iterations": 257.0,
+    "seconds": 8.305972399975872,
+    "grey_fraction": 0.305,
+    "max_violation": 0.0,
+    "volume": 0.5529563625994072,
+    "status": "ok",
+    "run_status": "ok"
+   },
+   {
+    "fidelity": "high",
+    "role": "bridge",
+    "wave": 4,
+    "constraints.0.upper": 0.51649,
+    "chain.0.rmin": 2.4144,
+    "objective": 225.27883459570532,
+    "iterations": 224.0,
+    "seconds": 7.231418699986534,
+    "grey_fraction": 0.39166666666666666,
+    "max_violation": 0.0,
+    "volume": 0.5164879798541177,
+    "status": "ok",
+    "run_status": "ok"
+   },
+   {
+    "fidelity": "high",
+    "role": "bridge",
+    "wave": 4,
+    "constraints.0.upper": 0.401795,
+    "chain.0.rmin": 1.95486,
+    "objective": 286.1544781514398,
+    "iterations": 133.0,
+    "seconds": 4.124776600016048,
+    "grey_fraction": 0.31833333333333336,
+    "max_violation": 0.0,
+    "volume": 0.4017703817975312,
+    "status": "ok",
+    "run_status": "ok"
+   },
+   {
+    "fidelity": "high",
+    "role": "bridge",
+    "wave": 4,
+    "constraints.0.upper": 0.44551,
+    "chain.0.rmin": 2.85738,
+    "objective": 289.7068927718907,
+    "iterations": 78.0,
+    "seconds": 2.6006210999912582,
+    "grey_fraction": 0.495,
+    "max_violation": 2.1068604597267937e-05,
+    "volume": 0.44551938627403415,
+    "status": "ok",
+    "run_status": "ok"
+   },
+   {
+    "fidelity": "high",
+    "role": "bridge",
+    "wave": 4,
+    "constraints.0.upper": 0.59755,
+    "chain.0.rmin": 2.28606,
+    "objective": 187.1740713740317,
+    "iterations": 219.0,
+    "seconds": 6.594306699989829,
+    "grey_fraction": 0.3983333333333333,
+    "max_violation": 0.0,
+    "volume": 0.5975469081280789,
+    "status": "ok",
+    "run_status": "ok"
+   },
+   {
+    "fidelity": "high",
+    "role": "verify",
+    "wave": 5,
+    "constraints.0.upper": 0.366865,
+    "chain.0.rmin": 1.2,
+    "objective": 296.81865834780575,
+    "iterations": 80.0,
+    "seconds": 2.299402000004193,
+    "grey_fraction": 0.26666666666666666,
+    "max_violation": 0.0,
+    "volume": 0.36685226861222814,
+    "status": "ok",
+    "run_status": "ok"
+   },
+   {
+    "fidelity": "high",
+    "role": "verify",
+    "wave": 5,
+    "constraints.0.upper": 0.38006,
+    "chain.0.rmin": 1.36836,
+    "objective": 296.0426371916962,
+    "iterations": 119.0,
+    "seconds": 3.83860050002113,
+    "grey_fraction": 0.3283333333333333,
+    "max_violation": 0.0,
+    "volume": 0.38002571059319035,
+    "status": "ok",
+    "run_status": "ok"
+   },
+   {
+    "fidelity": "high",
+    "role": "verify",
+    "wave": 5,
+    "constraints.0.upper": 0.378555,
+    "chain.0.rmin": 1.25589,
+    "objective": 291.7740304024357,
+    "iterations": 102.0,
+    "seconds": 3.2900684000051115,
+    "grey_fraction": 0.3233333333333333,
+    "max_violation": 5.7258912829546034e-05,
+    "volume": 0.37857667564774616,
+    "status": "ok",
+    "run_status": "ok"
+   }
+  ]
+ }
+}

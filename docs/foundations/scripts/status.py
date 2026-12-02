@@ -21,7 +21,8 @@ MD = ROOT / "docs" / "foundations" / "STATUS.md"
 
 
 def _git(*a: str) -> str:
-    return subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+    return subprocess.run(["git", *a], cwd=ROOT,  # noqa: S603,S607 -- git from PATH, arguments from this script
+                          capture_output=True, text=True, check=True).stdout.strip()
 
 
 def render(s: dict) -> str:
@@ -30,7 +31,8 @@ def render(s: dict) -> str:
          f"Updated at: {s['updated_at']}  ", f"Environment / resource budget: {s['environment']}  ",
          f"Last successful integrated checkpoint: {s['last_verified_checkpoint']}  ",
          f"Current unit: {s['current']}", "",
-         "| ID | Priority | Dependencies | State | Evidence / SHA | Blocker / next action |", "|---|---|---|---|---|---|"]
+         "| ID | Priority | Dependencies | State | Evidence / SHA | Blocker / next action |",
+         "|---|---|---|---|---|---|"]
     for u in s["units"]:
         L.append(f"| {u['id']} | {u['priority']} | {', '.join(u['depends_on']) or '—'} | {u['state']} | "
                  f"{u.get('evidence') or '—'} | {u.get('next_action') or '—'} |")
