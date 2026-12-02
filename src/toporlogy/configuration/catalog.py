@@ -109,7 +109,8 @@ ELEMENTS: tuple[Element, ...] = (
             (T + "test_post_verify.py::test_t10_patch_uniaxial_tension",
              T + "test_t10_convergence.py::test_mesh_convergence_needs_three_sizes"),
             "post/verify.py (verification of the finished surface only; needs gmsh)"),
-    # general-mesh elements (03_FEM_ELEMENTS, docs/olcumler/fem_genel.md): Python API only, no YAML physics yet
+    # general-mesh elements (03_FEM_ELEMENTS, docs/olcumler/fem_genel.md); Q4, T3, H8 and T4 are also reachable from
+    # YAML through domain.type: mesh (configuration/mesh_build.py), the others from the Python API only
     *(Element(f"mesh:{name}", dim, geom, nodes, dim, interp, quad, (), lock, _MESH, refs,
               (T + "test_mesh_elements.py::test_e4_completeness",
                T + "test_mesh_assembly.py::test_g2_affine_patch_test",
