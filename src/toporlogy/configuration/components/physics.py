@@ -87,9 +87,12 @@ def register_physics() -> None:
                              cutoff_step: float = 0.02, cutoff_max: float = 1.0, density_exponent: float = 3.0,
                              load_steps: int = 10, max_iter: int = 30, rtol: float = 1e-9, min_step: float = 1e-4,
                              warm_start: bool = False, solver: Any = "direct", cutoff_policy: str = "adaptive",
-                             line_search: str = "none", merit: str = "residual") -> Any:
+                             line_search: str = "none", merit: str = "residual", follower_where: Any = None,
+                             follower_p: float = 0.0) -> Any:
         """Static geometrically non-linear elasticity (large displacements, Total Lagrangian, Newton-Raphson, dead
-        loads; Q4 / H8). material svk (any material D) | neo_hooke (isotropic); nu, plane, E0 from material.
+        loads plus an optional follower pressure follower_p on the surface faces of follower_where, which turns with
+        the deformed surface (fem.follower; one load case); Q4 / H8). material svk (any material D) | neo_hooke
+        (isotropic); nu, plane, E0 from material.
         energy_interpolation: void elements linear (Wang et al. 2014 scheme; beta, cutoff, cutoff_step, cutoff_max,
         density_exponent; cutoff_policy adaptive | monotone). line_search none | backtracking, merit residual |
         energy (fem.nonlinear, docs/olcumler/nonlineer_cozucu.md). Raises when Newton does not reach the full load.
@@ -109,12 +112,19 @@ def register_physics() -> None:
         if energy_interpolation:
             ei = EnergyInterpolation(E0=float(ctx.material["E0"]), beta=beta, cutoff=cutoff, cutoff_step=cutoff_step,
                                      cutoff_max=cutoff_max, density_exponent=density_exponent, policy=cutoff_policy)
+        follower: tuple[Any, ...] = ()
+        if follower_where is not None:
+            from toporlogy.fem.follower import FollowerPressure
+            follower = (FollowerPressure.on_selection(d, checked_selector(ctx, follower_where, "follower_where"),
+                                                      float(follower_p), "follower_pressure"),)
+        elif follower_p != 0.0:
+            raise ValueError("follower_p needs follower_where (a selector)")
         return NonlinearElasticity(d, cs.fixed, nu=ctx.material["nu"], material=material,
                                    plane=str(ctx.material.get("plane", "stress")) if d.dim == 2 else "stress",
                                    element=element, elasticity=mm.elasticity if material == "svk" else None,
                                    energy_interpolation=ei, load_steps=load_steps, max_iter=max_iter, rtol=rtol,
                                    min_step=min_step, warm_start=warm_start, solver=solver, line_search=line_search,
-                                   merit=merit)
+                                   merit=merit, follower=follower)
 
     def thermoelastic(ctx: BuildContext, alpha: Any = None, delta_T: float = 0.0, element: str | None = None) -> Any:
         """Linear elasticity with the thermal load of a uniform temperature rise delta_T (one-way, small strain;
@@ -274,5 +284,6 @@ def register_physics() -> None:
              units={"dt": "time"})
     register("physics", "dynamics_newmark", dynamics_newmark,
              units={"dt": "time", "pulse_duration": "time", "period": "time"})
-    register("physics", "nonlinear_elasticity", nonlinear_elasticity, nested={"solver": "solver"},
-             units={"min_step": "load factor"})
+    register("physics", "nonlinear_elasticity", nonlinear_elasticity,
+             nested={"solver": "solver", "follower_where": "selector"},
+             units={"min_step": "load factor", "follower_p": "force/length^2"})

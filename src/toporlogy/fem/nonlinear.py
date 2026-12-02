@@ -99,7 +99,12 @@ points yield in which increment) and the increment sequence of the solve; across
 not differentiable. The plastic dissipation Σ_k D_k is :class:`toporlogy.optimization.nonlinear.PlasticDissipation`
 (:meth:`NonlinearElasticity.path_dissipation`, :meth:`NonlinearElasticity.path_adjoint_gradient`).
 
-Not provided: follower loads, prescribed non-zero displacements, contact, incompatible-mode elements (Q4IM, H8IM),
+Follower pressure (``follower=``, :class:`~toporlogy.fem.follower.FollowerPressure`): R(u) = f_int(u) − λ F
+− λ Σ f_p(u), tangent K_T − λ Σ ∂f_p/∂u (not symmetric: factored by sparse LU, residual-checked on the full matrix);
+the adjoint solve uses the transposed tangent at λ = 1. Finite-strain models without internal variables, one load
+case; not in :meth:`~NonlinearElasticity.continuation_problem` (record ``docs/olcumler/takipci_yuk_onkayit.md``).
+
+Not provided: prescribed non-zero displacements, contact, incompatible-mode elements (Q4IM, H8IM),
 anisotropic neo-Hooke, finite-strain plasticity, design sensitivities of non-proportional paths
 (:meth:`~NonlinearElasticity.solve_history`: loading and unloading), iterative / multigrid solvers.
 """
@@ -112,6 +117,7 @@ from typing import Any
 
 import numpy as np
 import scipy.sparse as sp
+import scipy.sparse.linalg as spla
 import torch
 
 from toporlogy.core import tensor as T
@@ -236,10 +242,11 @@ class _CaseProblem:
     """One load case at load factor λ for :func:`toporlogy.solvers.newton.newton`: unknowns u_free."""
 
     def __init__(self, phys: NonlinearElasticity, E: np.ndarray, fl: np.ndarray, cutoff: float | None,
-                 store: StateStore | None, need_energy: bool) -> None:
+                 store: StateStore | None, need_energy: bool, lam: float = 1.0) -> None:
         self.phys, self.E, self.fl, self.cutoff, self.store = phys, E, fl, cutoff, store
-        self.need_energy = need_energy
-        self.conservative = bool(getattr(phys.model, "conservative", False)) and store is None
+        self.need_energy, self.lam = need_energy, float(lam)
+        self.conservative = bool(getattr(phys.model, "conservative", False)) and store is None \
+            and not phys.follower
 
     def full(self, x: np.ndarray) -> np.ndarray:
         u = np.zeros(self.phys.domain.ndof)
@@ -253,6 +260,10 @@ class _CaseProblem:
                              tangent_kind=p.tangent_kind)
         R = p._assemble_vec(st["f"])[p.free] - self.fl[p.free]
         A = p._assemble_mat(st["K"])
+        if p.follower:
+            R = R - self.lam * p.follower_force(u)[p.free]
+            Af = p.full_tangent(A, u, self.lam)
+            return Linearization(R, Af, _norm1_full(Af), None, st)
         en = None
         if self.need_energy and self.conservative:
             en = p.strain_energy(u, self.E, self.cutoff) - float(self.fl @ u)
@@ -260,6 +271,11 @@ class _CaseProblem:
 
     def solve(self, lin: Linearization, rhs: np.ndarray) -> np.ndarray:
         A = lin.matrix
+        if self.phys.follower:
+            try:
+                return _lu_solve(A, rhs, lin.norm1)
+            except (SolveResidualError, RuntimeError, ValueError, np.linalg.LinAlgError) as e:
+                raise LinearSolveFailure(f"{type(e).__name__}: {e}") from e
         try:
             self.phys.solver.factor(A)
             du = np.asarray(self.phys.solver.solve(rhs)).reshape(rhs.shape)
@@ -267,6 +283,28 @@ class _CaseProblem:
         except (SolveResidualError, RuntimeError, ValueError, np.linalg.LinAlgError) as e:
             raise LinearSolveFailure(f"{type(e).__name__}: {e}") from e
         return du
+
+
+def _norm1_full(A: sp.csr_matrix) -> float:
+    """‖A‖₁ (largest absolute column sum) of a full (not triangle-stored) matrix."""
+    return float(np.asarray(abs(A).sum(axis=0)).ravel().max(initial=0.0))
+
+
+def _lu_solve(A: sp.csr_matrix, b: np.ndarray, norm1: float, transpose: bool = False) -> np.ndarray:
+    """x with A x = b (or Aᵀ x = b) by sparse LU of the full matrix, rejected when both the relative residual and
+    the backward error exceed the tolerances of :func:`~toporlogy.fem.elastic.checked_residual`."""
+    from toporlogy.fem.elastic import BACKWARD_TOL, RESIDUAL_TOL
+    M = (A.T if transpose else A).tocsc()
+    x = spla.splu(M).solve(np.asarray(b, float))
+    if not np.isfinite(x).all():
+        raise SolveResidualError("the solution is not finite (NaN or Inf)")
+    r = float(np.linalg.norm(M @ x - b))
+    nb = float(np.linalg.norm(b))
+    den = norm1 * float(np.linalg.norm(x)) + nb
+    eta = r / den if den > 0 else 0.0
+    if nb > 0 and r / nb > RESIDUAL_TOL and eta > BACKWARD_TOL:
+        raise SolveResidualError(f"LU solve: relative residual {r / nb:.2e}, backward error {eta:.2e}")
+    return x
 
 
 class _ContinuationProblem:
@@ -360,7 +398,10 @@ class NonlinearElasticity:
         load stepping from zero when that fails. Off by default: the result then depends on the design only, not on
         the evaluation history. Refused for path-dependent models.
     solver : object with ``factor(A_upper)`` / ``solve(B)``, optional
-        Default :class:`DirectSolver` (symmetric; the tangent of a stable equilibrium is positive definite).
+        Default :class:`DirectSolver` (symmetric; the tangent of a stable equilibrium is positive definite). Not used
+        with follower loads (sparse LU of the full tangent).
+    follower : sequence of :class:`~toporlogy.fem.follower.FollowerPressure`, optional
+        Pressures that follow the deformed surface, scaled by the load factor with the dead load (module notes).
     """
 
     def __init__(self, domain: Domain, fixed: Sequence[int] | np.ndarray, nu: float = 0.3, material: Any = "svk",
@@ -368,7 +409,7 @@ class NonlinearElasticity:
                  energy_interpolation: EnergyInterpolation | None = None, load_steps: int = 10, max_iter: int = 30,
                  rtol: float = 1e-9, min_step: float = 1e-4, warm_start: bool = False, solver: Any = None,
                  line_search: str = "none", merit: str = "residual", log_energy: bool = False,
-                 tangent_kind: str = "algorithmic") -> None:
+                 tangent_kind: str = "algorithmic", follower: Sequence[Any] = ()) -> None:
         require_grid(domain, "NonlinearElasticity")
         dim = domain.dim
         named = isinstance(material, str)
@@ -424,6 +465,19 @@ class NonlinearElasticity:
             raise ValueError("energy_interpolation applies to finite-strain models only")
         if self.stateful and warm_start:
             raise ValueError("warm_start is refused for path-dependent models (the state depends on the path)")
+        self.follower: tuple[Any, ...] = tuple(follower)
+        if self.follower:
+            if self.measure != "finite":
+                raise ValueError("follower loads need finite-strain kinematics (svk or neo_hooke); a small-strain "
+                                 "model has no deformed surface to follow")
+            if self.stateful:
+                raise ValueError("follower loads are refused for path-dependent models (no path adjoint with them)")
+            if merit == "energy":
+                raise ValueError("merit energy needs a conservative load; a follower load has no potential in "
+                                 "general (use merit residual)")
+            for fp in self.follower:
+                if getattr(fp, "domain", None) is not domain:
+                    raise ValueError("every follower load must be built on the same domain as the physics")
         self.interpolation = energy_interpolation
         # E (active elements) -> (rho, drho/dE) of the real density; set by Study from its SIMP / RAMP
         # interpolation (docs/olcumler/gercek_yogunluk_onkayit.md). None: rho = (E/E0)^(1/p).
@@ -677,13 +731,29 @@ class NonlinearElasticity:
                                                   tangent_kind=tangent_kind)["K"])
         return (A + sp.triu(A, k=1).T).tocsr()
 
+    def follower_force(self, u: np.ndarray) -> np.ndarray:
+        """Σ f_p(u) of the follower loads at load factor 1 (ndof,)."""
+        out = np.zeros(self.domain.ndof)
+        for fp in self.follower:
+            out += fp.force(u)
+        return out
+
+    def full_tangent(self, A: sp.csr_matrix, u: np.ndarray, lam: float) -> sp.csr_matrix:
+        """K_T − λ Σ ∂f_p/∂u on the free DOFs (full storage) from the upper triangle ``A`` of K_T."""
+        K = A + sp.triu(A, k=1).T
+        fr = self.free
+        for fp in self.follower:
+            K = K - lam * fp.stiffness(u)[fr][:, fr]
+        return K.tocsr()
+
     # ------------------------------------------------------------------ Newton–Raphson
     def _newton(self, E: np.ndarray, fl: np.ndarray, u0: np.ndarray, cutoff: float | None, lam: float,
                 store: StateStore | None = None,
                 ref: np.ndarray | None = None) -> tuple[bool, np.ndarray, StepRecord, float, float]:
         fr = self.free
-        prob = _CaseProblem(self, E, fl, cutoff, store, self.newton_settings.merit == "energy")
-        scale = float(np.linalg.norm(fl[fr]))
+        prob = _CaseProblem(self, E, fl, cutoff, store, self.newton_settings.merit == "energy", lam)
+        scale = float(np.linalg.norm(fl[fr] + (lam * self.follower_force(np.zeros(self.domain.ndof))[fr]
+                                               if self.follower else 0.0)))
         if scale == 0.0 and ref is not None:            # unloaded to λ = 0: relative to the load of the path
             scale = float(np.linalg.norm(ref[fr]))
         out = newton(prob, u0[fr], scale, self.newton_settings, lam)
@@ -720,7 +790,7 @@ class NonlinearElasticity:
         rep = CaseReport()
         nd = self.domain.ndof
         factors_path = [1.0] if factors is None else [float(v) for v in factors]
-        if not np.any(f[self.free]):
+        if not np.any(f[self.free]) and not self.follower:
             return np.zeros(nd), rep, [np.zeros(nd) for _ in factors_path]
         cutoff = self._start_cutoff()
         rep.cutoff = cutoff
@@ -844,6 +914,8 @@ class NonlinearElasticity:
         proportional loading from the initial state per case; the final states are in :attr:`last_states`, the
         converged increments (:class:`LoadPath`) in :attr:`last_paths`."""
         E, F2 = self._check_loads(E_active, F)
+        if self.follower and F2.shape[1] != 1:
+            raise ValueError("follower loads: one load case (they would act in every case)")
         U = np.zeros(F2.shape)
         reports, states, paths = [], [], []
         warm = self._warm if (self.warm_start and self._warm is not None and self._warm.shape == F2.shape) else None
@@ -908,6 +980,8 @@ class NonlinearElasticity:
         E, F2 = self._check_loads(E_active, F)
         if F2.shape[1] != 1:
             raise ValueError("continuation_problem: one load case")
+        if self.follower:
+            raise ValueError("continuation_problem does not include follower loads (dR/dλ would depend on u)")
         return _ContinuationProblem(self, E, F2[:, 0], cutoff if cutoff is not None else self._start_cutoff(), solver)
 
     def cutoffs(self) -> list[float | None]:
@@ -932,9 +1006,13 @@ class NonlinearElasticity:
             cut = None if cutoffs is None else cutoffs[c]
             st = self.element_state(U[:, c], E, cut, need_K=True, need_dE=True)
             A = self._assemble_mat(st["K"])
-            self.solver.factor(A)
-            x = np.asarray(self.solver.solve(g)).reshape(g.shape)
-            checked_residual(A, x, g, matrix_norm1(A))
+            if self.follower:                       # Kᵀ λ = g with the unsymmetric tangent at λ = 1
+                Af = self.full_tangent(A, U[:, c], 1.0)
+                x = _lu_solve(Af, g, _norm1_full(Af), transpose=True)
+            else:
+                self.solver.factor(A)
+                x = np.asarray(self.solver.solve(g)).reshape(g.shape)
+                checked_residual(A, x, g, matrix_norm1(A))
             lam = np.zeros(self.domain.ndof)
             lam[fr] = x
             dE -= np.einsum("ep,ep->e", lam[self.edof], st["dfdE"])
