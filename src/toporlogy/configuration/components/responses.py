@@ -13,6 +13,14 @@ from toporlogy.configuration.helpers import (
 from toporlogy.configuration.registry import BuildContext, register
 
 
+class _ResponseGroup:
+    """Several responses from one constraint entry (``stress`` with ``regions``): the build gives each its own
+    constraint, named ``<name>_<k>``. Not a response itself: it cannot be an objective."""
+
+    def __init__(self, name: str, parts: list[Any]) -> None:
+        self.name, self.parts = name, parts
+
+
 def register_responses() -> None:
     """Register the responses components."""
     length = "length"
@@ -152,19 +160,30 @@ def register_responses() -> None:
 
     def stress(ctx: BuildContext, sigma_lim: float | None = None, aggregate: str = "pnorm", parameter: float = 8.0,
                q: float = 0.5, adaptive: float | None = 0.5, exclude: Any = None, cases: list | None = None,
-               criterion: str | None = None) -> Any:
+               criterion: str | None = None, regions: int | None = None, clustering: str = "stress_level",
+               realisations: list | None = None) -> Any:
         """Largest relaxed failure index (centroid, solid stress x^q), aggregated: max | pnorm | pmean | ks |
         ks_lower | induced_exponential | induced_power with its parameter. The index is von Mises / sigma_lim, or
         with criterion (von_mises | tresca | drucker_prager | raghava | tsai_wu) the criterion's index against
         material.strength (sigma_lim null = the material's allowable). adaptive: damping of the scale that ties the
         aggregate to the true maximum (null = none). exclude: shapes whose elements are left out (point loads,
-        supports). Upper default 1."""
+        supports). regions: split the elements into this many regions, one constraint each (named stress_0 …;
+        clustering stress_level | spatial). realisations: evaluate the stress on these robust realisations
+        (eroded | intermediate | dilated; one state solve each; thresholds from the robust block). Upper default 1
+        (toporlogy.optimization.stress_regions)."""
         from toporlogy.optimization.local import Aggregated
-        r = Aggregated(_von_mises(ctx, sigma_lim, "ratio", q, 3.0, exclude, cases, criterion), aggregate, parameter,
-                       adaptive, name="stress")
-        r.config_upper = 1.0
-        r.config_scale = 1.0
-        return r
+        from toporlogy.optimization.stress_regions import RealisationField, regional_responses
+        field = _von_mises(ctx, sigma_lim, "ratio", q, 3.0, exclude, cases, criterion)
+        if realisations is not None:
+            field = RealisationField(field, _robust_set(ctx), realisations)
+        if regions is None:
+            parts = [Aggregated(field, aggregate, parameter, adaptive, name="stress")]
+        else:
+            parts = regional_responses(field, regions, clustering, aggregate, parameter, adaptive, name="stress")
+        for p in parts:
+            p.config_upper = 1.0
+            p.config_scale = 1.0
+        return parts[0] if regions is None else _ResponseGroup("stress", parts)
 
     def stress_augmented_lagrangian(ctx: BuildContext, objective: Any, sigma_lim: float | None = None,
                                     form: str = "polynomial", mu0: float = 10.0, alpha: float = 1.1,

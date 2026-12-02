@@ -192,6 +192,25 @@ def _tie_planes(spec: Any, chain: list[Any], d: Any) -> list[tuple[int, float]]:
     return [(_axis(a, d.dim), _coord(c, _axis(a, d.dim), d)) for a, c in items]
 
 
+def _constraint(c: dict[str, Any], cp: str, resp: Any, objective_name: str, cnames: list[str]) -> Any:
+    """The Constraint of one built response of constraint entry ``c`` (path ``cp``); records its name in ``cnames``.
+    Bound: ``c.upper``, else the response's ``config_upper``; scale likewise."""
+    from toporlogy.optimization.responses import Volume
+    from toporlogy.optimization.study import Constraint
+    if resp.name == objective_name or resp.name in cnames:
+        raise ConfigError(f'response name "{resp.name}" is used twice; set {cp}.name', cp)
+    upper = c.get("upper")
+    if upper is None:
+        upper = getattr(resp, "config_upper", None)
+        if upper is None:
+            raise ConfigError(f"response {c['response']['type']} has no default bound; set upper", join(cp, "upper"))
+    if isinstance(resp, Volume) and not 0.0 < float(upper) <= 1.0:
+        raise ConfigError(f"volume is a fraction of the part: upper must be in (0, 1], got {upper}", join(cp, "upper"))
+    scale = c.get("scale") if c.get("scale") is not None else getattr(resp, "config_scale", None)
+    cnames.append(resp.name)
+    return Constraint(resp, float(upper), scale)
+
+
 def build(resolved: dict[str, Any]) -> Setup:
     """Construct every component of a resolved config (see :func:`resolve`) into a :class:`Setup` (an
     ``analysis: history`` config into a :class:`~toporlogy.configuration.history_build.HistorySetup`)."""
@@ -205,7 +224,7 @@ def build(resolved: dict[str, Any]) -> Setup:
     from toporlogy.design.chain import Chain, DensityFilter, HeavisideProjection
     from toporlogy.design.manufacturing import GroupAverage, Tying, validate_chain
     from toporlogy.configuration.helpers import SpreadForce
-    from toporlogy.optimization.study import Constraint, Study
+    from toporlogy.optimization.study import Study
 
     r = resolved
     from toporlogy.configuration.schema import NO_LOAD_PHYSICS
@@ -336,27 +355,18 @@ def build(resolved: dict[str, Any]) -> Setup:
                         "is not tied exactly near box faces")
     ctx.interp = B("interpolation", r["interpolation"], ctx, "interpolation")
     objective = ctx.objective = B("response", r["objective"], ctx, "objective")
+    if hasattr(objective, "parts"):
+        raise ConfigError(f"{r['objective']['type']} with regions gives several responses; it can only be a "
+                          "constraint", "objective")
     constraints, cnames = ctx.constraints, []
     for i, c in enumerate(r["constraints"]):
         cp = join("constraints", i)
         resp = B("response", c["response"], ctx, join(cp, "response"))
-        if c.get("name"):
-            resp.name = c["name"]
-        if resp.name == objective.name or resp.name in cnames:
-            raise ConfigError(f'response name "{resp.name}" is used twice; set {cp}.name', cp)
-        upper = c.get("upper")
-        if upper is None:
-            upper = getattr(resp, "config_upper", None)
-            if upper is None:
-                raise ConfigError(f"response {c['response']['type']} has no default bound; set upper",
-                                  join(cp, "upper"))
-        from toporlogy.optimization.responses import Volume
-        if isinstance(resp, Volume) and not 0.0 < float(upper) <= 1.0:
-            raise ConfigError(f"volume is a fraction of the part: upper must be in (0, 1], got {upper}",
-                              join(cp, "upper"))
-        scale = c.get("scale") if c.get("scale") is not None else getattr(resp, "config_scale", None)
-        cnames.append(resp.name)
-        constraints.append(Constraint(resp, float(upper), scale))
+        parts = getattr(resp, "parts", None)         # one entry, several constraints (stress with regions)
+        for k, part in enumerate(parts if parts is not None else [resp]):
+            if c.get("name"):
+                part.name = c["name"] if parts is None else f"{c['name']}_{k}"
+            constraints.append(_constraint(c, cp, part, objective.name, cnames))
     if plan is not None:
         for con in plan.constraints:
             if con.key in cnames or con.key == objective.name:
