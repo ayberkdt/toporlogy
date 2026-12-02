@@ -252,7 +252,8 @@ PHYSICS: tuple[Physics, ...] = (
             "direct (GridSPD supernodal / SuperLU factor), one factorisation per evaluation", ("cpu",), (2, 3),
             ("Q4", "H8"), "heat sinks = nodes of support type fixed (every component), one support set",
             "direct solve per step (GridSPD); time-step order measured (TH1, TH5)",
-            "assembled sparse system and its factor; the autograd graph holds every step (no checkpointing)",
+            "assembled sparse system and its factor; the autograd graph holds every step, or with checkpoint_every m "
+            "only every m-th state (segments recomputed backwards)",
             (T + "test_transient_study.py::test_hs1_value_equals_direct_run",
              T + "test_transient_study.py::test_hs3_gradient_finite_difference",
              T + "test_transient_heat.py::test_th1_time_order"),
@@ -263,7 +264,8 @@ PHYSICS: tuple[Physics, ...] = (
             "direct (GridSPD supernodal / SuperLU factor): K_eff and M factorised once per evaluation", ("cpu",),
             (2, 3), ("Q4", "H8"), "axis-aligned fixed DOFs, one support set, one load case",
             "direct solve per step (GridSPD); energy conservation and time-step order measured (ND1, ND2)",
-            "assembled sparse K_eff and M with their factors; the autograd graph holds every step",
+            "assembled sparse K_eff and M with their factors; the autograd graph holds every step, or with "
+            "checkpoint_every m only every m-th state",
             (T + "test_transient_study.py::test_ds1_value_equals_direct_run",
              T + "test_transient_study.py::test_ds3_gradient_finite_difference",
              T + "test_newmark.py::test_nd2_energy_is_conserved_without_damping_and_load"),
@@ -1010,7 +1012,8 @@ RESPONSE_MATRIX: dict[str, dict[str, Cell]] = {
                modal=Cell(SUPPORTED, (T + "test_modal.py::test_response_gradients",
                                       T + "test_modal.py::test_eigenpairs_match_dense")))
        for r in ("frequency", "eigenvalue", "min_eigenvalue_ks", "min_frequency")},
-    **{r: {p: (Cell(SUPPORTED, ev, "time-averaged (trapezoid); the autograd graph holds every step") if p == own else
+    **{r: {p: (Cell(SUPPORTED, ev, "time-averaged (trapezoid); the autograd graph holds every step unless "
+                                       "checkpoint_every is set") if p == own else
                Cell(UNSUPPORTED, reason=f"needs physics {own}", enforced="component")) for p in PHYS}
        for r, own, ev in (
            ("transient_thermal_compliance", "transient_heat",
@@ -1061,7 +1064,7 @@ RULES: tuple[Rule, ...] = (
     Rule("phases_responses", {"material": "phases", "response": "other_than_compliance_phase_volume_mass_cost"},
          UNSUPPORTED, "only Compliance, PhaseVolume, Mass, Cost verified with several phases", enforced="component"),
     Rule("phases_oc", {"material": "phases", "optimizer": "oc"}, UNSUPPORTED,
-         "OC assumes one positive-gradient constraint", enforced="component"),
+         "OC assumes volume-like constraints on one density field; not verified with phases", enforced="component"),
     Rule("phases_links", {"material": "phases", "link": "other_than_embed_density_filter_projection_passive"},
          UNSUPPORTED, "only Embed, DensityFilter, HeavisideProjection, Passive verified", enforced="component"),
     Rule("phases_elasticity", {"material": "phases", "physics": "elasticity"}, SUPPORTED,

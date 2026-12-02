@@ -586,7 +586,7 @@
    ],
    "supports": "heat sinks = nodes of support type fixed (every component), one support set",
    "convergence": "direct solve per step (GridSPD); time-step order measured (TH1, TH5)",
-   "memory": "assembled sparse system and its factor; the autograd graph holds every step (no checkpointing)",
+   "memory": "assembled sparse system and its factor; the autograd graph holds every step, or with checkpoint_every m only every m-th state (segments recomputed backwards)",
    "evidence": [
     "tests/toporlogy/test_transient_study.py::test_hs1_value_equals_direct_run",
     "tests/toporlogy/test_transient_study.py::test_hs3_gradient_finite_difference",
@@ -613,7 +613,7 @@
    ],
    "supports": "axis-aligned fixed DOFs, one support set, one load case",
    "convergence": "direct solve per step (GridSPD); energy conservation and time-step order measured (ND1, ND2)",
-   "memory": "assembled sparse K_eff and M with their factors; the autograd graph holds every step",
+   "memory": "assembled sparse K_eff and M with their factors; the autograd graph holds every step, or with checkpoint_every m only every m-th state",
    "evidence": [
     "tests/toporlogy/test_transient_study.py::test_ds1_value_equals_direct_run",
     "tests/toporlogy/test_transient_study.py::test_ds3_gradient_finite_difference",
@@ -1857,7 +1857,7 @@
       "tests/toporlogy/test_transient_study.py::test_ds2_value_equals_dense_newmark",
       "tests/toporlogy/test_transient_study.py::test_ds3_gradient_finite_difference"
      ],
-     "reason": "time-averaged (trapezoid); the autograd graph holds every step",
+     "reason": "time-averaged (trapezoid); the autograd graph holds every step unless checkpoint_every is set",
      "enforced": ""
     },
     "plate": {
@@ -2960,7 +2960,7 @@
       "tests/toporlogy/test_transient_study.py::test_hs2_value_equals_dense_theta_method",
       "tests/toporlogy/test_transient_study.py::test_hs3_gradient_finite_difference"
      ],
-     "reason": "time-averaged (trapezoid); the autograd graph holds every step",
+     "reason": "time-averaged (trapezoid); the autograd graph holds every step unless checkpoint_every is set",
      "enforced": ""
     },
     "dynamics_newmark": {
@@ -3220,7 +3220,7 @@
      "optimizer": "oc"
     },
     "status": "UNSUPPORTED",
-    "reason": "OC assumes one positive-gradient constraint",
+    "reason": "OC assumes volume-like constraints on one density field; not verified with phases",
     "evidence": [],
     "enforced": "component"
    },

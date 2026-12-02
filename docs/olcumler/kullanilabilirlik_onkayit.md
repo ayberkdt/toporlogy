@@ -43,3 +43,36 @@ beklentisini bozabilir; bozarsa ayrıca raporlanır.
 KU3 yalnız `checkpoint_state` sağlayan fizikler için; J2 malzeme geçmişi (her çözümde sıfırdan kurulur) ve başka
 fiziklerin iç önbellekleri yazılmaz. KU4 süreç havuzu her dalgada yeniden kurulur (spawn maliyeti); özel `runner`
 paralel çalışmaz. KU5'te bağlı kısıtlar için yakınsama garantisi yok; tükenen döngüler `n_unconverged`'da sayılır.
+
+## Sonuç (2026-12-02)
+
+İlk koşu: `docs/olcumler/kullanilabilirlik_ilk_kosu.txt` (20 geçti, 1 kaldı: KU5c). Eşik değişmedi.
+
+| # | Ölçülen | Durum |
+|:---|:---|:---|
+| KU1a | 0, −1, NaN, inf: iki problemde ValueError | geçti |
+| KU1b | göreli fark 1,47e-16 (elastik), 1,33e-16 (ısı) | geçti |
+| KU2a | `design_change`, `feasible` False, en büyük ihlal 1,833, `converged` False | geçti |
+| KU2b / KU2c | `converged` True / False | geçti |
+| KU3a | 30 iterasyon, 4 model dönemi değişimi; x, amaç, geçmiş bit düzeyinde aynı | geçti |
+| KU3b | fizik durumu olmadan max \|Δx\| = 0,3445 | geçti (öngörüldüğü gibi farklı) |
+| KU3c | ValueError | geçti |
+| KU4a | `stats` iki yolda {'runs': 3, 'cache': 1, 'other_code': 0, 'failed': 0, 'not_ok_status': 4}; kaynaklar run, run, cache, run; çıktılar aynı | geçti |
+| KU4b | dört geçersiz giriş ValueError | geçti |
+| KU5a | en kötü g 0, `n_unconverged` 0, adım başına 2–3 döngü | geçti |
+| KU5b | OC 345,2857, MMA 344,3939 (1,0026) | geçti |
+| KU5c | ilk koşu: test hatası (aşağıda); ikinci koşu döngü sayısı [2] (`kullanilabilirlik_ku5c_ikinci.txt`) | geçti (testin tasarım zinciri düzeltildikten sonra) |
+| KU5d | en kötü g 0, `n_unconverged` 0, SiMPL 345,0521 (1,0019 × MMA) | geçti |
+| KU5e | OC ve SiMPL ValueError ("volume-like") | geçti |
+| KU5f | `kullanilabilirlik_ku5f_regresyon.txt`: `-m baseline` 8 geçti (sapma 0,00e+00); `test_simpl.py` + `test_result_contract.py` 25 geçti (ikinci komut: birinci komuttaki `-m baseline` bu iki dosyayı seçmemişti) | geçti |
+
+**İlk koşudan sonra değişenler (yalnız testler; eşik ve üretim kodu değişmedi):**
+
+- KU5c testi süzgeçsiz zinciri `T.Chain([])` ile kurmuştu; bu zincir 30 × 10 tasarımı düzleştirmiyor ve SIMP
+  boyut hatası verdi (ilk koşu günlüğü, `RuntimeError: The size of tensor a (300) must match the size of tensor b
+  (10)`). Zincir, süzgeçli durumdaki gibi `Embed` + `Passive` ile kuruldu (süzgeç yok). Kontrolün kendisi değişmedi.
+- KU2'nin öngörülen yan etkisi: `test_result_contract.py`'de uygun olmayan tasarımda `design_change` duruşunun
+  `converged` True olduğunu bekleyen test, False bekleyecek biçimde yeniden adlandırıldı; B-06 testi
+  `converged is feasible` bekliyor.
+- KU5'in yan etkisi: `test_simpl.py::test_validation` "exactly one constraint" reddini bekliyordu; şimdi iki
+  kısıtlı ama biri hacim türü olmayan girişin "volume-like" reddini bekliyor.

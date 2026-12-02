@@ -56,7 +56,8 @@ def test_beta_step_in_the_last_iteration_is_not_converged():
     assert res.history["change"][-1] <= 10.0
     assert res.termination == "schedule_step_at_max_iter" and res.converged is False
     res2 = st.run(max_iter=2, tol=10.0)              # one iteration at beta 16 after the step: a genuine stop
-    assert res2.termination == "design_change" and res2.converged is True and res2.iterations == 2
+    assert res2.termination == "design_change" and res2.iterations == 2
+    assert res2.converged is res2.feasible          # KU2: converged = design-change stop and feasible
 
 
 # ---------------------------------------------------------------------------------------------- feasibility
@@ -80,11 +81,12 @@ def test_feasibility_uses_the_summary_rule_at_its_boundary():
     assert ok.feasible is True and ok.max_violation == 0.0
 
 
-def test_a_converged_but_infeasible_design_says_both():
-    """Converged and feasible are separate: a design-change stop does not imply the constraints hold."""
+def test_a_design_change_stop_on_an_infeasible_design_is_not_converged():
+    """A design-change stop does not imply the constraints hold; since kullanilabilirlik_onkayit.md KU2,
+    ``converged`` requires both (this test asserted converged True before that change)."""
     st = _mbb(T.OC(move=0.2, dv_scale=300.0), vf=0.3)
-    res = st.run(x0=np.full(st.n_var, 0.9), max_iter=1, tol=10.0)     # tol 10: the first step counts as converged
-    assert res.converged is True and res.termination == "design_change"
+    res = st.run(x0=np.full(st.n_var, 0.9), max_iter=1, tol=10.0)     # tol 10: the first step stops the loop
+    assert res.converged is False and res.termination == "design_change"
     assert res.feasible is False and res.max_violation > 0.5
     v = res.final.values["volume"]
     assert res.max_violation == pytest.approx((v - 0.3) / 0.3, rel=1e-12)

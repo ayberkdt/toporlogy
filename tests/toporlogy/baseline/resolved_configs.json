@@ -103,6 +103,7 @@
    "l1": 0.0,
    "l2": 1000000000.0,
    "max_bisect": 80,
+   "max_cycles": 200,
    "move": 0.2,
    "type": "oc"
   },
@@ -733,6 +734,7 @@
    "l1": 0.0,
    "l2": 1000000000.0,
    "max_bisect": 80,
+   "max_cycles": 200,
    "move": 0.2,
    "type": "oc"
   },
@@ -1757,6 +1759,7 @@
    "c1": 0.0001,
    "line_search": "armijo",
    "max_backtrack": 10,
+   "max_cycles": 200,
    "psi_max": 30.0,
    "shift_tol": 1e-10,
    "type": "simpl"
@@ -3124,6 +3127,7 @@
    "l1": 0.0,
    "l2": 1000000000.0,
    "max_bisect": 80,
+   "max_cycles": 200,
    "move": 0.2,
    "type": "oc"
   },

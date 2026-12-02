@@ -1,8 +1,8 @@
 # Foundations II — live status
 
-Actual HEAD: `008b447`  
+Actual HEAD: `766e32f`  
 Branch / dirty state: `claude/gaps-round-1` / dirty  
-Updated at: 2026-12-02 18:29 +0300  
+Updated at: 2026-12-02 19:50 +0300  
 Environment / resource budget: Windows 11, Python 3.12.1, numpy 2.2.6, scipy 1.14.1, torch 2.5.1+cu121 (CUDA present, not exercised), mpmath 1.3.0, scikit-fem 12.0.2, meshio absent; 12 logical CPUs; 16.7 GB RAM, about 2-4 GB free; C: 5.6 GB free (temp files on D:)  
 Last successful integrated checkpoint: 8e39c7c (clean-worktree fast suite, run 11:21-12:25: 3813 passed / 5 skipped / 70 xfailed / 0 failed, exit 0, logs/fast_suite_clean_8e39c7c.txt; slow cell tests at the final code: IH 4 passed + 2 strict xfails, IP 4, IA 3, IAb 3, IAc 3 passed; ruff and mypy clean; records check clean); after it, IH6 (filter radius refusal), MH9 (lattice measure refusal) IH7 (x0 box, degenerate filter lattice) MH10 (conductivity SPD) IH8 (constraint limits, iteration caps) and MH11 (thickness) verified by targeted runs (fast cell, MH, MB tests)  
 Current unit: round 3 merged (PR #24, bb78e79); exploration slice merged (PR #25, 008b447); repo-wide ruff clean since 6558a76; gaps round 1 on claude/gaps-round-1
@@ -67,9 +67,8 @@ Current unit: round 3 merged (PR #24, bb78e79); exploration slice merged (PR #25
 ## Next executable units
 
 1. Study/YAML response for the general-mesh homogenisation and cell objectives
-2. thickness check in fem.mesh.problem.ElasticProblem / HeatProblem (they accept a negative thickness; MH11 guards the homogenisation only)
-3. oblique supports, matrix-free apply (F6), constraint transform inside Newton
-4. WP19 shell drilling reference when >= 3.5 GB RAM is free
+2. oblique supports, matrix-free apply (F6), constraint transform inside Newton
+3. WP19 shell drilling reference when >= 3.5 GB RAM is free
 
 ## Historical failed hypotheses and unresolved risks
 
@@ -87,6 +86,7 @@ Current unit: round 3 merged (PR #24, bb78e79); exploration slice merged (PR #25
 - core.properties (new)
 - core.viscoelastic, core.creep, core.viscoplastic, core.spectral, core.cure (new); core.anisotropy aggregate_moduli, universal_anisotropy_index, zener_ratio
 - fem.mesh.history.HistoryProblem (new); optimization.viscoelastic_topology (new)
+- gaps round 1: solvers.imperfection (new); TransientHeat.march / Newmark.march and physics option checkpoint_every; Result.converged now also requires feasibility (behaviour change); OC and SiMPL accept several volume-like constraints (max_cycles, n_unconverged); checkpoints carry a physics state when the physics provides checkpoint_state(); ConfigEvaluator(workers=k) and explore --workers; fem.mesh.problem refuses a non-positive thickness
 
 ## Tests actually run (with exit code)
 

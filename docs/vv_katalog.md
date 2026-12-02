@@ -219,7 +219,7 @@ Gerekçe ve kanıt (yalnız boş olmayanlar):
 - `dynamic_compliance` × `tensor_elasticity`: UNSUPPORTED — needs physics dynamics_newmark
 - `dynamic_compliance` × `thermoelastic`: UNSUPPORTED — needs physics dynamics_newmark
 - `dynamic_compliance` × `transient_heat`: UNSUPPORTED — needs physics dynamics_newmark
-- `dynamic_compliance` × `dynamics_newmark`: SUPPORTED — time-averaged (trapezoid); the autograd graph holds every step [test_transient_study.py::test_ds1_value_equals_direct_run; test_transient_study.py::test_ds2_value_equals_dense_newmark; test_transient_study.py::test_ds3_gradient_finite_difference]
+- `dynamic_compliance` × `dynamics_newmark`: SUPPORTED — time-averaged (trapezoid); the autograd graph holds every step unless checkpoint_every is set [test_transient_study.py::test_ds1_value_equals_direct_run; test_transient_study.py::test_ds2_value_equals_dense_newmark; test_transient_study.py::test_ds3_gradient_finite_difference]
 - `dynamic_compliance` × `plate`: UNSUPPORTED — needs physics dynamics_newmark
 - `effective_poisson` × `elasticity`: SUPPORTED — tested with physics elasticity [test_homogenization.py::test_h15_h16_study_responses_value_and_gradient]
 - `effective_poisson` × `elasticity_gmg`: NOT VERIFIED — does not read the study's physics (read from the code); combination not tested
@@ -353,7 +353,7 @@ Gerekçe ve kanıt (yalnız boş olmayanlar):
 - `transient_thermal_compliance` × `nonlinear_elasticity`: UNSUPPORTED — needs physics transient_heat
 - `transient_thermal_compliance` × `tensor_elasticity`: UNSUPPORTED — needs physics transient_heat
 - `transient_thermal_compliance` × `thermoelastic`: UNSUPPORTED — needs physics transient_heat
-- `transient_thermal_compliance` × `transient_heat`: SUPPORTED — time-averaged (trapezoid); the autograd graph holds every step [test_transient_study.py::test_hs1_value_equals_direct_run; test_transient_study.py::test_hs2_value_equals_dense_theta_method; test_transient_study.py::test_hs3_gradient_finite_difference]
+- `transient_thermal_compliance` × `transient_heat`: SUPPORTED — time-averaged (trapezoid); the autograd graph holds every step unless checkpoint_every is set [test_transient_study.py::test_hs1_value_equals_direct_run; test_transient_study.py::test_hs2_value_equals_dense_theta_method; test_transient_study.py::test_hs3_gradient_finite_difference]
 - `transient_thermal_compliance` × `dynamics_newmark`: UNSUPPORTED — needs physics transient_heat
 - `transient_thermal_compliance` × `plate`: UNSUPPORTED — needs physics transient_heat
 - `volume` × `elasticity`: SUPPORTED — tested with physics elasticity [test_gradients.py::test_volume_weighted_and_unweighted]
@@ -390,7 +390,7 @@ Gerekçe ve kanıt (yalnız boş olmayanlar):
 | plane_strain_3d | material = plane_strain, dim = 3 | UNSUPPORTED | component | plane applies to 2-D only | — |
 | hashin_shtrikman_orthotropic | interpolation = hashin_shtrikman, material = orthotropic | UNSUPPORTED | component | isotropic bound | — |
 | phases_responses | material = phases, response = other_than_compliance_phase_volume_mass_cost | UNSUPPORTED | component | only Compliance, PhaseVolume, Mass, Cost verified with several phases | — |
-| phases_oc | material = phases, optimizer = oc | UNSUPPORTED | component | OC assumes one positive-gradient constraint | — |
+| phases_oc | material = phases, optimizer = oc | UNSUPPORTED | component | OC assumes volume-like constraints on one density field; not verified with phases | — |
 | phases_links | material = phases, link = other_than_embed_density_filter_projection_passive | UNSUPPORTED | component | only Embed, DensityFilter, HeavisideProjection, Passive verified | — |
 | phases_elasticity | material = phases, physics = elasticity | SUPPORTED | — | — | test_multi_material.py::test_v4_gradients_finite_difference<br>test_multi_material.py::test_v3_two_material_bar_closed_form |
 | phases_gmg | material = phases, physics = elasticity_gmg | NOT VERIFIED | — | — | — |

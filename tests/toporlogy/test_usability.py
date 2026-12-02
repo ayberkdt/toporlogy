@@ -19,6 +19,7 @@ import yaml
 import toporlogy as T
 from test_model_epoch import CFG as NONLINEAR_CFG
 from toporlogy.configuration.build import build_setup
+from toporlogy.design.chain import Embed, Passive
 from toporlogy.execution import exploration_runs as X
 from toporlogy.fem.elements import D_plane_stress
 from toporlogy.fem.mesh import ElasticProblem, HeatProblem, rectangle
@@ -203,7 +204,7 @@ def _two_region_study(optimizer: Any, filtered: bool = True, negative: bool = Fa
     cons = [T.Constraint(RegionVolume(c < 15, "left"), 0.4), T.Constraint(RegionVolume(c >= 15, "right"), 0.6)]
     if negative:
         cons[1] = T.Constraint(NegativeVolume(), -0.1)
-    chain = T.standard_chain(d, 1.5, projection=False) if filtered else T.Chain([])
+    chain = T.standard_chain(d, 1.5, projection=False) if filtered else T.Chain([Embed(d), Passive(d)])
     return T.Study(d, T.Elasticity(d, fixed), F, chain, T.SIMP(d, emin_ratio=1e-9), T.Compliance(), cons, optimizer)
 
 

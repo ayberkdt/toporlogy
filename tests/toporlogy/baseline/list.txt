@@ -164,8 +164,9 @@ optimizer  - optimizer (4)
   mma    move=0.2  asyinit=0.5  asydecr=0.7  asyincr=1.2  asymin=0.01  asymax=10.0  albefa=0.1
          raa0=1e-05  c=1000.0  d=1.0  normalise=first
   oc     move=0.2  l1=0.0  l2=1000000000.0  bisection_tol=0.0001  max_bisect=80  dv_scale=null
+         max_cycles=200
   simpl  line_search=armijo  c1=0.0001  max_backtrack=10  alpha_min=1e-12
-         alpha_max=1000000000000.0  shift_tol=1e-10  psi_max=30.0
+         alpha_max=1000000000000.0  shift_tol=1e-10  psi_max=30.0  max_cycles=200
 
 schedule  - continuation schedule (3)
   beta_continuation    beta0=1.0  beta_max=16.0  every=25  tol=null

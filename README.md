@@ -210,7 +210,9 @@ Each `run()` starts from the schedule's initial state and a fresh optimizer, so 
 result. `study.run(checkpoint=path, checkpoint_every=k)` writes the run state atomically (design, chain, schedule,
 optimizer, response scales, random states); `study.run(resume=path)` in a study built from the same configuration
 continues it, and the resumed MMA, GCMMA or OC run is bit for bit the uninterrupted one
-([`checkpoint_onkayit.md`](docs/olcumler/checkpoint_onkayit.md)). From YAML: `run: {checkpoint_every: k}` and
+([`checkpoint_onkayit.md`](docs/olcumler/checkpoint_onkayit.md)). A physics with its own state saves it too when it
+provides `checkpoint_state()`; `NonlinearElasticity` does (warm start, cutoff floor, model epoch), so a resumed
+non-linear run is also bit for bit ([`kullanilabilirlik_onkayit.md`](docs/olcumler/kullanilabilirlik_onkayit.md)). From YAML: `run: {checkpoint_every: k}` and
 `python -m toporlogy run CONFIG --out DIR --resume`. When the physics changes its model (the adaptive cutoff of the
 non-linear energy interpolation), `Study` resets the optimizer so that asymptotes of the old model are not reused
 (`reset_on_model_change`, default on; [`model_donemi_onkayit.md`](docs/olcumler/model_donemi_onkayit.md)). The energy interpolation sees the real
@@ -250,6 +252,9 @@ The report gives:
 - Sobol screening of variables with no visible effect;
 - the surrogate's leave-one-out Q²;
 - the `run` command for the best verified design.
+
+`--workers N` runs the cache misses of a wave in N processes (each with `TOPORLOGY_TORCH_THREADS` threads); the
+rows, the cache and the report are the same as with one process.
 
 Every run goes through a cache keyed by the resolved config and the source code. A repeated or extended exploration
 re-uses finished runs; `--reuse-any-code` also accepts runs made by other code and counts them in the report.
@@ -291,7 +296,7 @@ module, class and config component has one name: there are no alias modules and 
 | Responses | `optimization` | compliance, end compliance, volume, phase volume, mass, cost; robust minimum solid/void size; maximum thickness; one-body constraints; eigenfrequencies; von Mises stress and failure indices; buckling load factor; displacement; sums and ratios of responses |
 | Method toolkit | `optimization` (`aggregates`, `local`, `benchmark`, `diagnostics`, `stress_recovery`, `stress_singularity`, `implicit`, `mode_tracking`, `uq`, `pareto`, `identification`, `rom`, `laminate_failure`) | six smooth aggregates with proven bounds; any local criterion as one aggregated constraint or as an augmented Lagrangian; evaluation of the thresholded design; optimizer-independent first-order optimality; stress output types; peak-stress convergence diagnosis; implicit differentiation of a residual; mode tracking by MAC; sampling and uncertainty propagation; Pareto scalarisations; parameter identification; POD reduced models; first-ply failure |
 | Preliminary design | `optimization` (`design_space`, `surrogate`, `acquisition`, `history_matching`, `exploration`), `execution.exploration_runs` | Gaussian-process (Kriging) surrogate with REML hyperparameters and closed-form leave-one-out; recursive two-fidelity co-Kriging; log expected improvement, probability of feasibility, 2-D expected hypervolume improvement; history-matching waves that rule out the space that cannot meet the requirements; diverse candidates verified by real runs; a run cache keyed by the resolved config and the source code |
-| Optimisation | `optimizers`, `optimization.study` | OC (one constraint), MMA and GCMMA (any number of constraints), SiMPL (one volume-type constraint), β continuation, multiplier updates, move-limit control; run folders with git revision |
+| Optimisation | `optimizers`, `optimization.study` | OC and SiMPL (volume-like constraints, one or several), MMA and GCMMA (any number of constraints), β continuation, multiplier updates, move-limit control; run folders with git revision |
 | Configuration | `configuration` (`registry`, `catalog`, `units`) | YAML components; schema version and unit-checked values; versioned catalogs of elements, physics, solvers, benchmarks and materials; a compatibility matrix checked at build time |
 | Post-processing | `post` | density → signed distance → topology-preserving opening/closing → exact functional faces → smooth surface (optionally clipped to the exact CAD envelope) → manufacturing checks → T10 re-analysis with a mesh-convergence verdict → STL/PLY/OBJ; symmetry report |
 
@@ -597,6 +602,7 @@ Three categories are kept apart, as in 08 of the research plan:
 | Catalogs and compatibility matrix | elements, physics, solvers, benchmarks and physics × response states SUPPORTED / EXPERIMENTAL / UNSUPPORTED / NOT VERIFIED from one versioned schema over the registry; unsupported combinations are refused at build | [`docs/vv_katalog.md`](docs/vv_katalog.md), `test_catalog.py`, `test_compatibility.py` |
 | Fault injection | NaN/Inf, non-SPD material, inverted element, singular supports, wrong shapes and units, malformed YAML must stop with a named error | [`docs/vv_fault_injection.md`](docs/vv_fault_injection.md) |
 | Baseline record | environment, BLAS and threads, and objective, constraints, KKT, residual, time and peak memory of the twelve examples | [`baseline_ornekler.md`](docs/olcumler/baseline_ornekler.md) |
+| Usability: `converged` with feasibility, physics state in checkpoints, parallel exploration, several constraints in OC / SiMPL, thickness check | an infeasible `design_change` stop is not converged; resumed non-linear run (4 model changes) = uninterrupted bit for bit, without the physics state off by 0.34; `--workers 2` = serial rows, sources and stats; two region volumes: worst g 0, OC 1.003 × MMA, SiMPL 1.002 ×, 2–3 cycles; KU5c passed after a fix to the test's design chain (recorded) | [`kullanilabilirlik_onkayit.md`](docs/olcumler/kullanilabilirlik_onkayit.md) |
 | Resumable sweeps | `sweep_manifest.json` (request hash, environment, seconds and peak memory per run) written atomically before the first solve and after every run; `run ... --sweep ... --out DIR --resume` continues an interrupted sweep without re-running finished runs | [`tarama_surdurme_onkayit.md`](docs/olcumler/tarama_surdurme_onkayit.md) |
 
 | Check | Reference | Result | Source |
@@ -633,14 +639,15 @@ Three categories are kept apart, as in 08 of the research plan:
   ([`r01_onkayit.md`](docs/olcumler/r01_onkayit.md)). Without gmsh, the T10 re-analysis is NOT VERIFIED.
 - **Preliminary design exploration.**
   - Scope: one or two objectives, continuous or integer variables, no more than about 15 of them.
-  - Runs execute one after another, although batches are chosen together.
+  - The waves run one after another; within a wave the runs execute in parallel only with `--workers N`, and a
+    custom Python `runner` runs serially.
   - The co-Kriging variance leaves out the uncertainty of ρ.
   - With a small budget, an unreachable requirement may not be proven unreachable (N2). The boundary of analyses
     that fail can be probed more than once (C6).
   - Any change to the source tree invalidates the cache unless you pass `--reuse-any-code`.
   - Details: [`kesif.md`](docs/olcumler/kesif.md).
-- **`Result.converged`** means "design change below `tol` and continuation finished". It does not include
-  constraint feasibility or optimality. Check `summary.json` → `status`, the constraint values, and `stationarity`.
+- **`Result.converged`** means "design change below `tol`, continuation finished and every constraint within its
+  bound". It does not include optimality: check `stationarity` in `summary.json`.
 - **Literature.** Several methods were implemented from records, abstracts or textbook knowledge: stress relaxation,
   SiMPL, the augmented Lagrangian, energy interpolation, Hashin–Shtrikman, the unbounded Poisson ratio of Ting and
   Chen, radial return, the cylindrical arc length, Taylor–Hood, the Hashin criterion and the Sobol estimators.
@@ -689,12 +696,14 @@ Three categories are kept apart, as in 08 of the research plan:
   As `Study` physics, thermoelasticity takes a uniform temperature rise only, and `dynamics_newmark` takes exactly
   one load case. The homogenisation is a post step and the `Study` responses `effective_stiffness` /
   `effective_poisson`; the mass properties are `Study` responses (`centre_of_mass`, `inertia`).
-- **Checkpoints** hold the optimisation state, not the physics' own state (an adaptive cutoff, a material history):
-  resuming a run with such a physics is not guaranteed to be bit for bit.
+- **Checkpoints** hold a physics' own state only when the physics provides `checkpoint_state()`; only
+  `NonlinearElasticity` does. A checkpoint with a physics state refuses to load into a physics without one.
 - **Optimisers.**
   - MMA has no global convergence guarantee: a variable with an interior optimum and no active constraint can end
     in a two-cycle (seen on the fibre angle); GCMMA removes it at the cost of extra solves.
-  - OC and SiMPL handle exactly one constraint that needs no state solve.
+  - OC and SiMPL take volume-like constraints (∂g/∂x ≥ 0) that need no state solve. With several, the multipliers
+    are found one coordinate at a time (non-linear Gauss–Seidel): no convergence proof, and exhausted cycles are
+    counted in `n_unconverged`. Tested on two region volumes of one MBB mesh.
 - **Not provided:** contact, damage, post-buckling design (the imperfect path is an analysis), de-homogenisation,
   laminated plate and shell elements, STEP or other B-rep output (STL/PLY/OBJ only).
 
