@@ -42,3 +42,46 @@ Run: `python -m pytest tests/toporlogy/test_friction.py -q -s -p no:randomly -p 
 Not claimed: 3-D friction, a convergence proof (Coulomb friction is non-convex), uniqueness, rate-dependent or
 regularised friction, mortar or non-matching meshes, finite sliding, or friction in the cohesive interface (Z2) and
 ENF crack faces.
+
+## Result
+
+**Run 1** (2026-12-03 16:24, HEAD `4ec4634`, log `docs/olcumler/asm_z13b_ilk_kosu.txt`): **6 passed (ZF01 Q4/Q9,
+ZF02 Q4/Q9, ZF05, ZF06), 2 errors (ZF03, ZF04)**. The strip fixture raised `ContactNotConverged`: "the stick/slip
+sets cycle (solve 4)" at the first pull level.
+
+**Implementation defect, fixed** (`5611290`). With the fixed update parameter c_u the stick/slip prediction of the
+strip alternated between two sets. `solve_friction` now detects a repeated status set, divides c_u by ten and restarts
+from all-stick, at most three times. A disclosed diagnostic outside the repository (`fric_diag.py`) then converges at
+every load and unload level in 6–8 solves. No threshold changed.
+
+**Run 2** (16:27, HEAD `4ec4634` plus the fix, log `docs/olcumler/asm_z13b_kosu2.txt`): **6 passed, ZF03 and ZF04
+failed**, both on test design:
+
+- ZF03: `facets_where` tests every node of a facet, so the end-face selection y > TS + 1e-12 drops the lower element
+  face of the strip's end (its bottom node is at y = TS). Only Q/2 is applied: Σλ_t = −6000 N/m at Q = 12000 N/m.
+  With the applied load the slip zone matches bar theory (l_s = 19 mm against Q/2/(μp) = 20 mm). The sign convention
+  (force on the plus node +λ_n n − λ_t t) also gives Σλ_t = −Q, not +Q as written.
+- ZF04: every clause passed (0 Coulomb violations, energy identity 8.4e-16, cycle dissipation 2.0e-3 J/m, residual
+  slip 4.2e-7 m) except "SLIP− during unloading". With t = (n_y, −n_x) a pull in −x on the upper body slips SLIP−
+  while loading and SLIP+ while unloading (ZF02's +x slip is SLIP+), so the clause tested the wrong sign.
+
+Both are strict xfails with ledger entries ("pre-registered check failed (test design)"). Post hoc ZF03b and ZF04b
+(`591863e`, committed before their run) use a whole-pull fixture (y > TS − 1e-12: both end faces, no base facet;
+applied pull checked to 1e-12) with the preregistered thresholds, Σλ_t = −Q and reverse slip = the slip status
+opposite to the loading one.
+
+**Run 3** (16:30, HEAD `591863e`, log `docs/olcumler/asm_z13b_kosu3.txt`): **8 passed, 2 xfailed**.
+
+| ID | Measured |
+|---|---|
+| ZF01 | All STICK; \|u − u_unsplit\|/max\|u\| = 4.0e-15 (Q4), 2.2e-14 (Q9); max \|λ_t\|/(μλ_n) 9.2e-4; one solve |
+| ZF02 | Step 2 all SLIP+ (5 Q4, 9 Q9 pairs); λ_t = μλ_n exactly; \|R_x\| = μ\|R_y\| 3.6e-14 (Q4), 9.7e-14 (Q9); closed gaps ≤ 1.7e-17 max\|u\| |
+| ZF03 | xfail (test design, above). Pressure patch 2.1e-14, step 1 λ_t 2.6e-15, all STICK |
+| ZF03b | Applied pull 1.000000000000 per unit Q. l_s = 9, 19, 29, 39 mm against Q/(μp) = 10, 20, 30, 40 mm (ratio 0.90, 0.95, 0.97, 0.975; the bound 0.9 Q/(μp) is checked from 0.2 μpL); contiguous at every level; \|Σλ_t + Q\|/Q ≤ 5.1e-14; slip-zone friction/Q 0.94–0.98 |
+| ZF04 | xfail (test design, above) |
+| ZF04b | 0 Coulomb violations, 0 slipping pairs with λ_t Δs ≤ 0, 0 sticking pairs with slip; min step dissipation 0; energy identity 1.8e-14; cycle dissipation 1.64e-2 J/m (trapezoid), 1.70e-2 J/m (backward Euler); loading slip SLIP−, SLIP+ seen on unloading; residual slip at x = 0 1.7e-6 m; Σλ_t at Q = 0 −7e-11 N/m |
+| ZF05 | μ = 0 against `solve_contact`: u 7.8e-14, λ_n 2.6e-13, λ_t = 0, same active set (5 of 17 closed) |
+| ZF06 | Rigid translation: forces 8.6e-11, slip increments 1.6e-11, status equal; refusals raise |
+
+The slip zone trails bar theory by one element (h = 0.5 mm) at every level, since l_s is the last slipping node and
+the shear-lag transition occupies the next element. Scope as declared under "Not claimed".

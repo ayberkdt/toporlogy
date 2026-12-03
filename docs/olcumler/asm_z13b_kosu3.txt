@@ -1,0 +1,37 @@
+command: PYTHONPATH=src python -m pytest tests/toporlogy/test_friction.py -q -s -rfEX -p no:randomly -p no:cacheprovider (HEAD 591863e), start 16:30:11
+
+ZF01 Q4: status all STICK True; |u - u_unsplit| / max|u| 4.0e-15; max |lambda_t| / (mu lambda_n) 9.23e-04; min lambda_n 9.073e+04 N; solves 1
+.
+ZF01 Q9: status all STICK True; |u - u_unsplit| / max|u| 2.2e-14; max |lambda_t| / (mu lambda_n) 7.80e-04; min lambda_n 2.891e+04 N; solves 1
+.
+ZF02 Q4: step 1 status counts [0, 5, 0, 0], step 2 [0, 0, 5, 0] (open, stick, slip+, slip-); lambda_t = mu lambda_n 0.0e+00; |R_x| = mu |R_y| 3.6e-14; sum 3.6e-17; closed gaps / max|u| 0.0e+00; slip increment min 8.008e-05 m; solves 1, 2
+.
+ZF02 Q9: step 1 status counts [0, 9, 0, 0], step 2 [0, 0, 9, 0] (open, stick, slip+, slip-); lambda_t = mu lambda_n 0.0e+00; |R_x| = mu |R_y| 9.7e-14; sum 0.0e+00; closed gaps / max|u| 1.7e-17; slip increment min 7.735e-05 m; solves 1, 3
+.
+ZF03 pressure patch lambda_n / w - p 2.1e-14; step 1 max |lambda_t| / max lambda_n 2.6e-15; status counts [0, 201, 0, 0]
+ZF03 Q 3000 N/m: slip pairs 9, l_s 4.00 mm, Q/(mu p) 10.00 mm, ratio 0.4000, contiguous True, slip friction / Q 0.4358, sum lambda_t - Q 1.5e+00
+ZF03 Q 6000 N/m: slip pairs 19, l_s 9.00 mm, Q/(mu p) 20.00 mm, ratio 0.4500, contiguous True, slip friction / Q 0.4679, sum lambda_t - Q 1.5e+00
+ZF03 Q 9000 N/m: slip pairs 28, l_s 14.00 mm, Q/(mu p) 30.00 mm, ratio 0.4667, contiguous False, slip friction / Q 0.4786, sum lambda_t - Q 1.5e+00
+ZF03 Q 12000 N/m: slip pairs 38, l_s 19.00 mm, Q/(mu p) 40.00 mm, ratio 0.4750, contiguous False, slip friction / Q 0.4840, sum lambda_t - Q 1.5e+00
+x
+ZF04 Coulomb bound violations 0; slip pairs with lambda_t ds <= 0 0; stick pairs with slip 0; min step dissipation 0.000e+00 J/m; energy identity |W - U - D| / sum|dW| 8.4e-16; cycle dissipation (trapezoid) 2.0099e-03 J/m, backward Euler 2.0861e-03 J/m; residual slip at x = 0 4.176e-07 m; reverse slip on unloading False; sum lambda_t at Q = 0 -1.6e-11 N/m
+x
+ZF05 mu = 0: |u - u_frictionless| 7.8e-14; |lambda_n - lambda| 2.6e-13; max |lambda_t| 0.0e+00; same active set True (5 of 17 closed); solves 8 / 8
+.
+ZF06 rigid translation (0.3, -0.2) m: forces 8.6e-11, slip increments 1.6e-11; status equal True
+.
+ZF03b applied pull per unit Q 1.000000000000; pressure patch 2.1e-14; step 1 max |lambda_t| / max lambda_n 2.6e-15
+ZF03b Q 3000 N/m: slip pairs 19, l_s 9.00 mm, Q/(mu p) 10.00 mm, ratio 0.9000, contiguous True, slip friction / Q 0.9358, |sum lambda_t + Q| / Q 2.0e-15
+ZF03b Q 6000 N/m: slip pairs 39, l_s 19.00 mm, Q/(mu p) 20.00 mm, ratio 0.9500, contiguous True, slip friction / Q 0.9679, |sum lambda_t + Q| / Q 6.8e-15
+ZF03b Q 9000 N/m: slip pairs 59, l_s 29.00 mm, Q/(mu p) 30.00 mm, ratio 0.9667, contiguous True, slip friction / Q 0.9786, |sum lambda_t + Q| / Q 2.3e-14
+ZF03b Q 12000 N/m: slip pairs 79, l_s 39.00 mm, Q/(mu p) 40.00 mm, ratio 0.9750, contiguous True, slip friction / Q 0.9840, |sum lambda_t + Q| / Q 5.1e-14
+.
+ZF04b Coulomb bound violations 0; slip pairs with lambda_t ds <= 0 0; stick pairs with slip 0; min step dissipation 0.000e+00 J/m; energy identity 1.8e-14; cycle dissipation (trapezoid) 1.6400e-02 J/m, backward Euler 1.7038e-02 J/m; loading slip status [3], reverse status on unloading True; residual slip at x = 0 1.691e-06 m; sum lambda_t at Q = 0 -7.2e-11 N/m
+.
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+8 passed, 2 xfailed in 4.88s
+exit 0 end 16:30:31

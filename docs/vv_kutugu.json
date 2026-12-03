@@ -1346,6 +1346,26 @@
    "nodeid": "tests/toporlogy/test_mmb.py::test_EM07_mesh_sensitivity",
    "reason": "fine vs LEFM 5.36e-1 (as EM03, no separation by D_MAX on coarse, medium or fine); P_max ordering |f-m|/P_f 7.34e-4 <= |m-c|/P_f 7.36e-4 and damaged length 4.5 (medium), 9.1 (fine) elements pass",
    "resolution": "open (as EM03)"
+  },
+  {
+   "kind": "pre-registered check failed (test design)",
+   "model_backend": "fem.mesh.contact.solve_friction on fem.mesh.problem.ElasticProblem (CPU)",
+   "risk": "low",
+   "record": "docs/foundations/prereg/ASM_Z13b_friction.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_friction.py::test_ZF03_pressure_patch_and_slip_zone_against_bar_theory",
+   "reason": "facets_where tests every node of a facet, so the end-face selection y > TS + 1e-12 drops the lower element face of the strip's end and only Q/2 is applied (sum lambda_t = -6000 N/m at Q = 12000 N/m); against the applied load l_s = 19 mm vs Q/2/(mu p) = 20 mm; the sign convention gives sum lambda_t = -Q, not +Q as written; pressure patch 2.1e-14 and step 1 clauses passed",
+   "resolution": "post hoc test_ZF03b_post_hoc_slip_zone_against_bar_theory_with_the_whole_pull: both end faces loaded (pull checked to 1e-12), l_s / (Q/(mu p)) 0.90-0.975 within the preregistered bounds, |sum lambda_t + Q| / Q <= 5.1e-14"
+  },
+  {
+   "kind": "pre-registered check failed (test design)",
+   "model_backend": "fem.mesh.contact.solve_friction on fem.mesh.problem.ElasticProblem (CPU)",
+   "risk": "low",
+   "record": "docs/foundations/prereg/ASM_Z13b_friction.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_friction.py::test_ZF04_coulomb_conditions_dissipation_energy_identity_and_hysteresis",
+   "reason": "the reverse-slip clause tests SLIP_NEG during unloading, but with t = (n_y, -n_x) the pull in -x slips SLIP_NEG while loading and SLIP_POS while unloading; every other clause passed (0 Coulomb violations, energy identity 8.4e-16, cycle dissipation 2.0e-3 J/m, residual slip 4.2e-7 m)",
+   "resolution": "post hoc test_ZF04b_post_hoc_coulomb_conditions_and_reverse_slip_with_the_whole_pull: reverse slip = status opposite to loading (SLIP_POS seen), energy identity 1.8e-14, cycle dissipation 1.64e-2 J/m, on the whole-pull fixture"
   }
  ],
  "skips": [
