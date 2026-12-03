@@ -1,0 +1,23 @@
+﻿L01a F per range {3.0: 0.5, 4.0: 1.5, 6.0: 0.5, 8.0: 1.0, 9.0: 0.5}, total 4.0, residual [np.int64(3), np.int64(6), np.int64(7), np.int64(8)]
+.L01b violations 0 of 400
+.L01c mismatches vs aerokit 0 of 400
+..L02a round trip 4.44e-16 aerokit 0.00e+00
+.L02b curve 1.55e-15 aerokit 6.57e-14; SWT curve 2.55e-15 aerokit 2.85e-14
+.L02c reversals [2.63116161e+00 1.47562135e+04 1.16885842e+13], status ['extrapolated', 'calibrated', 'extrapolated']
+.L03 negative control |ratio - 1| = 0.0644 (2^b - 1 = 0.0644)
+.L04 Goodman formula 0.00e+00 aerokit 0.00e+00; SWT 0.00e+00 aerokit 0.00e+00; corrected/uncorrected life at 200 MPa (SWT) [0.00223525 0.03817855 0.10512723]
+.L04e without endurance: reversals [4.42715782e+08 1.81099320e+07 3.60989073e+04], status ['extrapolated', 'extrapolated', 'calibrated']
+.L05 D = 0.37 (0.37), permutation 0.00e+00, pipeline 1.479211e-04 vs aerokit 2.22e-16
+.L07 m = 3: life to K_c 706944 cycles, a_c 0.063439 m
+L07 m = 4: life to K_c 6.33764e+07 cycles, a_c 0.063439 m
+L07 m = 2: life to K_c 1.0531e+06 cycles, a_c 0.063439 m
+L07 ODE 1.13e-13 round trip 4.44e-16 continuity at m = 2 3.36e-05
+.L08 a_c / K_c 2.22e-16; m = 4 blow-up N* = 6.439e+07
+.L08b G stress 0.00e+00 strain 0.00e+00; units Paris 1.11e-15 Basquin 0.00e+00
+.
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+14 passed in 3.27s

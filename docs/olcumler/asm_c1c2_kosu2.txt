@@ -1,0 +1,34 @@
+C01 2.31e-16
+.C02 e320=3.1144e-03 e640=1.5553e-03 N*e640=0.99538 ratio=2.0025
+.C02b stress 5.65e-16 ep 1.60e-15 p 1.22e-15 tangent 1.01e-15
+.C02c stress 4.68e-16 ep 1.88e-16
+.C03 reverse plastic increment rel err 3.21e-14
+.C04 e1000=1.884e-04 e2000=9.421e-05 ratio=1.999; C05 asym=2.11e-11
+C10 (loop) min D - sy dp = 0.000e+00
+.C06 delta=1.157453e-02 r480=1.176352e-02 r960=1.166853e-02 e480=1.633e-02 e960=8.121e-03 ratio=2.010; C06n linear=0.00e+00
+.C07 plastic points 36; flow 1.76e-15 backstress 3.61e-16 yield 1.68e-13 elastic law 2.75e-16; C07n trial-vs-end direction gap 6.12e-02
+.C07r 2.34e-16
+.C08 gamma=(500.0, 50.0) FD 1.54e-11; C08s asymmetry 9.78e-03
+.C08 gamma=(0.0, 0.0) FD 3.47e-11; C08s asymmetry 4.29e-17
+..C10 min D - sy dp = 0.000e+00; identity 4.41e-16
+.xC11 post hoc chaboche 6.72e-15 hill 2.72e-15
+.C12 chaboche batch 3.12e-16 plane strain 0.00e+00
+.C12 hill batch 2.60e-13 plane strain 0.00e+00
+.C13 chaboche 6.96e-16
+.C13 hill 9.77e-16
+..H20 stress 1.69e-14 state 5.88e-14 tangent 3.65e-14
+.H21 yield 9.54e-16; H22 Lankford r=1.857142857143 err 3.59e-16; H22n 5.409e-02 7.101e-01
+.H23 dp 5.32e-14 ep 1.54e-14 stress 4.71e-16
+.H24 plastic points 33; elastic law 8.32e-16 flow 3.54e-15 yield 9.17e-13
+.H25 1.03e-15
+.H26 FD 9.80e-11 asymmetry 3.57e-16
+.H27 min D - sy dp = 0.000e+00; identity 1.04e-15
+.
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+=========================== short test summary info ===========================
+XFAIL tests/toporlogy/test_cyclic_plasticity.py::test_c11_fe_bar_chaboche_and_hill - test design (ASM_C1C2 Result): the preregistered times t = 0.25k include the zero-load levels t = 1, 2, 3, 4 (sin(pi t) ~ 1e-16), where HistoryProblem's residual criterion, relative to the applied force, is unattainable; post hoc variant below
+26 passed, 1 xfailed in 62.90s (0:01:02)

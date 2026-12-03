@@ -1,0 +1,125 @@
+D01 stress 0.00e+00 tangent 0.00e+00
+.D02 d1=0.918919 secant 7.76e-17 sigma0; end 2.33e-16 sigma0; unchanged True
+.D03 5.92e-16 sigma0
+.FD05a virgin 0.00e+00 damaged (d1 = 0.9189) 0.00e+00
+.D05b d below 0.000e+00 above 1.081e-09
+.D06a loading 1.89e-10 unloading 1.24e-12
+.D06b reload secant True; onset elastic True (eps~ == eps0: True)
+.D07a min D 0.000e+00; identity 4.49e-16; uniaxial min D 0.000e+00
+.D07b e1000=3.3699e-03 e2000=1.6826e-03 N*e2000=3.3651 ratio=2.0028 (predicted 3.3603)
+.D08b 4.44e-16
+..D11 batch 0.00e+00 plane strain 0.00e+00 units 2.00e-15 per-point bitwise True
+.
+================================== FAILURES ===================================
+__________________ test_d04_d08a_bar_fracture_work_and_mesh ___________________
+
+self = <toporlogy.fem.mesh.history.HistoryProblem object at 0x00000212211FB8F0>
+step = TimeStep(t=668.0, dt=1.0, temperature=None, temperature_prev=None)
+f_ext = None
+prescribed = (array([ 0,  1,  2,  3,  4,  6,  8,  9, 13, 14, 16, 20, 24, 25, 26, 27, 28,
+       30, 32, 33]), array([0.00e+00, 0.00...00, 0.00e+00, 0.00e+00,
+       6.69e-05, 0.00e+00, 0.00e+00, 6.69e-05, 0.00e+00, 6.69e-05,
+       0.00e+00, 6.69e-05]))
+tol = 1e-10, max_iter = 25
+
+    def step(self, step: TimeStep, f_ext: np.ndarray | None = None,
+             prescribed: tuple[Sequence[int], Sequence[float]] | None = None, tol: float = 1e-10,
+             max_iter: int = 25) -> StepResult:
+        """One time step to t + dt with external nodal forces ``f_ext`` (ndof,) and prescribed displacements
+        ``prescribed = (dofs, values)`` at t + dt. Commits the material state on convergence; raises
+        :class:`StepRejected` (nothing committed, displacement restored) otherwise."""
+        f = np.zeros(self.ndof) if f_ext is None else np.asarray(f_ext, float).reshape(self.ndof)
+        pd = np.zeros(0, np.int64) if prescribed is None else np.asarray(prescribed[0], np.int64).reshape(-1)
+        pv = np.zeros(0) if prescribed is None else np.asarray(prescribed[1], float).reshape(-1)
+        if pd.shape != pv.shape or (len(pd) and (pd.min() < 0 or pd.max() >= self.ndof)):
+            raise ValueError(f"prescribed dofs must be within 0..{self.ndof - 1} and match the values")
+        used = np.unique(self.cell_dofs)
+        free = np.setdiff1d(used, pd)
+        u0 = self.u.copy()
+        u = u0.copy()
+        u[pd] = pv
+        scale_f = max(float(np.abs(f).max()), 1e-300)
+        try:
+            for it in range(max_iter + 1):
+                r = self._evaluate(u, step)
+                fint, Ke = self._internal(r)
+                res = fint - f
+                rmax = float(np.abs(res[free]).max()) if len(free) else 0.0
+                if rmax <= tol * max(scale_f, float(np.abs(fint).max()), 1e-300):
+                    break
+                if it == max_iter:
+>                   raise StepRejected(f"no convergence in {max_iter} Newton iterations (residual {rmax:.3e})")
+E                   toporlogy.fem.mesh.history.StepRejected: no convergence in 25 Newton iterations (residual 5.909e+02)
+
+src\toporlogy\fem\mesh\history.py:138: StepRejected
+
+The above exception was the direct cause of the following exception:
+
+    def test_d04_d08a_bar_fracture_work_and_mesh() -> None:
+        A, L = 1.0, 0.2
+        out = {}
+        for nx in (1, 2, 4, 8):
+>           us, F, W = _bar_case(nx)
+                       ^^^^^^^^^^^^^
+
+tests\toporlogy\test_damage.py:194: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\toporlogy\test_damage.py:183: in _bar_case
+    r = hp.step(TimeStep(tp, 1.0), prescribed=(sd, vals), tol=1e-10)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <toporlogy.fem.mesh.history.HistoryProblem object at 0x00000212211FB8F0>
+step = TimeStep(t=668.0, dt=1.0, temperature=None, temperature_prev=None)
+f_ext = None
+prescribed = (array([ 0,  1,  2,  3,  4,  6,  8,  9, 13, 14, 16, 20, 24, 25, 26, 27, 28,
+       30, 32, 33]), array([0.00e+00, 0.00...00, 0.00e+00, 0.00e+00,
+       6.69e-05, 0.00e+00, 0.00e+00, 6.69e-05, 0.00e+00, 6.69e-05,
+       0.00e+00, 6.69e-05]))
+tol = 1e-10, max_iter = 25
+
+    def step(self, step: TimeStep, f_ext: np.ndarray | None = None,
+             prescribed: tuple[Sequence[int], Sequence[float]] | None = None, tol: float = 1e-10,
+             max_iter: int = 25) -> StepResult:
+        """One time step to t + dt with external nodal forces ``f_ext`` (ndof,) and prescribed displacements
+        ``prescribed = (dofs, values)`` at t + dt. Commits the material state on convergence; raises
+        :class:`StepRejected` (nothing committed, displacement restored) otherwise."""
+        f = np.zeros(self.ndof) if f_ext is None else np.asarray(f_ext, float).reshape(self.ndof)
+        pd = np.zeros(0, np.int64) if prescribed is None else np.asarray(prescribed[0], np.int64).reshape(-1)
+        pv = np.zeros(0) if prescribed is None else np.asarray(prescribed[1], float).reshape(-1)
+        if pd.shape != pv.shape or (len(pd) and (pd.min() < 0 or pd.max() >= self.ndof)):
+            raise ValueError(f"prescribed dofs must be within 0..{self.ndof - 1} and match the values")
+        used = np.unique(self.cell_dofs)
+        free = np.setdiff1d(used, pd)
+        u0 = self.u.copy()
+        u = u0.copy()
+        u[pd] = pv
+        scale_f = max(float(np.abs(f).max()), 1e-300)
+        try:
+            for it in range(max_iter + 1):
+                r = self._evaluate(u, step)
+                fint, Ke = self._internal(r)
+                res = fint - f
+                rmax = float(np.abs(res[free]).max()) if len(free) else 0.0
+                if rmax <= tol * max(scale_f, float(np.abs(fint).max()), 1e-300):
+                    break
+                if it == max_iter:
+                    raise StepRejected(f"no convergence in {max_iter} Newton iterations (residual {rmax:.3e})")
+                K = self.pattern.assemble(Ke).tocsr()
+                du = Factorization(K[free][:, free], "general").solve(-res[free])
+                u[free] += du
+        except (StepRejected, ConstitutiveFailure) as e:
+            self.u = u0
+            self.n_rejected += 1
+>           raise StepRejected(f"step to t = {step.t_next}: {e}") from e
+E           toporlogy.fem.mesh.history.StepRejected: step to t = 669.0: no convergence in 25 Newton iterations (residual 5.909e+02)
+
+src\toporlogy\fem\mesh\history.py:145: StepRejected
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+=========================== short test summary info ===========================
+FAILED tests/toporlogy/test_damage.py::test_d04_d08a_bar_fracture_work_and_mesh
+1 failed, 12 passed in 20.09s

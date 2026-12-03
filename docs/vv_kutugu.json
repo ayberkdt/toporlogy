@@ -1146,6 +1146,266 @@
    "nodeid": "tests/toporlogy/test_angle3d.py::test_fa7_direction_only_design_aligns_with_the_bending_stress",
    "reason": "ortalama P_xx 0,869 < 0,9 (40 MMA iterasyonu, 12 x 3 x 3 konsol, yalnız yön); uyum 93,95, bütün lifleri x boyunca olan tasarımın (113,8) %17 altında: uyum optimumu lifleri mesnet ve yük yakınında x'ten çeviriyor; eğilmenin lifleri x'e hizalayacağı öngörüsü yanlıştı",
    "resolution": "uyum yan tümcesi ayrı testte geçiyor (test_fa7_direction_only_design_beats_fibres_along_x)"
+  },
+  {
+   "kind": "pre-registered check failed (test design)",
+   "model_backend": "core.hyperelastic.FiberTension (CPU)",
+   "risk": "low",
+   "record": "docs/foundations/prereg/ASM_H1_hyperelastic.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_hyperelastic.py::test_h10c_fiber_inactive_in_compression_equals_base",
+   "reason": "the third case (fibre stretch 1.0) is on the I4 = 1 switch, not in compression; computed I4 - 1 is round-off positive, so the one-sided fibre tangent from above applies (stress equal to the base law, tangent not)",
+   "resolution": "post hoc test_h10c_posthoc_strict_compression_and_the_switch_point: strict compression exact, switch point stress 1e-12 and one of the two one-sided tangents"
+  },
+  {
+   "kind": "pre-registered check failed (test design)",
+   "model_backend": "core.damage.IsotropicDamage + fem.mesh.history.HistoryProblem (CPU)",
+   "risk": "low",
+   "record": "docs/foundations/prereg/ASM_D1_damage.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_damage.py::test_d04_d08a_bar_fracture_work_and_mesh",
+   "reason": "two design errors of the bar: with nu = 0.2 the softening element and its elastic neighbours contract differently (non-uniform damage inside the weak element, 0.257-0.263), so the bar is not piecewise uniform; and HistoryProblem's first iterate puts the whole end increment on the end element (strain spike du/h = 2-4% of eps0), above the 1% strength margin of the weak element, so a strong element damages inside an iterate and Newton oscillates (nx = 2, 4, 8 rejected; nx = 1 passes, W = 100.0001 J)",
+   "resolution": "post hoc test_d04_d08a_posthoc_zero_poisson_ten_percent_weak: nu = 0, weak element 0.9 sigma0, Newton tolerance 1e-8 at the full-separation step (round-off floor at the residual-stiffness force level); thresholds unchanged; W within 6e-6 of Gf A for nx = 1, 2, 4, 8"
+  },
+  {
+   "kind": "pre-registered check failed (test design)",
+   "model_backend": "core.hyperelastic.MooneyRivlin + fem.mesh.history.HistoryProblem finite branch (CPU)",
+   "risk": "low",
+   "record": "docs/foundations/prereg/ASM_FEA_finite_history.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_fea_finite_history.py::test_A03_homogeneous_uniaxial_vs_material_point",
+   "reason": "the Mooney-Rivlin part steps lambda by 0.05 on 0.5 m elements; HistoryProblem.step's first iterate (previous interior nodes, new end displacement) inverts an element of the nearly incompressible law (kappa/mu0 = 71) at lambda = 1.1 and the step is rejected by design (the caller retries with a smaller step), which the test did not do; the MR material-point oracle also passed an invalid brentq rtol (4e-16 < 4 eps), never reached in the run",
+   "resolution": "post hoc test_A03b_posthoc_homogeneous_uniaxial_mr_fifty_steps: F1 part unchanged, MR with 50 equal steps to lambda = 1.5, oracle rtol 1e-15; thresholds unchanged; MR worst 2.7e-12 rel"
+  },
+  {
+   "kind": "pre-registered check failed (test design)",
+   "model_backend": "core.phase_field.split_energy + fem.mesh.phase_field.PhaseFieldProblem (CPU)",
+   "risk": "low",
+   "record": "docs/foundations/prereg/ASM_P1_phase_field.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_phase_field.py::test_PF04_split_identities_tangent_and_compression",
+   "reason": "the finite-difference errors of sigma- and D- were measured relative to their own norms; at a positive definite random strain both vanish identically and the analytic values are roundoff (sigma- ~3e-8 Pa against sigma ~3e8 Pa, D- ~1e-5 Pa against 2 mu ~1.6e11 Pa), so the ratio is 1 or ~1e6; the identities, symmetry and remaining checks were fine, and the FE part never ran",
+   "resolution": "post hoc test_PF04b_posthoc_fd_relative_to_full_stress_and_stiffness: FD errors relative to the full stress norm and to |C:H|; every other line and threshold unchanged (FE part included)"
+  },
+  {
+   "kind": "pre-registered check failed (test design)",
+   "model_backend": "fem.mesh.interface.InterfaceElements + CohesiveProblem with core.cohesive.CohesiveLaw (CPU)",
+   "risk": "low",
+   "record": "docs/foundations/prereg/ASM_Z2_interface.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_interface.py::test_ZI01_rigid_motions",
+   "reason": "exact zero separations and tractions were demanded under rigid motions, but the preregistered operator delta = B u_e sums +N R u and -N R u terms in floating point and leaves roundoff (5.3e-23 m at max |u| = 2e-6 m, relative 2.6e-17, traction 5.3e-8 Pa at K = 1e15 Pa/m); the residual check (1e-12) passed at 2.3e-16",
+   "resolution": "post hoc test_ZI01b_posthoc_rigid_motions_roundoff_bound: |delta| <= 1e-14 max|u| and |t| <= K 1e-14 max|u| (measured at most 1.3e-16), residual threshold unchanged"
+  },
+  {
+   "kind": "pre-registered check failed (test design)",
+   "model_backend": "fem.mesh.interface.InterfaceElements + CohesiveProblem with core.cohesive.CohesiveLaw (CPU)",
+   "risk": "low",
+   "record": "docs/foundations/prereg/ASM_Z2_interface.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_interface.py::test_ZI06_tangent_fd_rollback_refusals",
+   "reason": "the load meant to reach softening (top u_y = 2e-7 m, u_x = 0.8e-7 m on a 1 mm block) leaves the interface elastic: the bulk takes most of the displacement (about 15 MPa against N = 30 MPa, separation below delta_0 = 3e-8 m), so the damage assertion stops the test before the FD, rollback and refusal checks run",
+   "resolution": "post hoc test_ZI06b_posthoc_tangent_fd_rollback_refusals_in_softening: load steps 3e-8, 3e-7, 6e-7 m (damage 0.84..0.89 at the FD state); every check and threshold unchanged"
+  },
+  {
+   "kind": "pre-registered check failed",
+   "model_backend": "fem.mesh.delamination (DCB, opening control) on fem.mesh.interface + core.cohesive.CohesiveLaw (CPU)",
+   "risk": "medium",
+   "record": "docs/foundations/prereg/ASM_Z3_dcb.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_dcb.py::test_DC03_load_displacement_against_lefm",
+   "reason": "opening control stops at a limit point near Delta = 1.3797 mm on the medium Q9 mesh, post-peak (86.07 N at 1.340 mm) right after the first quadrature point separates: from the state at 1.36 mm Newton, with or without a residual line search, converges up to 1.3796 mm and stalls at 1e-4 beyond for any step size (one point 2-cycles between loading and unloading); the preregistration expected no snap-back under opening control and the slice has no path following; the propagation window (Delta >= 1.75 mm) is never reached; correction after ASM_Z3b: local separation control continues from the stop state to 3 mm with increasing opening, so it is not a snap-back in Delta; the preregistered opening control fails there, cause not established",
+   "resolution": "ASM_Z3c local separation control: DCL03 (LEFM 2.22e-3, growth 11.3 mm) passed; ASM_Z3b dissipation control failed; post hoc test_DC03b_posthoc_elastic_slope_peak_and_limit_point checks the elastic slope (9.5e-12) and records the peak and the limit"
+  },
+  {
+   "kind": "pre-registered check failed (test design)",
+   "model_backend": "fem.mesh.delamination (DCB, opening control) on fem.mesh.interface + core.cohesive.CohesiveLaw (CPU)",
+   "risk": "low",
+   "record": "docs/foundations/prereg/ASM_Z3_dcb.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_dcb.py::test_DC04_energy_balance_and_dissipation_bracket",
+   "reason": "the energy balance used the law's per-step dissipation Y(delta_n+1) Delta d (backward Euler, documented in Z1, first order in the step), 15 % above the exact D(kappa) at 1.36 mm (6.69e-3 J vs 5.83e-3 J), balance 1.35e-2 > 1e-2; normalised by W at the last reached opening because of the limit point",
+   "resolution": "post hoc test_DC04b_posthoc_energy_with_exact_dissipation with CohesiveLaw.cumulative_dissipation (added, Z1 unchanged): balance 7.6e-5, bracket holds, far support reaction 4.2e-11"
+  },
+  {
+   "kind": "pre-registered check failed",
+   "model_backend": "fem.mesh.delamination (DCB, opening control) on fem.mesh.interface + core.cohesive.CohesiveLaw (CPU)",
+   "risk": "medium",
+   "record": "docs/foundations/prereg/ASM_Z3_dcb.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_dcb.py::test_DC06_unload_reload_monotone_crack_refusals",
+   "reason": "opening control stops at a limit point near Delta = 1.3797 mm on the medium Q9 mesh, post-peak (86.07 N at 1.340 mm) right after the first quadrature point separates: from the state at 1.36 mm Newton, with or without a residual line search, converges up to 1.3796 mm and stalls at 1e-4 beyond for any step size (one point 2-cycles between loading and unloading); the preregistration expected no snap-back under opening control and the slice has no path following; the unloading from 3 mm is never reached; correction after ASM_Z3b: local separation control continues from the stop state to 3 mm with increasing opening, so it is not a snap-back in Delta; the preregistered opening control fails there, cause not established",
+   "resolution": "ASM_Z3c DCL06 (unload/reload from 3.0044 mm) passed; post hoc test_DC06b (strict xfail, test design) and test_DC06c unload from the last reached opening"
+  },
+  {
+   "kind": "pre-registered check failed (test design)",
+   "model_backend": "fem.mesh.delamination (DCB, opening control) on fem.mesh.interface + core.cohesive.CohesiveLaw (CPU)",
+   "risk": "low",
+   "record": "docs/foundations/prereg/ASM_Z3_dcb.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_dcb.py::test_DC06b_posthoc_unload_reload_from_reached_opening_refusals",
+   "reason": "post hoc test that copied |dD| <= 1e-12 D from DC06: the final reload step returns to Delta_r only to the Newton tolerance (1e-9), so kappa exceeds its committed value by roundoff, dD = 3.4e-14 J = 4.8e-12 D (exactly 0 during the unloading); every other line passed",
+   "resolution": "post hoc test_DC06c_posthoc_unload_exact_reload_to_newton_tolerance: unloading bitwise, reloading |dD| <= 1e-9 D (measured 4.8e-12)"
+  },
+  {
+   "kind": "pre-registered check failed",
+   "model_backend": "fem.mesh.delamination (DCB, opening control) on fem.mesh.interface + core.cohesive.CohesiveLaw (CPU)",
+   "risk": "medium",
+   "record": "docs/foundations/prereg/ASM_Z3_dcb.md",
+   "slow": true,
+   "nodeid": "tests/toporlogy/test_dcb.py::test_DC05_mesh_sensitivity_process_zone_fine_lefm",
+   "reason": "the coarse path stops at a limit point under opening control (rejected at 1.40 mm, run of 336.8 s in asm_z3_slow_kosu.txt), as the medium path does near 1.3797 mm, so P(2.5 mm), the process zone at 2.5 mm and the fine LEFM comparison cannot be evaluated; correction after ASM_Z3b: local separation control continues from the stop state to 3 mm with increasing opening, so it is not a snap-back in Delta; the preregistered opening control fails there, cause not established",
+   "resolution": "ASM_Z3c DCL05 (strict xfail, finding) and post hoc DCL05b (passed); ASM_Z3b dissipation control failed"
+  },
+  {
+   "kind": "pre-registered check failed (test design)",
+   "model_backend": "fem.mesh.jintegral.domain_integrals on fem.mesh.problem.ElasticProblem (CPU)",
+   "risk": "low",
+   "record": "docs/foundations/prereg/ASM_L2b_jintegral.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_jintegral.py::test_JI06_negative_controls_and_refusals",
+   "reason": "a rigid translation on the cracked mesh was required to give exactly zero J, K_I, K_II, but the gradient sum_n u dN_n/dx of a constant field vanishes only to roundoff (max 3.1e-17 on the natural scale 1); the uncracked uniform-field J (3.2e-16) and the rigid-rotation J (2.4e-19) passed; the refusals after the failing assertion did not run",
+   "resolution": "post hoc test_JI06b_posthoc_negative_controls_roundoff_bound_and_refusals: translation bound 1e-12 (measured 3.1e-17), other thresholds unchanged, refusals included"
+  },
+  {
+   "kind": "pre-registered check failed",
+   "model_backend": "fem.mesh.delamination (DCB, opening then local separation control) on fem.mesh.interface + core.cohesive.CohesiveLaw (CPU)",
+   "risk": "low",
+   "record": "docs/foundations/prereg/ASM_Z3c_dcb_separation.md",
+   "slow": true,
+   "nodeid": "tests/toporlogy/test_dcb_separation.py::test_DCL05_mesh_sensitivity",
+   "reason": "P(2.5 mm) on the last loading pass: |f-m|/P_f 1.22e-3 > |m-c|/P_f 9.22e-4 (ordering clause fails; magnitude <= 1e-2 holds); P_max, process zone (3.0, 5.8, 11.0 elements) and fine vs LEFM (1.21e-3) pass; the mesh differences are below the point-by-point separation sawtooth of each path (LEFM deviation 2.22e-3 medium, 1.21e-3 fine), so the ordering is not resolved by mesh convergence at this level",
+   "resolution": "post hoc test_DCL05b_posthoc_mesh_differences_within_path_oscillation: max mesh difference 1.22e-3 <= max(medium, fine) LEFM deviation 2.22e-3 (passed, asm_z3c_slow_kosu2.txt)"
+  },
+  {
+   "kind": "pre-registered check failed (test design)",
+   "model_backend": "fem.mesh.contact.solve_contact on fem.mesh.problem.ElasticProblem (CPU)",
+   "risk": "low",
+   "record": "docs/foundations/prereg/ASM_Z13_contact.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_contact.py::test_ZC03_partial_contact_against_dual_nnls[Q4]",
+   "reason": "the dual NNLS reference needs K_ff^-1, but the beam held only by contact and a sliding support floats vertically and rotates without contact, so K_ff is singular (Cholesky raises in 3-D, returns a meaningless inverse in 2-D: force mismatch 0.86 Q4, 0.43 Q9); the active-set side of the check (equilibrium, open and closed pairs, complementarity) passed",
+   "resolution": "post hoc test_ZC03b_posthoc_partial_contact_kkt_certificate: KKT conditions of the convex QP with a test-built gap operator (stationarity <= 1e-12, |lambda g| <= 1.2e-18), other ZC03 clauses kept"
+  },
+  {
+   "kind": "pre-registered check failed (test design)",
+   "model_backend": "fem.mesh.contact.solve_contact on fem.mesh.problem.ElasticProblem (CPU)",
+   "risk": "low",
+   "record": "docs/foundations/prereg/ASM_Z13_contact.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_contact.py::test_ZC03_partial_contact_against_dual_nnls[Q9]",
+   "reason": "the dual NNLS reference needs K_ff^-1, but the beam held only by contact and a sliding support floats vertically and rotates without contact, so K_ff is singular (Cholesky raises in 3-D, returns a meaningless inverse in 2-D: force mismatch 0.86 Q4, 0.43 Q9); the active-set side of the check (equilibrium, open and closed pairs, complementarity) passed",
+   "resolution": "post hoc test_ZC03b_posthoc_partial_contact_kkt_certificate: KKT conditions of the convex QP with a test-built gap operator (stationarity <= 1e-12, |lambda g| <= 1.2e-18), other ZC03 clauses kept"
+  },
+  {
+   "kind": "pre-registered check failed (test design)",
+   "model_backend": "fem.mesh.contact.solve_contact on fem.mesh.problem.ElasticProblem (CPU)",
+   "risk": "low",
+   "record": "docs/foundations/prereg/ASM_Z13_contact.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_contact.py::test_ZC03_partial_contact_against_dual_nnls[H8]",
+   "reason": "the dual NNLS reference needs K_ff^-1, but the beam held only by contact and a sliding support floats vertically and rotates without contact, so K_ff is singular (Cholesky raises in 3-D, returns a meaningless inverse in 2-D: force mismatch 0.86 Q4, 0.43 Q9); the active-set side of the check (equilibrium, open and closed pairs, complementarity) passed",
+   "resolution": "post hoc test_ZC03b_posthoc_partial_contact_kkt_certificate: KKT conditions of the convex QP with a test-built gap operator (stationarity <= 1e-12, |lambda g| <= 1.2e-18), other ZC03 clauses kept"
+  },
+  {
+   "kind": "pre-registered check failed",
+   "model_backend": "fem.mesh.delamination (ENF, deflection then shear-separation control) on fem.mesh.interface + core.cohesive.CohesiveLaw(normal_tie=True) (CPU)",
+   "risk": "low",
+   "record": "docs/foundations/prereg/ASM_Z11b_enf_tie.md",
+   "slow": true,
+   "nodeid": "tests/toporlogy/test_enf_tie.py::test_ET07_mesh_sensitivity",
+   "reason": "P_max ordering clause: |f-m| 0.030 N > |m-c| 0.0054 N (P_max 427.471, 427.476, 427.506 N coarse, medium, fine); the magnitude clause (|f-m|/P_f 7.1e-5 <= 1e-2), process zone (8.0, 15.6 elements) and fine vs LEFM (2.58e-3) pass; the differences are below the sampling of the peak by the 0.025 mm deflection steps (coarse and medium peaks at the switch to separation control, fine on the deflection grid)",
+   "resolution": "post hoc test_ET07b_posthoc_peak_spread_zone_and_fine_lefm: (max - min)/P_f 8.3e-5 <= 1e-3, zone and fine LEFM as ET07 (passed, asm_z11b_slow_kosu2.txt)"
+  },
+  {
+   "kind": "pre-registered check failed",
+   "model_backend": "fem.mesh.delamination (MMB, lever then local separation control) on fem.mesh.interface + core.cohesive.CohesiveLaw (CPU)",
+   "risk": "medium",
+   "record": "docs/foundations/prereg/ASM_Z12_mmb.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_mmb.py::test_EM03_propagation_against_mixed_mode_lefm",
+   "reason": "max |P - P_L|/P_L 0.537 in the window (19 steps); no interface point separated by D_MAX = 2.8035 mm (a_sep = a0, P still rising to 274.7 N); the points ahead of the tip start damage in shear with delta_n <= 0 under the bending compression, so the ASM_Z1 history rule freezes B0 = 1 (9 of 14 points B0 > 0.95) and their lambda_f is that of G_IIc; G at D_MAX 616 J/m^2 against G_c(B_LEFM = 0.532) = 445 J/m^2 (LEFM critical load at a0 233.5 N)",
+   "resolution": "open: a cohesive law whose propagation toughness follows the mode mix during the process (variable-mode law, sources not read) or a mode-mix-consistent formulation is needed before MMB propagation can be verified; elastic reference, control, energy and unload/reload pass (EM01, EM02, EM04, EM06)"
+  },
+  {
+   "kind": "pre-registered check failed",
+   "model_backend": "fem.mesh.delamination (MMB, lever then local separation control) on fem.mesh.interface + core.cohesive.CohesiveLaw (CPU)",
+   "risk": "medium",
+   "record": "docs/foundations/prereg/ASM_Z12_mmb.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_mmb.py::test_EM05_onset_mode_mix_against_lefm_partition",
+   "reason": "median onset B0 0.980 (min 0.588, max 1.000, 14 points) against the LEFM partition B(a0) 0.532 (interaction integral, ASM L2b), |diff| 0.448 > 0.1; no interface point separated by D_MAX = 2.8035 mm (a_sep = a0, P still rising to 274.7 N); the points ahead of the tip start damage in shear with delta_n <= 0 under the bending compression, so the ASM_Z1 history rule freezes B0 = 1 (9 of 14 points B0 > 0.95) and their lambda_f is that of G_IIc; G at D_MAX 616 J/m^2 against G_c(B_LEFM = 0.532) = 445 J/m^2 (LEFM critical load at a0 233.5 N)",
+   "resolution": "open (as EM03)"
+  },
+  {
+   "kind": "pre-registered check failed",
+   "model_backend": "fem.mesh.delamination (MMB, lever then local separation control) on fem.mesh.interface + core.cohesive.CohesiveLaw (CPU)",
+   "risk": "medium",
+   "record": "docs/foundations/prereg/ASM_Z12_mmb.md",
+   "slow": true,
+   "nodeid": "tests/toporlogy/test_mmb.py::test_EM07_mesh_sensitivity",
+   "reason": "fine vs LEFM 5.36e-1 (as EM03, no separation by D_MAX on coarse, medium or fine); P_max ordering |f-m|/P_f 7.34e-4 <= |m-c|/P_f 7.36e-4 and damaged length 4.5 (medium), 9.1 (fine) elements pass",
+   "resolution": "open (as EM03)"
+  },
+  {
+   "kind": "pre-registered check failed (test design)",
+   "model_backend": "fem.mesh.contact.solve_friction on fem.mesh.problem.ElasticProblem (CPU)",
+   "risk": "low",
+   "record": "docs/foundations/prereg/ASM_Z13b_friction.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_friction.py::test_ZF03_pressure_patch_and_slip_zone_against_bar_theory",
+   "reason": "facets_where tests every node of a facet, so the end-face selection y > TS + 1e-12 drops the lower element face of the strip's end and only Q/2 is applied (sum lambda_t = -6000 N/m at Q = 12000 N/m); against the applied load l_s = 19 mm vs Q/2/(mu p) = 20 mm; the sign convention gives sum lambda_t = -Q, not +Q as written; pressure patch 2.1e-14 and step 1 clauses passed",
+   "resolution": "post hoc test_ZF03b_post_hoc_slip_zone_against_bar_theory_with_the_whole_pull: both end faces loaded (pull checked to 1e-12), l_s / (Q/(mu p)) 0.90-0.975 within the preregistered bounds, |sum lambda_t + Q| / Q <= 5.1e-14"
+  },
+  {
+   "kind": "pre-registered check failed (test design)",
+   "model_backend": "fem.mesh.contact.solve_friction on fem.mesh.problem.ElasticProblem (CPU)",
+   "risk": "low",
+   "record": "docs/foundations/prereg/ASM_Z13b_friction.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_friction.py::test_ZF04_coulomb_conditions_dissipation_energy_identity_and_hysteresis",
+   "reason": "the reverse-slip clause tests SLIP_NEG during unloading, but with t = (n_y, -n_x) the pull in -x slips SLIP_NEG while loading and SLIP_POS while unloading; every other clause passed (0 Coulomb violations, energy identity 8.4e-16, cycle dissipation 2.0e-3 J/m, residual slip 4.2e-7 m)",
+   "resolution": "post hoc test_ZF04b_post_hoc_coulomb_conditions_and_reverse_slip_with_the_whole_pull: reverse slip = status opposite to loading (SLIP_POS seen), energy identity 1.8e-14, cycle dissipation 1.64e-2 J/m, on the whole-pull fixture"
+  },
+  {
+   "kind": "pre-registered check failed (test design)",
+   "model_backend": "core.finite_plasticity.FiniteGTNHencky on core.porous_plasticity.GTN (CPU)",
+   "risk": "low",
+   "record": "docs/foundations/prereg/ASM_D2b_finite_gtn.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_finite_gtn.py::test_DF07_homogeneous_fe_uniaxial_bar_against_stress_controlled_material_point",
+   "reason": "the reference brentq call used rtol = 4e-16, below scipy's minimum 4 eps = 8.9e-16, so it raised ValueError before any comparison (run 1)",
+   "resolution": "post hoc test_DF07b_post_hoc_fe_bar_with_a_valid_brentq_tolerance (rtol 1e-15, same thresholds), itself a test-design xfail; then test_DF07c_post_hoc_fe_bar_with_a_local_bracket: 2.6e-11 sigma_0, lateral stretch 8.2e-14, porosity 1.2e-14"
+  },
+  {
+   "kind": "pre-registered check failed (test design)",
+   "model_backend": "core.finite_plasticity.FiniteGTNHencky on core.porous_plasticity.GTN (CPU)",
+   "risk": "low",
+   "record": "docs/foundations/prereg/ASM_D2b_finite_gtn.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_finite_gtn.py::test_DF07b_post_hoc_fe_bar_with_a_valid_brentq_tolerance",
+   "reason": "the fixed brentq bracket end lateral stretch 0.95 asks the reference material point for a 5 % lateral strain jump from the committed state, where the GTN local solve does not converge (ReturnMappingFailure in the reference, not in the FE; run 3)",
+   "resolution": "post hoc test_DF07c_post_hoc_fe_bar_with_a_local_bracket (bracket [lt_prev - 0.005, lt_prev + 1e-9]): tau11 and |S_other| 2.6e-11 sigma_0, lateral stretch 8.2e-14, porosity 1.2e-14 (run 4); large-increment robustness of the GTN local solve stays open"
+  },
+  {
+   "kind": "pre-registered check failed (test design)",
+   "model_backend": "core.finite_plasticity.FiniteGTNHencky on core.porous_plasticity.GTN (CPU)",
+   "risk": "low",
+   "record": "docs/foundations/prereg/ASM_D2d_finite_gtn_nucleation_coalescence.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_finite_gtn_nucleation_coalescence.py::test_DE01_inactive_options_reproduce_the_growth_only_finite_model_bitwise[nucleation_far_beyond_path]",
+   "reason": "the bitwise claim ignored that with nucleation f = 0 is not absorbing (ASM D2c design): on the non-proportional path the porosity collapses at step 73, the growth-only model flushes it to 0 while the inactive-nucleation model keeps f of 1e-38 to 1e-27, and P then differs by up to 1.0e-13 relative; steps 1-72 are bitwise equal",
+   "resolution": "post hoc test_DE01b_post_hoc_inactive_nucleation_bitwise_until_the_porosity_collapses (bitwise before the collapse; after it |P - P_ref| / max|P| <= 1e-10 and f <= 1e-20, thresholds set after the diagnosis)"
+  },
+  {
+   "kind": "pre-registered check failed",
+   "model_backend": "fem.mesh.history.HistoryProblem (small strain) with core.porous_plasticity.GTN (nucleation, coalescence) (CPU)",
+   "risk": "low",
+   "record": "docs/foundations/prereg/ASM_D2e_fea_gtn.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_fea_gtn.py::test_DX02_clamped_bar_equilibrium_porosity_field_and_global_tangent",
+   "reason": "the first step (nominal strain 1e-3) of the clamped H8 bar is rejected: the global Newton starts from the boundary-only displacement (0.006 uniaxial strain in the end layer, strongly porous-plastic) and diverges without a line search (iterate strains 0.006, 0.021, 0.042, 1.9, then cosh overflow in the GTN trial); the rejection is raised, not silent",
+   "resolution": "post hoc test_DX02b_post_hoc_clamped_bar_with_200_steps (nominal increment 1e-4); open: a line search or a Dirichlet predictor in HistoryProblem"
   }
  ],
  "skips": [
@@ -1329,6 +1589,13 @@
    "site": "needs_reader = pytest.mark.skipif(not READER, reason=\"TOPORLOGY_STEP_READER (a Python with gmsh) not set\")",
    "backend": "gmsh / OpenCASCADE (ayrı yorumlayıcı, TOPORLOGY_STEP_READER)",
    "covers": "STEP dosyasının bağımsız okunması: hacim, yüz sayısı, birim (ST4, ST5, ST9'un OpenCASCADE yarısı)",
+   "status_when_skipped": "NOT VERIFIED"
+  },
+  {
+   "file": "tests/toporlogy/test_fatigue.py",
+   "site": "pytest.importorskip(\"aerokit.structures.fatigue\", reason=\"optional oracle (aerokit is not part of this repository)\")",
+   "backend": "aerokit (depo dışı)",
+   "covers": "yağmur akışı sayımının aerokit kâhinine karşı denetimi (L01c); L02a, L02b, L04, L05 içindeki aerokit karşılaştırmaları da aerokit yoksa yapılmaz",
    "status_when_skipped": "NOT VERIFIED"
   }
  ]

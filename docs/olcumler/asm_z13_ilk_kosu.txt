@@ -1,0 +1,197 @@
+
+ZC01 Q4: 5 pairs, active 5, solves 1; nodal pressure error 5.0e-14; displacement vs exact uniaxial 1.4e-14; max |gap|/|u| 2.3e-14
+.
+ZC01 Q9: 9 pairs, active 9, solves 1; nodal pressure error 1.7e-10; displacement vs exact uniaxial 8.5e-12; max |gap|/|u| 1.6e-11
+F
+ZC01 H8: 9 pairs, active 9, solves 1; nodal pressure error 8.9e-14; displacement vs exact uniaxial 3.4e-14; max |gap|/|u| 6.9e-14
+.
+ZC02 lift-off: active 0, solves 2; gap/d - 1 2.2e-15; upper block rigid 2.2e-15; lower block |u|/d 0.0e+00
+.
+ZC03 Q4: 17 pairs, 5 closed, 12 open, solves 8; vs dual NNLS: force 8.6e-01, u 4.1e-02; equilibrium 5.8e-14; |g| closed 3.9e-12; min g open 9.1e-03; min force closed 2.6e-01
+F
+ZC03 Q9: 33 pairs, 9 closed, 24 open, solves 11; vs dual NNLS: force 4.3e-01, u 1.3e-02; equilibrium 7.0e-13; |g| closed 2.4e-05; min g open 2.5e-03; min force closed 1.2e-01
+FF
+ZC04 rigid translation (1e-05, -2e-05): same active set True; force change 1.7e-02; displacement minus translation 2.0e-05
+F
+ZC05 foundation equilibrium with the contact forces 4.3e-14; force on open pairs 0.0
+..
+================================== FAILURES ===================================
+__________________ test_ZC01_patch_test_uniform_pressure[Q9] __________________
+
+element = 'Q9'
+
+    @pytest.mark.parametrize("element", ["Q4", "Q9", "H8"])
+    def test_ZC01_patch_test_uniform_pressure(element):
+        sm, prob, pairs = stacked_blocks(element)
+        mesh = sm.mesh
+        dim = mesh.dim
+        up = dim - 1
+        f = prob.pressure(mesh.facets_where(lambda X: X[:, up] > 2.0 - 1e-12), P0)
+        bcs = [(dofs_of(mesh.nodes_where(lambda X: X[:, up] < 1e-12), [up], dim), 0.0),
+               (dofs_of(mesh.nodes_where(lambda X: X[:, 0] < 1e-12), [0], dim), 0.0)]
+        if dim == 3:
+            bcs.append((dofs_of(mesh.nodes_where(lambda X: X[:, 1] < 1e-12), [1], dim), 0.0))
+        r = solve_contact(prob, f, Dirichlet(bcs), pairs)
+        X = mesh.points
+        if dim == 2:
+            ex, ey = P0 * NU * (1 + NU) / E, -P0 * (1 - NU * NU) / E
+            ue = np.column_stack([ex * X[:, 0], ey * X[:, 1]])
+        else:
+            ue = np.column_stack([NU * P0 / E * X[:, 0], NU * P0 / E * X[:, 1], -P0 / E * X[:, 2]])
+        scale = float(np.abs(ue).max())
+        e_p = float(np.abs(r.force / pairs.weight / P0 - 1.0).max())
+        e_u = float(np.abs(r.u.reshape(-1, dim) - ue).max()) / scale
+        e_g = float(np.abs(r.gap).max()) / scale
+        print(f"\nZC01 {element}: {len(pairs.minus)} pairs, active {int(r.active.sum())}, solves {r.iterations}; nodal "
+              f"pressure error {e_p:.1e}; displacement vs exact uniaxial {e_u:.1e}; max |gap|/|u| {e_g:.1e}")
+>       assert np.all(r.active) and e_p <= 1e-10 and e_u <= 1e-10 and e_g <= 1e-12
+E       assert (np.True_ and 1.678650551895089e-10 <= 1e-10)
+E        +  where np.True_ = <function all at 0x00000189E05F8DF0>(array([ True,  True,  True,  True,  True,  True,  True,  True,  True]))
+E        +    where <function all at 0x00000189E05F8DF0> = np.all
+E        +    and   array([ True,  True,  True,  True,  True,  True,  True,  True,  True]) = ContactResult(u=array([ 0.00000000e+00,  0.00000000e+00,  0.00000000e+00, -3.25000000e-06,\n        0.00000000e+00, -6....000e+00,  0.00000000e+00,  0.00000000e+00,\n        0.00000000e+00,  0.00000000e+00,  0.00000000e+00,  0.00000000e+00])).active
+
+tests\toporlogy\test_contact.py:118: AssertionError
+_______________ test_ZC03_partial_contact_against_dual_nnls[Q4] _______________
+
+element = 'Q4'
+
+    @pytest.mark.parametrize("element", ["Q4", "Q9", "H8"])
+    def test_ZC03_partial_contact_against_dual_nnls(element):
+        sm, prob, pairs, f, bc = beam_on_block(element)
+        r = solve_contact(prob, f, bc, pairs)
+        u_ref, lam_ref = dual_nnls(prob, f, bc, pairs)
+        lmax = float(r.force.max())
+        umax = float(np.abs(r.u).max())
+        e_l = float(np.abs(r.force - lam_ref).max()) / lmax
+        e_u = float(np.abs(r.u - u_ref).max()) / umax
+        up = sm.mesh.dim - 1
+        Fy = float(f[up::sm.mesh.dim].sum())
+        e_eq = abs(r.force.sum() + Fy) / abs(Fy)
+        ia = r.active
+        e_ga = float(np.abs(r.gap[ia]).max()) / umax
+        g_min = float(r.gap[~ia].min()) / umax if np.any(~ia) else 0.0
+        l_min = float(r.force[ia].min()) / lmax
+        print(f"\nZC03 {element}: {len(ia)} pairs, {int(ia.sum())} closed, {int((~ia).sum())} open, solves {r.iterations}; "
+              f"vs dual NNLS: force {e_l:.1e}, u {e_u:.1e}; equilibrium {e_eq:.1e}; |g| closed {e_ga:.1e}; min g open "
+              f"{g_min:.1e}; min force closed {l_min:.1e}")
+        assert int(ia.sum()) >= 2 and int((~ia).sum()) >= 2
+>       assert e_l <= 1e-8 and e_u <= 1e-8 and e_eq <= 1e-10 and e_ga <= 1e-12 and g_min >= 0.0 and l_min >= -1e-12
+E       assert (0.8551244804210315 <= 1e-08)
+
+tests\toporlogy\test_contact.py:163: AssertionError
+_______________ test_ZC03_partial_contact_against_dual_nnls[Q9] _______________
+
+element = 'Q9'
+
+    @pytest.mark.parametrize("element", ["Q4", "Q9", "H8"])
+    def test_ZC03_partial_contact_against_dual_nnls(element):
+        sm, prob, pairs, f, bc = beam_on_block(element)
+        r = solve_contact(prob, f, bc, pairs)
+        u_ref, lam_ref = dual_nnls(prob, f, bc, pairs)
+        lmax = float(r.force.max())
+        umax = float(np.abs(r.u).max())
+        e_l = float(np.abs(r.force - lam_ref).max()) / lmax
+        e_u = float(np.abs(r.u - u_ref).max()) / umax
+        up = sm.mesh.dim - 1
+        Fy = float(f[up::sm.mesh.dim].sum())
+        e_eq = abs(r.force.sum() + Fy) / abs(Fy)
+        ia = r.active
+        e_ga = float(np.abs(r.gap[ia]).max()) / umax
+        g_min = float(r.gap[~ia].min()) / umax if np.any(~ia) else 0.0
+        l_min = float(r.force[ia].min()) / lmax
+        print(f"\nZC03 {element}: {len(ia)} pairs, {int(ia.sum())} closed, {int((~ia).sum())} open, solves {r.iterations}; "
+              f"vs dual NNLS: force {e_l:.1e}, u {e_u:.1e}; equilibrium {e_eq:.1e}; |g| closed {e_ga:.1e}; min g open "
+              f"{g_min:.1e}; min force closed {l_min:.1e}")
+        assert int(ia.sum()) >= 2 and int((~ia).sum()) >= 2
+>       assert e_l <= 1e-8 and e_u <= 1e-8 and e_eq <= 1e-10 and e_ga <= 1e-12 and g_min >= 0.0 and l_min >= -1e-12
+E       assert (0.4328393038304291 <= 1e-08)
+
+tests\toporlogy\test_contact.py:163: AssertionError
+_______________ test_ZC03_partial_contact_against_dual_nnls[H8] _______________
+
+element = 'H8'
+
+    @pytest.mark.parametrize("element", ["Q4", "Q9", "H8"])
+    def test_ZC03_partial_contact_against_dual_nnls(element):
+        sm, prob, pairs, f, bc = beam_on_block(element)
+        r = solve_contact(prob, f, bc, pairs)
+>       u_ref, lam_ref = dual_nnls(prob, f, bc, pairs)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\toporlogy\test_contact.py:147: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\toporlogy\test_contact.py:80: in dual_nnls
+    cf = sla.cho_factor(K[np.ix_(free, free)])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\ayber\AppData\Local\Programs\Python\Python312\Lib\site-packages\scipy\linalg\_decomp_cholesky.py:155: in cho_factor
+    c, lower = _cholesky(a, lower=lower, overwrite_a=overwrite_a, clean=False,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+a = array([[ 6.43162393e+09,  1.12179487e+09, -4.76837158e-07, ...,
+         0.00000000e+00,  0.00000000e+00,  0.00000000e...0000000e+00,  0.00000000e+00, ...,
+        -1.40224359e+09, -1.40224359e+09,  7.14209402e+09]],
+      shape=(645, 645))
+lower = False, overwrite_a = False, clean = False, check_finite = True
+
+    def _cholesky(a, lower=False, overwrite_a=False, clean=True,
+                  check_finite=True):
+        """Common code for cholesky() and cho_factor()."""
+    
+        a1 = asarray_chkfinite(a) if check_finite else asarray(a)
+        a1 = atleast_2d(a1)
+    
+        # Dimension check
+        if a1.ndim != 2:
+            raise ValueError(f'Input array needs to be 2D but received a {a1.ndim}d-array.')
+        # Squareness check
+        if a1.shape[0] != a1.shape[1]:
+            raise ValueError('Input array is expected to be square but has '
+                             f'the shape: {a1.shape}.')
+    
+        # Quick return for square empty array
+        if a1.size == 0:
+            dt = cholesky(np.eye(1, dtype=a1.dtype)).dtype
+            return empty_like(a1, dtype=dt), lower
+    
+        overwrite_a = overwrite_a or _datacopied(a1, a)
+        potrf, = get_lapack_funcs(('potrf',), (a1,))
+        c, info = potrf(a1, lower=lower, overwrite_a=overwrite_a, clean=clean)
+        if info > 0:
+>           raise LinAlgError("%d-th leading minor of the array is not positive "
+                              "definite" % info)
+E           numpy.linalg.LinAlgError: 643-th leading minor of the array is not positive definite
+
+C:\Users\ayber\AppData\Local\Programs\Python\Python312\Lib\site-packages\scipy\linalg\_decomp_cholesky.py:38: LinAlgError
+___________________ test_ZC04_rigid_translation_invariance ____________________
+
+    def test_ZC04_rigid_translation_invariance():
+        a, b = 1e-5, -2e-5
+        _, prob, pairs, f, bc = beam_on_block("Q9")
+        r0 = solve_contact(prob, f, bc, pairs)
+        _, prob1, pairs1, f1, bc1 = beam_on_block("Q9", shift=(a, b))
+        r1 = solve_contact(prob1, f1, bc1, pairs1)
+        e_l = float(np.abs(r1.force - r0.force).max()) / float(r0.force.max())
+        e_u = float(np.abs(r1.u.reshape(-1, 2) - r0.u.reshape(-1, 2) - [a, b]).max()) / float(np.abs(r0.u).max())
+        print(f"\nZC04 rigid translation ({a}, {b}): same active set {bool(np.array_equal(r0.active, r1.active))}; force "
+              f"change {e_l:.1e}; displacement minus translation {e_u:.1e}")
+>       assert np.array_equal(r0.active, r1.active) and e_l <= 1e-10 and e_u <= 1e-10
+E       assert (True and 0.01683744530319299 <= 1e-10)
+E        +  where True = <function array_equal at 0x00000189E06018B0>(array([ True,  True,  True,  True,  True,  True,  True,  True,  True,\n       False, False, False, False, False, False,...       False, False, False, False, False, False, False, False, False,\n       False, False, False, False, False, False]), array([ True,  True,  True,  True,  True,  True,  True,  True,  True,\n       False, False, False, False, False, False,...       False, False, False, False, False, False, False, False, False,\n       False, False, False, False, False, False]))
+E        +    where <function array_equal at 0x00000189E06018B0> = np.array_equal
+E        +    and   array([ True,  True,  True,  True,  True,  True,  True,  True,  True,\n       False, False, False, False, False, False,...       False, False, False, False, False, False, False, False, False,\n       False, False, False, False, False, False]) = ContactResult(u=array([ 0.00000000e+00,  0.00000000e+00, -1.41854073e-06, ...,\n        2.02090225e-03,  2.10103611e-04....70415019, 65634.37098597,     0.        , ...,\n           0.        ,     0.        ,     0.        ], shape=(1056,))).active
+E        +    and   array([ True,  True,  True,  True,  True,  True,  True,  True,  True,\n       False, False, False, False, False, False,...       False, False, False, False, False, False, False, False, False,\n       False, False, False, False, False, False]) = ContactResult(u=array([ 1.00000000e-05, -2.00000000e-05,  8.58139368e-06, ...,\n        2.00090254e-03,  2.20103709e-04....88831924, 65633.24710234,     0.        , ...,\n           0.        ,     0.        ,     0.        ], shape=(1056,))).active
+
+tests\toporlogy\test_contact.py:177: AssertionError
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+=========================== short test summary info ===========================
+FAILED tests/toporlogy/test_contact.py::test_ZC01_patch_test_uniform_pressure[Q9]
+FAILED tests/toporlogy/test_contact.py::test_ZC03_partial_contact_against_dual_nnls[Q4]
+FAILED tests/toporlogy/test_contact.py::test_ZC03_partial_contact_against_dual_nnls[Q9]
+FAILED tests/toporlogy/test_contact.py::test_ZC03_partial_contact_against_dual_nnls[H8]
+FAILED tests/toporlogy/test_contact.py::test_ZC04_rigid_translation_invariance
+5 failed, 5 passed in 5.55s
+exit 1

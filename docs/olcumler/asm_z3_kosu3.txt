@@ -1,0 +1,68 @@
+
+DC01 Q9 translation: |sep|/max|u| 1.6e-16, |t|/(K max|u|) 1.6e-16, f rel 3.3e-16
+DC01 Q9 rotation: |sep|/max|u| 6.6e-17, |t|/(K max|u|) 6.6e-17, f rel 3.3e-16
+DC01 Q9 series patch: t_n 3.0e-15, t_s 1.7e-15, bulk 8.7e-15, top reaction 1.1e-15
+DC01 Q9 tangent vs FD 4.5e-11 (damage 0.855..0.883)
+.
+DC02 C coarse [1.31018226e-05 1.92295913e-05 3.66741817e-05 6.23687096e-05]
+DC02 C medium [1.31585442e-05 1.93027132e-05 3.67863881e-05 6.25283790e-05]
+DC02 C fine [1.31825178e-05 1.93335318e-05 3.68335165e-05 6.25953101e-05]
+DC02 |f-m|/C_f [0.00181859 0.00159405 0.0012795  0.00106927], |m-c|/C_f [0.00430279 0.00378213 0.00304631 0.00255082]
+DC02 C_f/C_SBT [1.15483763 1.13463955 1.10677634 1.08846568]
+.x
+DC04 energy balance max 1.47e-02 (W(3 mm) 6.5972e-02 J); D(3 mm) 7.9616e-03 J, G_Ic A_sep 7.8125e-04 J, G_Ic A_dam 1.6875e-02 J; bracket violations 0 low, 0 high
+xx
+DC03b medium: 76 accepted loading steps, rejected at 0.0013800000000000002, last reached 1.37959 mm (P 85.502 N), rejections per opening [0, 0, 0], max Newton 4, path time 53.5 s
+DC03b elastic slope vs 1/C(a0): 9.5e-12; peak P 86.070 N at 1.340 mm; LEFM P(a0) 91.455 N at 1.203 mm; a_sep 21.042 mm, a_dam 23.208 mm
+.
+DC04b energy balance (exact D) max 7.63e-05; D_exact 6.9971e-03 J vs law sum 7.9616e-03 J at the last reached opening; bracket violations 0 low, 0 high; far support |R|/P_max 4.2e-11
+.
+DC06b from 1.37959 mm: unload secant 1.2e-10; |dD| 3.4e-14 J; a unchanged True; reload P 1.4e-10; crack monotone True
+F
+================================== FAILURES ===================================
+_______ test_DC06b_posthoc_unload_reload_from_reached_opening_refusals ________
+
+medium = {'C': array([8.47991406e-06, 9.52309731e-06, 1.06485167e-05, 1.18592924e-05,
+       1.31585442e-05, 1.45493921e-05, 1....74946,
+        57.92390907,  56.70097961,  55.52861736,  54.40374984,
+        53.32354841]), ...}, 'le': 0.000375, ...}
+
+    def test_DC06b_posthoc_unload_reload_from_reached_opening_refusals(medium):
+        """Post hoc (ASM_Z3 Result): DC06 with the unloading from the last reached opening Delta_r to Delta_r/2 and back;
+        thresholds unchanged."""
+        a, n = medium["arr"], medium["n_load"]
+        o = a["opening"]
+        iu = np.arange(n, medium["n_unload"])
+        ir = np.arange(medium["n_unload"], len(o))
+        assert len(iu) >= 15 and len(ir) >= 15 and o[-1] == o[n - 1]
+        k_r = a["load"][n - 1] / o[n - 1]
+        e_sec = float(np.abs(a["load"][iu] / o[iu] / k_r - 1.0).max())
+        dD = max(float(np.abs(a["dissipation"][n:] - a["dissipation"][n - 1]).max()),
+                 float(np.abs(a["dissipation_exact"][n:] - a["dissipation_exact"][n - 1]).max()))
+        same_a = bool(np.all(a["a_sep"][n:] == a["a_sep"][n - 1]) and np.all(a["a_dam"][n:] == a["a_dam"][n - 1]))
+        e_re = abs(a["load"][-1] / a["load"][n - 1] - 1.0)
+        mono = bool(np.all(np.diff(a["a_sep"][:n]) >= 0) and np.all(np.diff(a["a_dam"][:n]) >= 0))
+        print(f"\nDC06b from {o[n - 1] / MM:.5f} mm: unload secant {e_sec:.1e}; |dD| {dD:.1e} J; a unchanged {same_a}; "
+              f"reload P {e_re:.1e}; crack monotone {mono}")
+>       assert e_sec <= 1e-6 and dD <= 1e-12 * a["dissipation_exact"][n - 1] and same_a
+E       assert (1.1518275222499597e-10 <= 1e-06 and 3.3594654835766846e-14 <= (1e-12 * np.float64(0.006997089074617813)))
+
+tests\toporlogy\test_dcb.py:364: AssertionError
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+============================= slowest 8 durations =============================
+56.63s setup    tests/toporlogy/test_dcb.py::test_DC03_load_displacement_against_lefm
+3.26s call     tests/toporlogy/test_dcb.py::test_DC02_compliance_mesh_convergence_and_beam_theory
+0.07s call     tests/toporlogy/test_dcb.py::test_DC01_q9_interface_rigid_patch_tangent
+
+(5 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ===========================
+FAILED tests/toporlogy/test_dcb.py::test_DC06b_posthoc_unload_reload_from_reached_opening_refusals
+XFAIL tests/toporlogy/test_dcb.py::test_DC03_load_displacement_against_lefm - finding (ASM_Z3 Result): opening control stops at a limit point near Delta = 1.3797 mm on the medium mesh (post-peak, right after the first quadrature point separates): from the state at 1.36 mm, Newton with or without a residual line search converges up to 1.3796 mm and stalls at 1e-4 beyond, for any step size; the preregistration assumed no snap-back under opening control; path following is not implemented; the propagation window (Delta >= 1.75 mm) is never reached; post hoc DC03b below
+XFAIL tests/toporlogy/test_dcb.py::test_DC04_energy_balance_and_dissipation_bracket - test design (ASM_Z3 Result): the balance used the law's per-step dissipation Y(delta_n+1) Delta d (backward Euler, documented in Z1 and first order in the step), which overestimates the dissipation by 15 % at 1.36 mm (6.69e-3 J vs the exact 5.83e-3 J); with the exact D(kappa) the balance is 7.8e-5; also normalised by W at the last reached opening (limit point); post hoc DC04b below
+XFAIL tests/toporlogy/test_dcb.py::test_DC06_unload_reload_monotone_crack_refusals - finding (ASM_Z3 Result): opening control stops at a limit point near Delta = 1.3797 mm on the medium mesh (post-peak, right after the first quadrature point separates): from the state at 1.36 mm, Newton with or without a residual line search converges up to 1.3796 mm and stalls at 1e-4 beyond, for any step size; the preregistration assumed no snap-back under opening control; path following is not implemented; the unloading from 3 mm is never reached; post hoc DC06b below unloads from the last reached opening
+1 failed, 4 passed, 1 deselected, 3 xfailed in 61.85s (0:01:01)
+exit 1

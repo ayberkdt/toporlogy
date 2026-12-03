@@ -1,0 +1,229 @@
+command: PYTHONPATH=src python -m pytest tests/toporlogy/test_finite_gtn.py tests/toporlogy/test_gtn.py -q -s -rfEX -p no:randomly -p no:cacheprovider (HEAD 5f0cd45), start 17:07:07
+
+DF01 f0 = 0 against FiniteJ2Hencky, 90 steps, 90 plastic: P 1.7e-13, Fp 5.1e-15, p 7.1e-15, tangent 3.5e-14; max f 1.3e-27; max |det Fp - 1| 4.3e-15
+F
+DF02 F = lambda I to ln J = eps_v,y + 0.1 (100 steps): Kirchhoff vs small-strain GTN in log strain 1.9e-13; porosity 1.2e-13; det Fp vs prod exp(delta e_v) 3.8e-15; f end 0.106703; recorded: (1 - f0)/(1 - f) - det Fp = -6.142e-05 (backward Euler growth against the exponential map)
+.
+DF03 coaxial log-strain path, 90 steps, 88 plastic: Kirchhoff vs small-strain sigma 7.8e-14; porosity 3.2e-15; ebar 1.4e-14; f range [0.018167, 0.092044]
+.
+DF04 superposed rotation (up to 2.7 rad): P - Q P 7.2e-14; Fp and porosity 1.8e-15; p 1.1e-14
+.
+DF05 plastic_f0.02: plastic 1, f 0.035567; |A - A_fd| / max|A| 9.0e-10
+.
+DF05 plastic_f0.05: plastic 1, f 0.065115; |A - A_fd| / max|A| 9.6e-10
+.
+DF05 elastic: plastic 0, f 0.020000; |A - A_fd| / max|A| 2.9e-09
+.
+DF06 max |Phi(tau)| 5.1e-15; det Fp_n+1 / det Fp_n vs exp(delta e_v) 1.6e-15; negative delta ebar or plastic work 0; committed state unchanged True; det Fp end 0.980118
+.xF
+DG01 f0 = 0 against Hill48 (von Mises coefficients), 120 steps, 94 plastic: stress 1.7e-13, plastic strain 1.9e-13, alpha 7.9e-14, tangent 1.5e-13; max f 0.0e+00, max |delta e_v| 1.2e-26
+F
+DG02 onset Sigma_m,y 839.941 MPa (eps_v 5.0396e-03): plastic below 0, above 1, |sigma_m - Sigma_y| / Sigma_y 1.3e-10; ODE f(eps_v,y + 0.02) 0.03091678; errors in f - f0 (N 200, 400, 800) 5.491e-05, 2.746e-05, 1.373e-05, orders 1.000, 1.000; sigma_m - S(f) at N = 800 1.9e-16; max |dev sigma| / sigma_0 4.0e-16
+.
+DG03 shear onset gamma_y 2.0828e-03 (q_y / sigma_0 = 0.9250): plastic just below 0; 50 steps to gamma 1e-2: q 4.3e-16, sigma_xy 3.2e-16, ebar 9.1e-15 against the closed form; max |sigma_m| / sigma_0 0.0e+00; max |f - f0| 0.0e+00
+.
+DG04 120 steps, 91 plastic: max |Phi| 1.3e-15; normality (max component of delta eps_p normal to dPhi/dsigma / max |delta eps_p|) 1.5e-15; mass identity 1.1e-16; work identity 5.8e-18; negative delta ebar or plastic work 0; elastic steps with a changed state 0; f range [0.013673, 0.029415] (f0 0.02)
+.
+DG05 triaxial_shear_f0.01: plastic 1, f 0.016585; |C - C_fd| / max|C| 1.3e-09; asymmetry 6.2e-06
+.
+DG05 triaxial_shear_f0.05: plastic 1, f 0.057851; |C - C_fd| / max|C| 1.3e-09; asymmetry 2.0e-05
+.
+DG05 hydrostatic_f0.01: plastic 1, f 0.020313; |C - C_fd| / max|C| 6.0e-09; asymmetry 0.0e+00
+.
+DG05 elastic: plastic 0, f 0.010000; |C - C_fd| / max|C| 3.7e-14; asymmetry 0.0e+00
+.
+DG06 committed state unchanged by update True; f_lim (q1, q3) = (1.5, 0) 0.333333, (1.5, 2.25) 0.666667, (1, 2) 1.000000, (1, 1) 1.000000; H = 0 dissipation 5.2593e+06 J/m^3 = plastic work 5.2593e+06; H > 0 energy/dissipation None, None
+.
+================================== FAILURES ===================================
+__________________ test_DF01_zero_porosity_equals_finite_j2 ___________________
+
+    def test_DF01_zero_porosity_equals_finite_j2():
+        ug, sg = run(fgtn(0.0), NONPROP)
+        uj, sj = run(FiniteJ2Hencky(KB, GS, S0, HL, local_tol=1e-14), NONPROP)
+        pm = max(float(np.abs(u.stress).max()) for u in uj)
+        e_P = max(float(np.abs(a.stress - b.stress).max()) for a, b in zip(ug, uj, strict=True)) / pm
+        e_F = max(float(np.abs(a["Fp"] - b["Fp"]).max()) for a, b in zip(sg, sj, strict=True))
+        e_p = max(abs(float(a["p"][0] - b["p"][0])) for a, b in zip(sg, sj, strict=True)) / float(sj[-1]["p"][0])
+        am = float(np.abs(uj[0].tangent).max())
+        e_A = max(float(np.abs(a.tangent - b.tangent).max()) for a, b in zip(ug, uj, strict=True)) / am
+        f_max = max(float(np.abs(s["porosity"]).max()) for s in sg)
+        dj = max(abs(float(np.linalg.det(s["Fp"][0])) - 1.0) for s in sg)
+        npl = int(sum(u.diagnostics["plastic"][0] for u in ug))
+        print(f"\nDF01 f0 = 0 against FiniteJ2Hencky, {len(NONPROP)} steps, {npl} plastic: P {e_P:.1e}, Fp {e_F:.1e}, p "
+              f"{e_p:.1e}, tangent {e_A:.1e}; max f {f_max:.1e}; max |det Fp - 1| {dj:.1e}")
+        assert npl > 0 and e_P <= 1e-10 and e_F <= 1e-10 and e_p <= 1e-10 and e_A <= 1e-8
+>       assert f_max == 0.0 and dj <= 1e-12
+E       assert (1.3070737398217559e-27 == 0.0)
+
+tests\toporlogy\test_finite_gtn.py:81: AssertionError
+__________ test_DF07b_post_hoc_fe_bar_with_a_valid_brentq_tolerance ___________
+
+self = <toporlogy.core.porous_plasticity.GTN object at 0x000001D66ADFAD50>
+eps = array([[[ 0.002     ,  0.        ,  0.        ],
+        [ 0.        , -0.05129329,  0.        ],
+        [ 0.        ,  0.        , -0.05129329]]])
+committed = {'alpha': array([0.]), 'plastic_strain': array([[[0., 0., 0.],
+        [0., 0., 0.],
+        [0., 0., 0.]]]), 'porosity': array([0.02])}
+request = MaterialRequest(energy=True, tangent=True, tangent_kind='algorithmic', step=None)
+
+    def update(self, eps: np.ndarray, committed: Mapping[str, np.ndarray],
+               request: MaterialRequest = _DEFAULT_REQUEST) -> HistoryUpdate:
+        ep_n = np.asarray(committed["plastic_strain"], float)
+        e_n = np.asarray(committed["alpha"], float)
+        f_n = np.asarray(committed["porosity"], float)
+        if np.any(~np.isfinite(f_n) | (f_n < 0.0) | (f_n >= self.f_lim)):
+            raise ValueError(f"GTN: committed porosity must lie in [0, f_lim = {self.f_lim:.6g})")
+        n = len(eps)
+        K, G = self.K, self.G
+        ee = eps - ep_n
+        tre = np.trace(ee, axis1=1, axis2=2)
+        s_t = 2.0 * G * (ee - (tre / 3.0)[:, None, None] * _EYE)
+        sm_t = K * tre
+        q_t = np.sqrt(1.5 * _ddot(s_t, s_t))
+        with np.errstate(over="ignore", invalid="ignore"):
+            phi_t = self.yield_value(sm_t, q_t, f_n, e_n)
+        if not np.all(np.isfinite(phi_t)):
+            raise ReturnMappingFailure("GTN: non-finite trial yield value (cosh overflow: strain step too large)")
+        plastic = phi_t > self.local_tol
+        hyd = q_t <= _HYD * self.s0
+        N = np.zeros((n, 3, 3))
+        nz = ~hyd
+        N[nz] = 1.5 * s_t[nz] / q_t[nz, None, None]
+        a = np.zeros(n)
+        b = np.zeros(n)
+        f = f_n.copy()
+        e = e_n.copy()
+        its = np.zeros(n)
+        fb = np.zeros(n)
+        C6 = np.broadcast_to(self.Ce6, (n, 6, 6)).copy() if request.tangent else None
+        if plastic.any():
+            P = np.flatnonzero(plastic)
+            args = (sm_t[P], q_t[P], f_n[P], e_n[P], hyd[P])
+            try:
+>               x, its[P] = self._solve4(*args)
+                            ^^^^^^^^^^^^^^^^^^^
+
+src\toporlogy\core\porous_plasticity.py:449: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <toporlogy.core.porous_plasticity.GTN object at 0x000001D66ADFAD50>
+sm_t = array([-1.67644315e+10]), q_t = array([8.19896837e+09])
+f_n = array([0.02]), e_n = array([0.]), hyd = array([False])
+
+    def _solve4(self, sm_t: np.ndarray, q_t: np.ndarray, f_n: np.ndarray, e_n: np.ndarray, hyd: np.ndarray
+               ) -> tuple[np.ndarray, np.ndarray]:
+        n = len(sm_t)
+        x = np.column_stack([np.zeros(n), np.zeros(n), np.where(f_n < _F_MIN, 0.0, f_n), e_n])
+        its = np.zeros(n)
+        with np.errstate(over="ignore", invalid="ignore"):
+            for k in range(self.local_max_iter + 1):
+                R, J, _ = self._system4(x, sm_t, q_t, f_n, e_n, hyd)
+                r = np.abs(R).max(axis=1)
+                if not np.all(np.isfinite(r)):
+                    raise ReturnMappingFailure("GTN return mapping: non-finite residual (cosh overflow or invalid "
+                                               "state)")
+                act = r > self.local_tol
+                if not act.any():
+                    return x, its
+                if k == self.local_max_iter:
+>                   raise ReturnMappingFailure(f"GTN return mapping not converged in {self.local_max_iter} local "
+                                               f"iterations (max residual {r.max():.3e})")
+E                   toporlogy.core.constitutive.ReturnMappingFailure: GTN return mapping not converged in 60 local iterations (max residual 1.562e+08)
+
+src\toporlogy\core\porous_plasticity.py:238: ReturnMappingFailure
+
+During handling of the above exception, another exception occurred:
+
+    def test_DF07b_post_hoc_fe_bar_with_a_valid_brentq_tolerance():
+        """Post hoc (ASM D2b run 1): DF07 with rtol = 1e-15 in the reference brentq; thresholds as preregistered."""
+>       fe_bar("DF07b", 1e-15)
+
+tests\toporlogy\test_finite_gtn.py:221: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\toporlogy\test_finite_gtn.py:245: in fe_bar
+    lt = brentq(lateral, 0.95, 1.0 + 1e-9, xtol=1e-16, rtol=rtol)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\ayber\AppData\Local\Programs\Python\Python312\Lib\site-packages\scipy\optimize\_zeros_py.py:806: in brentq
+    r = _zeros._brentq(f, a, b, xtol, rtol, maxiter, args, full_output, disp)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\ayber\AppData\Local\Programs\Python\Python312\Lib\site-packages\scipy\optimize\_zeros_py.py:94: in f_raise
+    fx = f(x, *args)
+         ^^^^^^^^^^^
+tests\toporlogy\test_finite_gtn.py:243: in lateral
+    return float(m.update(np.diag([lam, lt, lt])[None], ref, REQ).diagnostics["kirchhoff"][0, 1, 1])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\toporlogy\core\finite_plasticity.py:145: in update
+    ss = self.small.update(eps_tr, zero, MaterialRequest(energy=bool(req.energy), tangent=bool(req.tangent),
+src\toporlogy\core\porous_plasticity.py:452: in update
+    y, its[P] = self._solve(*args)
+                ^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <toporlogy.core.porous_plasticity.GTN object at 0x000001D66ADFAD50>
+sm_t = array([-1.67644315e+10]), q_t = array([8.19896837e+09])
+f_n = array([0.02]), e_n = array([0.]), hyd = array([False])
+
+    def _solve(self, sm_t: np.ndarray, q_t: np.ndarray, f_n: np.ndarray, e_n: np.ndarray, hyd: np.ndarray
+               ) -> tuple[np.ndarray, np.ndarray]:
+        """Newton on (\u0394\u03b5_q, \u03b5\u0304) for R\u2082 and R\u2084 with ln f re-solved from R\u2081 = 0 after every step (:meth:`_project`);
+        at hydrostatic points ln f takes the Newton step (clipped to |\u0394 ln f| \u2264 4)."""
+        n = len(sm_t)
+        with np.errstate(divide="ignore"):
+            z0 = np.where(f_n >= _F_MIN, np.log(np.where(f_n >= _F_MIN, f_n, 1.0)), 0.0)
+        y = self._project(np.column_stack([np.zeros(n), z0, e_n]), sm_t, q_t, f_n, e_n, hyd)
+        reg = (f_n >= _F_MIN) & ~hyd
+        its = np.zeros(n)
+        with np.errstate(over="ignore", invalid="ignore"):
+            for k in range(self.local_max_iter + 1):
+                R, _, J, _, _ = self._system(y, sm_t, q_t, f_n, e_n, hyd)
+                r = np.abs(R).max(axis=1)
+                if not np.all(np.isfinite(r)):
+                    raise ReturnMappingFailure("GTN return mapping: non-finite residual (cosh overflow or invalid "
+                                               "state)")
+                act = r > self.local_tol
+                if not act.any():
+                    return y, its
+                if k == self.local_max_iter:
+>                   raise ReturnMappingFailure(f"GTN return mapping not converged in {self.local_max_iter} local "
+                                               f"iterations (max residual {r.max():.3e})")
+E                   toporlogy.core.constitutive.ReturnMappingFailure: GTN return mapping not converged in 60 local iterations (max residual 7.682e+14)
+
+src\toporlogy\core\porous_plasticity.py:389: ReturnMappingFailure
+_________ test_DG01_zero_porosity_is_von_mises_with_linear_hardening __________
+
+    def test_DG01_zero_porosity_is_von_mises_with_linear_hardening():
+        g = gtn(0.0)
+        h = Hill48(KB, GS, S0, (0.5, 0.5, 0.5, 1.5, 1.5, 1.5), hardening=HL)
+        strains = path(MIXED, 40)
+        ug, sg = run(g, strains)
+        uh, sh = run(h, strains)
+        smax = max(float(np.abs(u.stress).max()) for u in uh)
+        e_s = max(float(np.abs(a.stress - b.stress).max()) for a, b in zip(ug, uh, strict=True)) / smax
+        e_p = max(float(np.abs(a["plastic_strain"] - b["plastic_strain"]).max()) for a, b in zip(sg, sh, strict=True))
+        pmax = max(float(np.abs(s["plastic_strain"]).max()) for s in sh)
+        e_a = max(abs(float(a["alpha"][0] - b["alpha"][0])) for a, b in zip(sg, sh, strict=True)) / float(sh[-1]["alpha"][0])
+        cmax = float(np.abs(uh[0].tangent).max())
+        e_c = max(float(np.abs(a.tangent - b.tangent).max()) for a, b in zip(ug, uh, strict=True)) / cmax
+        f_max = max(float(np.abs(s["porosity"]).max()) for s in sg)
+        ev = max(float(np.abs(u.diagnostics["delta_ev"]).max()) for u in ug)
+        nplast = int(sum(u.diagnostics["plastic"][0] for u in ug))
+        print(f"\nDG01 f0 = 0 against Hill48 (von Mises coefficients), {len(strains)} steps, {nplast} plastic: stress "
+              f"{e_s:.1e}, plastic strain {e_p / pmax:.1e}, alpha {e_a:.1e}, tangent {e_c:.1e}; max f {f_max:.1e}, max "
+              f"|delta e_v| {ev:.1e}")
+        assert nplast > 0 and e_s <= 1e-10 and e_p <= 1e-10 * pmax and e_a <= 1e-10 and e_c <= 1e-8
+>       assert f_max == 0.0 and ev == 0.0
+E       assert (0.0 == 0.0 and 1.163222736385768e-26 == 0.0)
+
+tests\toporlogy\test_gtn.py:87: AssertionError
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+=========================== short test summary info ===========================
+FAILED tests/toporlogy/test_finite_gtn.py::test_DF01_zero_porosity_equals_finite_j2
+FAILED tests/toporlogy/test_finite_gtn.py::test_DF07b_post_hoc_fe_bar_with_a_valid_brentq_tolerance
+FAILED tests/toporlogy/test_gtn.py::test_DG01_zero_porosity_is_von_mises_with_linear_hardening
+3 failed, 15 passed, 1 xfailed in 12.48s
+exit 1 end 17:07:32

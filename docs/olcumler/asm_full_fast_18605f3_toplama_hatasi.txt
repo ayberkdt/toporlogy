@@ -1,0 +1,20 @@
+toporlogy from C:\Users\ayber\AppData\Local\Temp\claude\36963b246ed5d401\f463d9e2-057e-403f-8be2-d2ce0d3066c1\scratchpad\suite_18605f3\src\toporlogy\__init__.py
+command: PYTHONPATH=src python -m pytest tests/toporlogy -m 'not slow' -q -rfEX -p no:cacheprovider (clean worktree at 18605f3), start 14:54:32
+
+=================================== ERRORS ====================================
+______________ ERROR collecting tests/toporlogy/test_fatigue.py _______________
+ImportError while importing test module 'C:\Users\ayber\AppData\Local\Temp\claude\36963b246ed5d401\f463d9e2-057e-403f-8be2-d2ce0d3066c1\scratchpad\suite_18605f3\tests\toporlogy\test_fatigue.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+tests\toporlogy\test_fatigue.py:13: in <module>
+    from aerokit.structures import fatigue as ak
+E   ModuleNotFoundError: No module named 'aerokit'
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+=========================== short test summary info ===========================
+ERROR tests/toporlogy/test_fatigue.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+170 deselected, 1 error in 25.09s
+exit 2 end 14:55:12

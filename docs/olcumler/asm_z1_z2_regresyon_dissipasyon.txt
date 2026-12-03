@@ -1,0 +1,78 @@
+Z01 peak 0.00e+00 work 7.20e-16 traction beyond lambda_f 0.0e+00
+.Z02 secant/rejoin 2.60e-14; unchanged True
+.Z03 virgin 0.00e+00 damaged (d1 = 0.9761) 0.00e+00
+.Z04 initiation 4.44e-16 work 6.84e-15 mode-I share 1.11e-16; Z04n 3.129e-01
+.Z05 min D 0.000e+00 monotone True max mode-mix drift 0.998 (declared, not verified)
+.Z06 loading 1.11e-08, unloading 3.46e-12, compression+shear 1.49e-11; symmetric True; secant at kappa True
+.Z07e 5.45e-01
+F.Z09b batch 0.00e+00 units 4.98e-15
+.
+ZI01 Q4: max |sep| 5.3e-23, max |t| 5.3e-08, f rel 2.3e-16
+x
+ZI01b Q4 translation: max |sep|/max|u| 2.6e-17, max |t|/(K max|u|) 2.6e-17, f rel 2.3e-16
+ZI01b Q4 rotation: max |sep|/max|u| 3.3e-17, max |t|/(K max|u|) 3.3e-17, f rel 1.5e-16
+ZI01b H8 translation: max |sep|/max|u| 8.2e-17, max |t|/(K max|u|) 8.2e-17, f rel 4.5e-16
+ZI01b H8 rotation: max |sep|/max|u| 2.5e-17, max |t|/(K max|u|) 2.5e-17, f rel 1.6e-16
+ZI01b T4 translation: max |sep|/max|u| 0.0e+00, max |t|/(K max|u|) 0.0e+00, f rel 1.6e-16
+ZI01b T4 rotation: max |sep|/max|u| 1.3e-16, max |t|/(K max|u|) 1.3e-16, f rel 2.0e-16
+.
+ZI02 Q4: tractions vs law 0.0e+00, reactions 6.0e-15, final damage 1.000..1.000
+ZI02 Q4 wide: tractions vs law 0.0e+00, reactions 9.5e-15, final damage 1.000..1.000
+ZI02 H8: tractions vs law 2.7e-17, reactions 1.5e-15, final damage 1.000..1.000
+ZI02 area scaling: energy 0.0e+00, dissipation 0.0e+00
+.
+ZI03 series patch: t_n 1.7e-15, t_s 2.3e-15, bulk 3.7e-15, top reaction 2.1e-16 (sigma 1.0714e+06 Pa)
+.
+ZI04 Q4 permutation: 0.0e+00
+ZI04 H8 permutation: 1.2e-16
+ZI04 2-D vs 3-D slab: 1.3e-13; final reactions [3.97015754e-13 3.15081294e-13], sum D 7.505e-05 J
+.
+ZI05 errors {1e+16: 0.000381842195613543, 1e+17: 3.833695353076167e-05, 1e+18: 3.835241876387412e-06, 1e+19: 3.835396729733219e-07}, ratios [9.96016011828253, 9.995967599016984, 9.999596252078419]; cond {1e+16: 1863.4472173783688, 1e+17: 17913.058963760544, 1e+18: 178747.07533614774, 1e+19: 1787192.009877325}, cond ratios [9.612860936818977, 9.978590239543475, 9.998440570377847]
+ZI05 swapped normals: damage good 0.901, swapped 0.000; reaction good peak 3.000e+04 N, swapped final 3.000e+05 N
+.
+x
+ZI06b Q4: damage at the FD state 0.860..0.886
+ZI06b Q4: tangent vs FD 2.5e-11; rollback bitwise
+ZI06b H8: damage at the FD state 0.840..0.885
+ZI06b H8: tangent vs FD 5.1e-11; rollback bitwise
+.
+================================== FAILURES ===================================
+__________________________ test_z07e_energy_identity __________________________
+
+    def test_z07e_energy_identity() -> None:
+        m = law()
+        c = np.array([0.8, 0.6, 0.0])
+        l0 = lam0(c)
+        lf = 2 * bk(0.36) / (K0 * l0)
+        lams = np.concatenate([np.linspace(0, 0.6 * lf, 16)[1:], np.linspace(0.6 * lf, 0.1 * lf, 6)[1:],
+                               np.linspace(0.1 * lf, 0.9 * lf, 11)[1:]])
+        rot = np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1.0]])
+        path = [((lv * c) @ rot + np.array([0, 0, 1e-7 * k]))[None] for k, lv in enumerate(lams)]
+        steps = walk(m, path)
+        worst = 0.0
+        psi_p, dl_p, d_p = 0.0, np.zeros(3), 0.0
+        for u, _, dl in steps:
+            dd = dl[0] - dl_p
+            d1 = float(u.trial_state["damage"][0])
+            w = float(u.traction[0] @ dd)
+            lhs = w - (float(u.energy[0]) - psi_p) - float(u.dissipation[0])
+            rhs = (d_p - d1) * K0 * float(dl[0] @ dd) + 0.5 * (1 - d_p) * K0 * float(dd @ dd)
+            scale = max(abs(w), abs(psi_p), abs(float(u.energy[0])), abs(float(u.dissipation[0])))
+            worst = max(worst, abs(lhs - rhs) / scale)
+            psi_p, dl_p, d_p = float(u.energy[0]), dl[0], d1
+        print(f"Z07e {worst:.2e}")
+>       assert worst <= 1e-10
+E       assert 0.5446691823709319 <= 1e-10
+
+tests\toporlogy\test_cohesive.py:215: AssertionError
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+=========================== short test summary info ===========================
+FAILED tests/toporlogy/test_cohesive.py::test_z07e_energy_identity - assert 0...
+XFAIL tests/toporlogy/test_interface.py::test_ZI01_rigid_motions - test design (ASM_Z2 Result): exact zero separations were demanded from the preregistered operator delta = B u_e, a floating sum of +N R u and -N R u terms that leaves roundoff (5.3e-23 m at |u| = 2e-6 m, relative 3e-17); the residual check passed; post hoc ZI01b below
+XFAIL tests/toporlogy/test_interface.py::test_ZI06_tangent_fd_rollback_refusals - test design (ASM_Z2 Result): the 'softening' load (top u_y = 2e-7 m) puts a bulk stress of about 15 MPa and an interface separation below delta_0 = 3e-8 m (the bulk takes most of the displacement), so no point is damaged and the test stops before the FD, rollback and refusal checks; post hoc ZI06b below
+1 failed, 14 passed, 2 xfailed in 10.68s
+exit 1

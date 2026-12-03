@@ -1,0 +1,23 @@
+command: PYTHONPATH=src python -m pytest tests/toporlogy/test_enf_tie.py -q -s -p no:randomly -p no:cacheprovider -m 'not slow' (HEAD f302ee3), start 15:31:14
+
+ET01 C(a0) coarse 7.361249e-06, medium 7.372415e-06, fine 7.377729e-06 m/N; |f-m|/C_f 7.20e-04, |m-c|/C_f 1.51e-03; beam theory 7.292037e-06 (fine/beam 1.0118); first-step secant vs 1/C_ref 1.7e-12; max precrack opening / max |shear| 2.89e-06
+.
+ET02 medium: rejected None; switch 141; final deflection 3.6022 mm after 187 steps; snap-back amplitude 0.000 um, steps with decreasing deflection 0; crack monotone True; path time 180.5 s
+.
+ET03 medium vs LEFM (49 steps, Delta >= 3.397 mm, LEFM curve monotone for a >= 38 mm True): max rel 4.28e-03; P_max 427.48 N; final P 360.29 N at 3.6022 mm; a_sep 41.944 mm, a_dam 45.944 mm
+.
+ET04 balance max 1.16e-05 (W 8.4033e-01 J, D_exact 1.9142e-01 J, offset 7.8750e-01 J); bracket violations 0 low, 0 high
+.
+ET05 points damaged during the run 66; onset mode mix min 1.0000, max 1.0000; max tie tension 4.5022e+05 Pa at x = 1.94 mm, / N 1.50e-02; tension tie energy / W 7.1e-09; max tie compression 6.6923e+06 Pa
+.
+ET06 from 3.6022 mm: unload secant 8.3e-10; dissipation unchanged while unloading True; reload |dD|/D 0.0e+00; a unchanged True; reload P 1.2e-10
+.
+ET08 bilateral normal traction 0.0e+00; damage independent of delta_n True; pure shear dissipation / G_IIc - 1 9.5e-15; tangent vs differences 1.3e-09; unilateral law undamaged 0.0e+00
+.
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+7 passed, 1 deselected in 193.95s (0:03:13)
+exit 0 end 15:34:56

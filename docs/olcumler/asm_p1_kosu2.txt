@@ -1,0 +1,45 @@
+
+PF01 Q4: K vs elastic 2.29e-16; u vs elastic 2.54e-16; AT1 step: max psi+/psi_c 0.049, d max 0.0e+00, u 2.54e-16
+PF01 H8: K vs elastic 1.26e-16; u vs elastic 4.24e-16; AT1 step: max psi+/psi_c 0.026, d max 0.0e+00, u 4.24e-16
+.
+PF02 AT2 energy errors {1.0: 0.040833002346582964, 0.5: 0.010362971885470897, 0.25: 0.002600784837529622, 0.125: 0.0006508299303583945}, orders [1.9944188419616702, 1.9985945460221808], nodal {1.0: 0.016879043683122374, 0.5: 0.003921963705126097, 0.25: 0.0009635398358926461, 0.125: 0.00023984843458774163}
+.
+PF03 AT1 energy errors {1.0: 0.03124999999999979, 0.5: 0.0078125, 0.25: 0.001953125, 0.125: 0.00048828125}, order (1/4, 1/8) 2.000, nodal {1.0: 1.942890293094024e-16, 0.5: 2.7755575615628914e-16, 0.25: 2.220446049250313e-16, 0.125: 3.3306690738754696e-16}
+PF03 homogeneous AT1/AT2: worst d 1.25e-12, worst sigma11 1.36e-11 (e_c = 1.8925e-04)
+.
+PF04 split: sum 3.06e-16, symmetry 1.89e-16, FD sigma 1.00e+00, FD D 4.93e+05, shear halves 0.00e+00, none 1.49e-16
+x
+PF04 split: sum 3.66e-16, symmetry 1.89e-16, FD sigma 2.59e-10, FD D 8.13e-10, shear halves 0.00e+00, none 4.42e-17
+PF04b FE: compression spectral d max 0.0e+00; none d err 3.33e-16; tension d err 4.44e-16; shear d err 2.78e-16, sigma12 err 5.67e-16 (d = 0.4615, residual factor 0.6450)
+.
+PF05 homogeneous: d errors 1.44e-15, KKT 2.5e-16; negative control d(e_c) err 7.65e-13
+PF05 2-D irreversible=True: min d increment 0.000e+00, max relative energy increase 2.4e-16, KKT 1.0e-10, staggers [8, 20, 150, 62, 1, 1, 1, 40], d max 1.000
+PF05 2-D irreversible=False: min d increment -8.151e-01, max relative energy increase 1.8e-16, KKT 1.0e-10, staggers [8, 20, 150, 59, 30, 9, 151, 51], d max 1.000
+.
+PF06 after Q4: ru 9.8e-12, rd 3.9e-12, Kuu 5.6e-11, Kud 1.1e-11, Kdu 4.1e-11, Kdd 5.3e-12, sym 1.0e-16
+PF06 after T3: ru 1.0e-11, rd 7.7e-12, Kuu 5.6e-11, Kud 6.6e-11, Kdu 5.7e-11, Kdd 2.3e-11, sym 1.0e-16
+PF06 after H8: ru 1.3e-11, rd 7.7e-12, Kuu 9.3e-11, Kud 6.6e-11, Kdu 7.7e-11, Kdd 2.3e-11, sym 1.0e-16
+PF06 after T4: ru 1.7e-11, rd 7.7e-12, Kuu 9.3e-11, Kud 6.6e-11, Kdu 1.3e-10, Kdd 2.4e-11, sym 1.0e-16
+.
+PF07 rollback: bitwise; retried step staggers 62
+.
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+============================ slowest 10 durations =============================
+31.12s call     tests/toporlogy/test_phase_field.py::test_PF05_irreversibility_kkt_and_energy_decrease
+18.87s call     tests/toporlogy/test_phase_field.py::test_PF07_rollback_and_refusals
+1.77s call     tests/toporlogy/test_phase_field.py::test_PF06_residual_and_tangent_consistency
+1.67s call     tests/toporlogy/test_phase_field.py::test_PF03_at1_profile_and_initiation_thresholds
+1.12s call     tests/toporlogy/test_phase_field.py::test_PF04b_posthoc_fd_relative_to_full_stress_and_stiffness
+0.78s call     tests/toporlogy/test_phase_field.py::test_PF04_split_identities_tangent_and_compression
+0.28s call     tests/toporlogy/test_phase_field.py::test_PF01_zero_damage_reproduces_elastic_fe
+0.08s call     tests/toporlogy/test_phase_field.py::test_PF02_at2_profile_and_surface_energy
+
+(2 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ===========================
+XFAIL tests/toporlogy/test_phase_field.py::test_PF04_split_identities_tangent_and_compression - test design (ASM_P1 Result): the FD errors of sigma- and D- were measured relative to their own norms, which are roundoff (sigma- ~3e-8 Pa, D- ~1e-5 Pa) at a positive definite random strain where both vanish identically, so the ratio is 1 or ~1e6; the FE part never ran; post hoc PF04b below
+7 passed, 1 xfailed in 58.75s
+exit 0

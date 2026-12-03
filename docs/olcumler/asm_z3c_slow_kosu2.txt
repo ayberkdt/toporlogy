@@ -1,0 +1,27 @@
+
+DCL05 coarse: rejected None, switch 76, steps 261, final 3.0113 mm, snap-back 21.375 um, path time 18.9 s
+DCL05 coarse: P_max 86.1605 N, P(2.5 mm) 63.4656 N, process zone 3.0 elements
+
+DCL05 medium: rejected None, switch 76, steps 267, final 3.0044 mm, snap-back 0.000 um, path time 85.5 s
+DCL05 medium: P_max 86.0700 N, P(2.5 mm) 63.5241 N, process zone 5.8 elements
+
+DCL05 fine: rejected None, switch None, steps 156, final 3.0000 mm, snap-back 0.000 um, path time 323.2 s
+DCL05 fine: P_max 86.1107 N, P(2.5 mm) 63.4469 N, process zone 11.0 elements
+DCL05 fine vs LEFM (64 steps): max rel 1.21e-03
+DCL05 |f-m|/P_f 4.73e-04, |m-c|/P_f 1.05e-03
+DCL05 |f-m|/P_f 1.22e-03, |m-c|/P_f 9.22e-04
+x
+DCL05b P_max: |f-m|/P_f 4.73e-04, |m-c|/P_f 1.05e-03
+
+DCL05b P(2.5 mm): |f-m|/P_f 1.22e-03, |m-c|/P_f 9.22e-04
+DCL05b LEFM deviation in the window: coarse 1.41e-02, medium 2.22e-03, fine 1.21e-03
+.
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+=========================== short test summary info ===========================
+XFAIL tests/toporlogy/test_dcb_separation.py::test_DCL05_mesh_sensitivity - ASM_Z3c run 1 (finding): P(2.5 mm) |f-m|/P_f 1.22e-3 > |m-c|/P_f 9.22e-4; mesh differences are at the level of the point-by-point separation sawtooth; post hoc DCL05b
+1 passed, 1 xfailed in 773.47s (0:12:53)
+exit 0

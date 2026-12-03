@@ -1,0 +1,74 @@
+command: PYTHONPATH=src python -m pytest tests/toporlogy/test_mmb.py -q -s -p no:randomly -p no:cacheprovider -m 'not slow' (HEAD be3f502), start 15:38:54
+
+EM01 lever C(a0) coarse 9.655385e-06, medium 9.674131e-06, fine 9.682614e-06 m/N; |f-m|/C_f 8.76e-04, |m-c|/C_f 1.94e-03; crack mesh J / G(compliance) - 1 2.43e-04; penalty-interface G / J - 1 +1.17e-03; min crack-face opening per N 4.579e-09 m; first-step secant vs 1/C_ref 5.1e-11
+EM01 B = G_II/G at a = 30, 35, 40, 45, 48 mm: 0.5305, 0.5321, 0.5333, 0.5342, 0.5335; K_I min 1.4570e+04; beam theory G_I/G_II 0.8533 -> B 0.5396; reference time 116.3 s; D_MAX 2.8035 mm
+.
+EM02 medium: rejected None; switch None; final lever displacement 2.8035 mm (D_MAX 2.8035) after 113 steps; snap-back amplitude 0.000 um, steps with decreasing displacement 0; crack monotone True; vertical equilibrium 8.2e-10; final g.u / Delta - 1 6.4e-14; path time 143.0 s
+.
+EM03 medium vs mixed-mode LEFM (19 steps, Delta >= 2.371 mm, LEFM curve monotone for a >= 38 mm True): max rel 5.37e-01; P_max 274.72 N; final P 274.72 N at 2.8035 mm; a_sep 35.000 mm, a_dam 37.250 mm
+F
+EM04 balance max 2.34e-06 (W 3.9416e-01 J, D_exact 9.0734e-03 J); bracket violations 0 low, 0 high
+.
+EM05 points damaged 14; onset mode mix min 0.5876, median 0.9796, max 1.0000; LEFM B(a0) 0.5321, B over a0..46 mm 0.5321..0.5342; |median - B(a0)| 0.448
+F
+EM06 from 2.8035 mm: unload secant 4.9e-10; dissipation unchanged while unloading True; reload |dD|/D 3.3e-12; a unchanged True; reload P 3.7e-11
+.
+================================== FAILURES ===================================
+________________ test_EM03_propagation_against_mixed_mode_lefm ________________
+
+reference = {'curves': {'coarse': {'C': array([8.20374878e-06, 8.53460791e-06, 8.88640530e-06, 9.25978343e-06,
+       9.65538479e-...09e-08, 1.70621064e-08, 1.74509864e-08, 1.78404002e-08,
+       1.82332944e-08, 1.86379454e-08, 1.90558159e-08])}}, ...}
+medium = {'arr': {'a_dam': array([0.035     , 0.035     , 0.035     , 0.035     , 0.035     ,
+       0.035     , 0.035     , 0....635, 0.09944365,
+       0.09925   , 0.09905635, 0.09994365, 0.09975   , 0.09955635]), crack=0.035), 'n_load': 113, ...}
+
+    def test_EM03_propagation_against_mixed_mode_lefm(reference, medium):
+        a, n = medium["arr"], medium["n_load"]
+        err, nwin, d_start, mono = lefm_errors(medium, reference["curves"]["medium"], reference["d_max"])
+        growth = a["a_sep"][n - 1] - SPEC.a0
+        print(f"\nEM03 medium vs mixed-mode LEFM ({nwin} steps, Delta >= {d_start / MM:.3f} mm, LEFM curve monotone for "
+              f"a >= 38 mm {mono}): max rel {err:.2e}; P_max {a['load'][:n].max():.2f} N; final P {a['load'][n - 1]:.2f} N "
+              f"at {a['opening'][n - 1] / MM:.4f} mm; a_sep {a['a_sep'][n - 1] / MM:.3f} mm, a_dam "
+              f"{a['a_dam'][n - 1] / MM:.3f} mm")
+>       assert mono and nwin > 0 and err <= 5e-2 and growth >= 5 * MM
+E       assert (True and 19 > 0 and 0.5374262213811559 <= 0.05)
+
+tests\toporlogy\test_mmb.py:137: AssertionError
+_______________ test_EM05_onset_mode_mix_against_lefm_partition _______________
+
+reference = {'curves': {'coarse': {'C': array([8.20374878e-06, 8.53460791e-06, 8.88640530e-06, 9.25978343e-06,
+       9.65538479e-...09e-08, 1.70621064e-08, 1.74509864e-08, 1.78404002e-08,
+       1.82332944e-08, 1.86379454e-08, 1.90558159e-08])}}, ...}
+medium = {'arr': {'a_dam': array([0.035     , 0.035     , 0.035     , 0.035     , 0.035     ,
+       0.035     , 0.035     , 0....635, 0.09944365,
+       0.09925   , 0.09905635, 0.09994365, 0.09975   , 0.09955635]), crack=0.035), 'n_load': 113, ...}
+
+    def test_EM05_onset_mode_mix_against_lefm_partition(reference, medium):
+        st = medium["model"].problem.state
+        new = st["lambda0"] > 0
+        B0 = st["mode_mix0"][new]
+        i0 = int(np.argmin(np.abs(GRID - SPEC.a0)))
+        BL = float(reference["mix"]["B"][i0])
+        BLw = reference["mix"]["B"][(SPEC.a0 - 1e-12 <= GRID) & (GRID <= A_STOP + 1e-12)]
+        med = float(np.median(B0))
+        print(f"\nEM05 points damaged {int(new.sum())}; onset mode mix min {B0.min():.4f}, median {med:.4f}, max "
+              f"{B0.max():.4f}; LEFM B(a0) {BL:.4f}, B over a0..46 mm {BLw.min():.4f}..{BLw.max():.4f}; |median - B(a0)| "
+              f"{abs(med - BL):.3f}")
+>       assert new.sum() > 0 and abs(med - BL) <= 0.1
+E       assert (np.int64(14) > 0 and 0.44753911054218476 <= 0.1)
+E        +  where np.int64(14) = <built-in method sum of numpy.ndarray object at 0x000002549683A610>()
+E        +    where <built-in method sum of numpy.ndarray object at 0x000002549683A610> = array([ True,  True,  True,  True,  True,  True,  True,  True,  True,\n        True,  True,  True, False,  True,  True,...False, False, False,\n       False, False, False, False, False, False, False, False, False,\n       False, False, False]).sum
+E        +  and   0.44753911054218476 = abs((0.9796020046316343 - 0.5320628940894495))
+
+tests\toporlogy\test_mmb.py:165: AssertionError
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+=========================== short test summary info ===========================
+FAILED tests/toporlogy/test_mmb.py::test_EM03_propagation_against_mixed_mode_lefm
+FAILED tests/toporlogy/test_mmb.py::test_EM05_onset_mode_mix_against_lefm_partition
+2 failed, 4 passed, 1 deselected in 264.37s (0:04:24)
+exit 1 end 15:43:49

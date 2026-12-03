@@ -1,0 +1,210 @@
+
+A01 H8: f_int max 0.0e+00, tangent diff 1.61e-16
+
+A01 Q4: f_int max 0.0e+00, tangent diff 0.00e+00
+.
+A02 H8 F1: max|S|/scale 8.31e-13, max|f|/(scale L^2) 1.10e-13
+
+A02 H8 MR: max|S|/scale 1.63e-14, max|f|/(scale L^2) 6.90e-15
+
+A02 T4 F1: max|S|/scale 4.58e-13, max|f|/(scale L^2) 3.95e-13
+
+A02 T4 MR: max|S|/scale 5.08e-16, max|f|/(scale L^2) 3.52e-16
+A02 rotated plastic state: S 6.69e-13, |dp| 3.99e-16
+.
+A03 F1 plain: worst 3.41e-12 (tau11 vs closed form and |S_other| / sy)
+
+A03 F1 perturbed: worst 1.74e-10 (tau11 vs closed form and |S_other| / sy)
+F
+A04 Q4 F1: interior u 4.26e-13, S 2.53e-12, p 0.0207
+
+A04 Q4 MR: interior u 6.83e-16, S 9.63e-15
+
+A04 T3 F1: interior u 2.44e-13, S 2.92e-12, p 0.0330
+
+A04 T3 MR: interior u 5.59e-16, S 1.02e-14
+
+A04 H8 F1: interior u 6.57e-15, S 1.74e-13, p 0.0306
+
+A04 H8 MR: interior u 5.32e-16, S 1.13e-14
+
+A04 T4 F1: interior u 7.24e-15, S 1.29e-13, p 0.0372
+
+A04 T4 MR: interior u 1.23e-15, S 9.28e-15
+.
+A05 H8 F1 voce: worst rel 2.48e-09
+A05 H8 MR: worst rel 3.41e-11
+A05 Q4 F1 voce: worst rel 9.92e-10
+A05 Q4 MR: worst rel 6.00e-11
+.
+A06 F1 linear plastic: residuals ['6.49e+08', '9.69e+07', '4.17e+06', '1.84e+04', '5.54e-01', '7.08e-06', '7.71e-06', '5.06e-06'], orders ['1.65', '1.72', '1.92']
+A06 MR: residuals ['2.64e+06', '1.19e+06', '1.98e+05', '4.43e+04', '2.67e+03', '2.99e+01', '3.52e-03', '8.78e-10'], orders ['2.26', '0.83', '1.88', '1.60', '2.01']
+.
+A07 reaction vs P11 A0 worst rel 1.85e-13; e(N) {25: np.float64(0.0034891903647586487), 50: np.float64(0.0017475042968567733), 100: np.float64(0.0008771862087007177)}; ratios [np.float64(1.9966705495572383), np.float64(1.9921702821173681)]
+.
+A08 rejected 2; continued path bitwise equal
+.
+A09 u 6.34e-15, S 3.21e-13, reactions 4.36e-14, p 3.22e-14
+.
+A10 refusals raised
+.
+================================== FAILURES ===================================
+_______________ test_A03_homogeneous_uniaxial_vs_material_point _______________
+
+self = <toporlogy.fem.mesh.history.HistoryProblem object at 0x0000016A87E801D0>
+step = TimeStep(t=0.0, dt=1.0, temperature=None, temperature_prev=None)
+f_ext = None
+prescribed = (array([  0,   1,   2,   3,   4,   6,   7,   9,  11,  12,  15,  18,  20,
+        21,  24,  28,  29,  31,  34,  38,  47... 0. , 0. , 0. , 0. , 0. , 0. , 0. , 0.1, 0. , 0. , 0.1, 0. , 0.1,
+       0. , 0.1, 0. , 0.1, 0.1, 0.1, 0. , 0.1, 0.1]))
+tol = 1e-11, max_iter = 25
+
+    def step(self, step: TimeStep, f_ext: np.ndarray | None = None,
+             prescribed: tuple[Sequence[int], Sequence[float]] | None = None, tol: float = 1e-10,
+             max_iter: int = 25) -> StepResult:
+        """One time step to t + dt with external nodal forces ``f_ext`` (ndof,) and prescribed displacements
+        ``prescribed = (dofs, values)`` at t + dt. Commits the material state on convergence; raises
+        :class:`StepRejected` (nothing committed, displacement restored) otherwise."""
+        f = np.zeros(self.ndof) if f_ext is None else np.asarray(f_ext, float).reshape(self.ndof)
+        pd = np.zeros(0, np.int64) if prescribed is None else np.asarray(prescribed[0], np.int64).reshape(-1)
+        pv = np.zeros(0) if prescribed is None else np.asarray(prescribed[1], float).reshape(-1)
+        if pd.shape != pv.shape or (len(pd) and (pd.min() < 0 or pd.max() >= self.ndof)):
+            raise ValueError(f"prescribed dofs must be within 0..{self.ndof - 1} and match the values")
+        used = np.unique(self.cell_dofs)
+        free = np.setdiff1d(used, pd)
+        u0 = self.u.copy()
+        u = u0.copy()
+        u[pd] = pv
+        scale_f = max(float(np.abs(f).max()), 1e-300)
+        try:
+            for it in range(max_iter + 1):
+>               r = self._evaluate(u, step, energy=self.measure == "finite")
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+src\toporlogy\fem\mesh\history.py:184: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\toporlogy\fem\mesh\history.py:122: in _evaluate
+    return self.model.evaluate(Kinematics(H, self.measure, self.plane), None, self.store.committed,
+src\toporlogy\core\hyperelastic.py:181: in evaluate
+    C, J = _kinematic_c(kin)
+           ^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+kin = Kinematics(grad=array([[[ 0.07324772, -0.04862461,  0.26875798],
+        [-0.10663052,  0.48397342, -0.18176091],
+    ...825, -3.66157821],
+        [-0.86951798, -1.33338896,  0.25089382]]], shape=(128, 3, 3)), measure='finite', plane='3d')
+
+    def _kinematic_c(kin: Kinematics) -> tuple[np.ndarray, np.ndarray]:
+        """C (n, 3, 3) and J (n,) of 3-D or plane-strain kinematics, formed from H without subtracting I."""
+        H = kin.grad
+        if not np.all(np.isfinite(H)):
+            raise InadmissibleState("non-finite displacement gradient")
+        if kin.dim == 2:
+            H3 = np.zeros((kin.n, 3, 3))
+            H3[:, :2, :2] = H
+            H = H3
+        Jm1 = T.jacobian_minus_one(H)
+        J = 1.0 + Jm1
+        if not np.all(J > 0.0):
+>           raise InadmissibleState("det F <= 0")
+E           toporlogy.core.constitutive.InadmissibleState: det F <= 0
+
+src\toporlogy\core\hyperelastic.py:98: InadmissibleState
+
+The above exception was the direct cause of the following exception:
+
+    def test_A03_homogeneous_uniaxial_vs_material_point():
+        L = 2.0
+        ey, Et = SY / E, E * H / (E + H)
+        emax = 0.05
+        tmax = SY + Et * (emax - ey)
+        eres = emax - tmax / E
+        path = list(np.linspace(0, emax, 26)[1:]) + list(np.linspace(emax, eres, 6)[1:])
+        for mname, m in (("plain", box(2, 1, 1, L, 1.0, 1.0)), ("perturbed", perturb(box(4, 2, 2, L, 1.0, 1.0), 0.05,
+                                                                                       seed=7))):
+            hp = HistoryProblem(m, f1())
+            worst = 0.0
+            for k, e in enumerate(path):
+                dofs, vals = uniaxial_bc(m, L, L * (math.exp(e) - 1.0))
+                r = presc_step(hp, k, dofs, vals, tol=1e-11)
+                lam = math.exp(e)
+                S = r.stress.reshape(-1, 6)
+                ref = tmax - E * (emax - e) if k >= 25 else (E * e if e <= ey else SY + Et * (e - ey))
+                tau11 = lam * lam * S[:, 0]                                    # \u03c411 = F11 S11 F11 (diagonal F)
+                worst = max(worst, float(np.abs(tau11 - ref).max()) / SY,
+                            float(np.abs(S[:, 1:]).max()) * lam / SY)
+            print(f"\nA03 F1 {mname}: worst {worst:.2e} (tau11 vs closed form and |S_other| / sy)")
+            assert worst <= 1e-8
+        m = perturb(box(4, 2, 2, L, 1.0, 1.0), 0.05, seed=7)
+        hp = HistoryProblem(m, mr())
+        worst = 0.0
+        for k, lam in enumerate(np.linspace(1.0, 1.5, 11)[1:]):
+            dofs, vals = uniaxial_bc(m, L, L * (lam - 1.0))
+>           r = presc_step(hp, k, dofs, vals, tol=1e-11)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\toporlogy\test_fea_finite_history.py:183: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\toporlogy\test_fea_finite_history.py:54: in presc_step
+    return hp.step(TimeStep(float(t), 1.0), prescribed=(dofs[order], vals[order]), **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <toporlogy.fem.mesh.history.HistoryProblem object at 0x0000016A87E801D0>
+step = TimeStep(t=0.0, dt=1.0, temperature=None, temperature_prev=None)
+f_ext = None
+prescribed = (array([  0,   1,   2,   3,   4,   6,   7,   9,  11,  12,  15,  18,  20,
+        21,  24,  28,  29,  31,  34,  38,  47... 0. , 0. , 0. , 0. , 0. , 0. , 0. , 0.1, 0. , 0. , 0.1, 0. , 0.1,
+       0. , 0.1, 0. , 0.1, 0.1, 0.1, 0. , 0.1, 0.1]))
+tol = 1e-11, max_iter = 25
+
+    def step(self, step: TimeStep, f_ext: np.ndarray | None = None,
+             prescribed: tuple[Sequence[int], Sequence[float]] | None = None, tol: float = 1e-10,
+             max_iter: int = 25) -> StepResult:
+        """One time step to t + dt with external nodal forces ``f_ext`` (ndof,) and prescribed displacements
+        ``prescribed = (dofs, values)`` at t + dt. Commits the material state on convergence; raises
+        :class:`StepRejected` (nothing committed, displacement restored) otherwise."""
+        f = np.zeros(self.ndof) if f_ext is None else np.asarray(f_ext, float).reshape(self.ndof)
+        pd = np.zeros(0, np.int64) if prescribed is None else np.asarray(prescribed[0], np.int64).reshape(-1)
+        pv = np.zeros(0) if prescribed is None else np.asarray(prescribed[1], float).reshape(-1)
+        if pd.shape != pv.shape or (len(pd) and (pd.min() < 0 or pd.max() >= self.ndof)):
+            raise ValueError(f"prescribed dofs must be within 0..{self.ndof - 1} and match the values")
+        used = np.unique(self.cell_dofs)
+        free = np.setdiff1d(used, pd)
+        u0 = self.u.copy()
+        u = u0.copy()
+        u[pd] = pv
+        scale_f = max(float(np.abs(f).max()), 1e-300)
+        try:
+            for it in range(max_iter + 1):
+                r = self._evaluate(u, step, energy=self.measure == "finite")
+                fint, Ke = self._internal(r, u)
+                res = fint - f
+                rmax = float(np.abs(res[free]).max()) if len(free) else 0.0
+                # force scale: the largest internal force of this step's iterates, not only the current one (an
+                # unloading step that ends stress-free has f_int \u2192 0, and a relative test on it alone cannot pass;
+                # ASM FE-A run 1, A03)
+                scale_f = max(scale_f, float(np.abs(fint).max()))
+                if rmax <= tol * scale_f:
+                    break
+                if it == max_iter:
+                    raise StepRejected(f"no convergence in {max_iter} Newton iterations (residual {rmax:.3e})")
+                K = self.pattern.assemble(Ke).tocsr()
+                du = Factorization(K[free][:, free], "general").solve(-res[free])
+                u[free] += du
+        except (StepRejected, ConstitutiveFailure) as e:
+            self.u = u0
+            self.n_rejected += 1
+>           raise StepRejected(f"step to t = {step.t_next}: {e}") from e
+E           toporlogy.fem.mesh.history.StepRejected: step to t = 1.0: det F <= 0
+
+src\toporlogy\fem\mesh\history.py:202: StepRejected
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+=========================== short test summary info ===========================
+FAILED tests/toporlogy/test_fea_finite_history.py::test_A03_homogeneous_uniaxial_vs_material_point
+1 failed, 9 passed in 43.54s

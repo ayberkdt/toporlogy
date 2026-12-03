@@ -1,0 +1,389 @@
+command: PYTHONPATH=src python -m pytest tests/toporlogy/test_finite_gtn.py tests/toporlogy/test_gtn.py -q -s -rfEX -p no:randomly -p no:cacheprovider (HEAD e9c5343; test_gtn.py re-run after the GTN local-solve fix), start 17:04:10
+
+DF01 f0 = 0 against FiniteJ2Hencky, 90 steps, 90 plastic: P 1.1e-13, Fp 3.6e-15, p 5.8e-15, tangent 2.7e-14; max f 0.0e+00; max |det Fp - 1| 5.1e-15
+.FFF
+DF05 plastic_f0.02: plastic 1, f 0.035567; |A - A_fd| / max|A| 8.8e-10
+.
+DF05 plastic_f0.05: plastic 1, f 0.065115; |A - A_fd| / max|A| 9.5e-10
+.
+DF05 elastic: plastic 0, f 0.020000; |A - A_fd| / max|A| 2.9e-09
+.
+DF06 max |Phi(tau)| 8.7e-15; det Fp_n+1 / det Fp_n vs exp(delta e_v) 1.8e-15; negative delta ebar or plastic work 0; committed state unchanged True; det Fp end 0.980118
+.xF
+DG01 f0 = 0 against Hill48 (von Mises coefficients), 120 steps, 94 plastic: stress 1.7e-13, plastic strain 1.9e-13, alpha 7.9e-14, tangent 1.5e-13; max f 0.0e+00, max |delta e_v| 0.0e+00
+.
+DG02 onset Sigma_m,y 839.941 MPa (eps_v 5.0396e-03): plastic below 0, above 1, |sigma_m - Sigma_y| / Sigma_y 1.3e-10; ODE f(eps_v,y + 0.02) 0.03091678; errors in f - f0 (N 200, 400, 800) 5.491e-05, 2.746e-05, 1.373e-05, orders 1.000, 1.000; sigma_m - S(f) at N = 800 9.7e-16; max |dev sigma| / sigma_0 4.0e-16
+.
+DG03 shear onset gamma_y 2.0828e-03 (q_y / sigma_0 = 0.9250): plastic just below 0; 50 steps to gamma 1e-2: q 4.2e-16, sigma_xy 3.2e-16, ebar 6.8e-15 against the closed form; max |sigma_m| / sigma_0 1.2e-14; max |f - f0| 2.1e-17
+.
+DG04 120 steps, 91 plastic: max |Phi| 5.8e-15; normality (max component of delta eps_p normal to dPhi/dsigma / max |delta eps_p|) 1.3e-14; mass identity 1.1e-16; work identity 1.9e-17; negative delta ebar or plastic work 0; elastic steps with a changed state 0; f range [0.013673, 0.029415] (f0 0.02)
+.
+DG05 triaxial_shear_f0.01: plastic 1, f 0.016585; |C - C_fd| / max|C| 1.3e-09; asymmetry 6.2e-06
+.F
+DG05 hydrostatic_f0.01: plastic 1, f 0.020313; |C - C_fd| / max|C| 6.1e-09; asymmetry 0.0e+00
+.
+DG05 elastic: plastic 0, f 0.010000; |C - C_fd| / max|C| 3.7e-14; asymmetry 0.0e+00
+.
+DG06 committed state unchanged by update True; f_lim (q1, q3) = (1.5, 0) 0.333333, (1.5, 2.25) 0.666667, (1, 2) 1.000000, (1, 1) 1.000000; H = 0 dissipation 5.2593e+06 J/m^3 = plastic work 5.2593e+06; H > 0 energy/dissipation None, None
+.
+================================== FAILURES ===================================
+_ test_DF02_finite_hydrostatic_expansion_equals_small_strain_gtn_in_log_strain _
+
+    def test_DF02_finite_hydrostatic_expansion_equals_small_strain_gtn_in_log_strain():
+        f0 = 0.01
+        ey = 2 * S0 / (3 * Q2) * math.acosh((1 + Q3 * f0 * f0) / (2 * Q1 * f0)) / KB
+        ev = np.linspace(0.0, ey + 0.1, 101)[1:]
+>       ug, sg = run(fgtn(f0, H=0.0), [math.exp(v / 3) * EYE for v in ev])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\toporlogy\test_finite_gtn.py:89: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\toporlogy\test_finite_gtn.py:52: in run
+    u = model.update(np.asarray(F)[None], state, REQ)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\toporlogy\core\finite_plasticity.py:145: in update
+    ss = self.small.update(eps_tr, zero, MaterialRequest(energy=bool(req.energy), tangent=bool(req.tangent),
+src\toporlogy\core\porous_plasticity.py:359: in update
+    y, its[P] = self._solve(sm_t[P], q_t[P], f_n[P], e_n[P], hyd[P])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <toporlogy.core.porous_plasticity.GTN object at 0x0000028248C1BAA0>
+sm_t = array([6.4407489e+08]), q_t = array([0.]), f_n = array([0.06389532])
+e_n = array([0.11518007]), hyd = array([ True])
+
+    def _solve(self, sm_t: np.ndarray, q_t: np.ndarray, f_n: np.ndarray, e_n: np.ndarray, hyd: np.ndarray
+               ) -> tuple[np.ndarray, np.ndarray]:
+        """Newton on (\u0394\u03b5_q, \u03b5\u0304) for R\u2082 and R\u2084 with ln f re-solved from R\u2081 = 0 after every step (:meth:`_project`);
+        at hydrostatic points ln f takes the Newton step (clipped to |\u0394 ln f| \u2264 4)."""
+        n = len(sm_t)
+        with np.errstate(divide="ignore"):
+            z0 = np.where(f_n >= _F_MIN, np.log(np.where(f_n >= _F_MIN, f_n, 1.0)), 0.0)
+        y = self._project(np.column_stack([np.zeros(n), z0, e_n]), sm_t, q_t, f_n, e_n, hyd)
+        reg = (f_n >= _F_MIN) & ~hyd
+        its = np.zeros(n)
+        with np.errstate(over="ignore", invalid="ignore"):
+            for k in range(self.local_max_iter + 1):
+                R, _, J, _, _ = self._system(y, sm_t, q_t, f_n, e_n, hyd)
+                r = np.abs(R).max(axis=1)
+                if not np.all(np.isfinite(r)):
+                    raise ReturnMappingFailure("GTN return mapping: non-finite residual (cosh overflow or invalid "
+                                               "state)")
+                act = r > self.local_tol
+                if not act.any():
+                    return y, its
+                if k == self.local_max_iter:
+                    raise ReturnMappingFailure(f"GTN return mapping not converged in {self.local_max_iter} local "
+                                               f"iterations (max residual {r.max():.3e})")
+                assert J is not None
+                A = np.flatnonzero(act)
+                dy = -np.linalg.solve(J[A], R[A][:, :, None])[:, :, 0]
+                dy[:, 1] = np.where(reg[A], 0.0, np.clip(dy[:, 1], -_DZ_MAX, _DZ_MAX))
+                sub = (sm_t[A], q_t[A], f_n[A], e_n[A], hyd[A])
+                t: np.ndarray = np.ones(len(A))
+                for _ in range(40):
+                    yt = y[A] + t[:, None] * dy
+                    ok = self._admissible(yt, q_t[A], f_n[A], e_n[A])
+                    yt[ok] = self._project(yt[ok], *(v[ok] for v in sub))
+                    Rt = self._system(yt, *sub, jac=False)[0]
+                    rt = np.where(ok, np.abs(Rt).max(axis=1), np.inf)
+                    good = rt < r[A] * (1.0 - 1e-4 * t) + 1e-300
+                    if np.all(good):
+                        break
+                    t = np.where(good, t, 0.5 * t)
+                else:
+>                   raise ReturnMappingFailure("GTN return mapping: line search failed (porosity bound or no "
+                                               "decrease)")
+E                   toporlogy.core.constitutive.ReturnMappingFailure: GTN return mapping: line search failed (porosity bound or no decrease)
+
+src\toporlogy\core\porous_plasticity.py:321: ReturnMappingFailure
+________ test_DF03_coaxial_path_equals_small_strain_gtn_in_log_strain _________
+
+    def test_DF03_coaxial_path_equals_small_strain_gtn_in_log_strain():
+        f0 = 0.02
+        W = [np.zeros(3), np.array([0.03, -0.01, -0.01]), np.array([0.06, 0.02, 0.0]), np.array([-0.02, 0.0, 0.01])]
+        logs = lin_path(W, 30)
+>       ug, sg = run(fgtn(f0), [np.diag(np.exp(e)) for e in logs])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\toporlogy\test_finite_gtn.py:115: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\toporlogy\test_finite_gtn.py:52: in run
+    u = model.update(np.asarray(F)[None], state, REQ)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\toporlogy\core\finite_plasticity.py:145: in update
+    ss = self.small.update(eps_tr, zero, MaterialRequest(energy=bool(req.energy), tangent=bool(req.tangent),
+src\toporlogy\core\porous_plasticity.py:359: in update
+    y, its[P] = self._solve(sm_t[P], q_t[P], f_n[P], e_n[P], hyd[P])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <toporlogy.core.porous_plasticity.GTN object at 0x0000028248C11B20>
+sm_t = array([1.01893573e+09]), q_t = array([1.5821581e+08])
+f_n = array([0.06390948]), e_n = array([0.10635815]), hyd = array([False])
+
+    def _solve(self, sm_t: np.ndarray, q_t: np.ndarray, f_n: np.ndarray, e_n: np.ndarray, hyd: np.ndarray
+               ) -> tuple[np.ndarray, np.ndarray]:
+        """Newton on (\u0394\u03b5_q, \u03b5\u0304) for R\u2082 and R\u2084 with ln f re-solved from R\u2081 = 0 after every step (:meth:`_project`);
+        at hydrostatic points ln f takes the Newton step (clipped to |\u0394 ln f| \u2264 4)."""
+        n = len(sm_t)
+        with np.errstate(divide="ignore"):
+            z0 = np.where(f_n >= _F_MIN, np.log(np.where(f_n >= _F_MIN, f_n, 1.0)), 0.0)
+        y = self._project(np.column_stack([np.zeros(n), z0, e_n]), sm_t, q_t, f_n, e_n, hyd)
+        reg = (f_n >= _F_MIN) & ~hyd
+        its = np.zeros(n)
+        with np.errstate(over="ignore", invalid="ignore"):
+            for k in range(self.local_max_iter + 1):
+                R, _, J, _, _ = self._system(y, sm_t, q_t, f_n, e_n, hyd)
+                r = np.abs(R).max(axis=1)
+                if not np.all(np.isfinite(r)):
+                    raise ReturnMappingFailure("GTN return mapping: non-finite residual (cosh overflow or invalid "
+                                               "state)")
+                act = r > self.local_tol
+                if not act.any():
+                    return y, its
+                if k == self.local_max_iter:
+                    raise ReturnMappingFailure(f"GTN return mapping not converged in {self.local_max_iter} local "
+                                               f"iterations (max residual {r.max():.3e})")
+                assert J is not None
+                A = np.flatnonzero(act)
+                dy = -np.linalg.solve(J[A], R[A][:, :, None])[:, :, 0]
+                dy[:, 1] = np.where(reg[A], 0.0, np.clip(dy[:, 1], -_DZ_MAX, _DZ_MAX))
+                sub = (sm_t[A], q_t[A], f_n[A], e_n[A], hyd[A])
+                t: np.ndarray = np.ones(len(A))
+                for _ in range(40):
+                    yt = y[A] + t[:, None] * dy
+                    ok = self._admissible(yt, q_t[A], f_n[A], e_n[A])
+                    yt[ok] = self._project(yt[ok], *(v[ok] for v in sub))
+                    Rt = self._system(yt, *sub, jac=False)[0]
+                    rt = np.where(ok, np.abs(Rt).max(axis=1), np.inf)
+                    good = rt < r[A] * (1.0 - 1e-4 * t) + 1e-300
+                    if np.all(good):
+                        break
+                    t = np.where(good, t, 0.5 * t)
+                else:
+>                   raise ReturnMappingFailure("GTN return mapping: line search failed (porosity bound or no "
+                                               "decrease)")
+E                   toporlogy.core.constitutive.ReturnMappingFailure: GTN return mapping: line search failed (porosity bound or no decrease)
+
+src\toporlogy\core\porous_plasticity.py:321: ReturnMappingFailure
+__________________ test_DF04_superposed_rotation_objectivity __________________
+
+    def test_DF04_superposed_rotation_objectivity():
+        m = fgtn(0.02)
+        Qs = [rot([0.3, -1.0, 0.5], 0.03 * k) for k in range(1, len(NONPROP) + 1)]
+        ua, sa = run(m, NONPROP)
+>       ub, sb = run(m, [Q @ F for Q, F in zip(Qs, NONPROP, strict=True)])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\toporlogy\test_finite_gtn.py:134: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\toporlogy\test_finite_gtn.py:52: in run
+    u = model.update(np.asarray(F)[None], state, REQ)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\toporlogy\core\finite_plasticity.py:145: in update
+    ss = self.small.update(eps_tr, zero, MaterialRequest(energy=bool(req.energy), tangent=bool(req.tangent),
+src\toporlogy\core\porous_plasticity.py:359: in update
+    y, its[P] = self._solve(sm_t[P], q_t[P], f_n[P], e_n[P], hyd[P])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <toporlogy.core.porous_plasticity.GTN object at 0x0000028248C0DA30>
+sm_t = array([-1.64526471e+09]), q_t = array([1.28966926e+09])
+f_n = array([0.03556711]), e_n = array([0.17336953]), hyd = array([False])
+
+    def _solve(self, sm_t: np.ndarray, q_t: np.ndarray, f_n: np.ndarray, e_n: np.ndarray, hyd: np.ndarray
+               ) -> tuple[np.ndarray, np.ndarray]:
+        """Newton on (\u0394\u03b5_q, \u03b5\u0304) for R\u2082 and R\u2084 with ln f re-solved from R\u2081 = 0 after every step (:meth:`_project`);
+        at hydrostatic points ln f takes the Newton step (clipped to |\u0394 ln f| \u2264 4)."""
+        n = len(sm_t)
+        with np.errstate(divide="ignore"):
+            z0 = np.where(f_n >= _F_MIN, np.log(np.where(f_n >= _F_MIN, f_n, 1.0)), 0.0)
+        y = self._project(np.column_stack([np.zeros(n), z0, e_n]), sm_t, q_t, f_n, e_n, hyd)
+        reg = (f_n >= _F_MIN) & ~hyd
+        its = np.zeros(n)
+        with np.errstate(over="ignore", invalid="ignore"):
+            for k in range(self.local_max_iter + 1):
+                R, _, J, _, _ = self._system(y, sm_t, q_t, f_n, e_n, hyd)
+                r = np.abs(R).max(axis=1)
+                if not np.all(np.isfinite(r)):
+                    raise ReturnMappingFailure("GTN return mapping: non-finite residual (cosh overflow or invalid "
+                                               "state)")
+                act = r > self.local_tol
+                if not act.any():
+                    return y, its
+                if k == self.local_max_iter:
+                    raise ReturnMappingFailure(f"GTN return mapping not converged in {self.local_max_iter} local "
+                                               f"iterations (max residual {r.max():.3e})")
+                assert J is not None
+                A = np.flatnonzero(act)
+                dy = -np.linalg.solve(J[A], R[A][:, :, None])[:, :, 0]
+                dy[:, 1] = np.where(reg[A], 0.0, np.clip(dy[:, 1], -_DZ_MAX, _DZ_MAX))
+                sub = (sm_t[A], q_t[A], f_n[A], e_n[A], hyd[A])
+                t: np.ndarray = np.ones(len(A))
+                for _ in range(40):
+                    yt = y[A] + t[:, None] * dy
+                    ok = self._admissible(yt, q_t[A], f_n[A], e_n[A])
+                    yt[ok] = self._project(yt[ok], *(v[ok] for v in sub))
+                    Rt = self._system(yt, *sub, jac=False)[0]
+                    rt = np.where(ok, np.abs(Rt).max(axis=1), np.inf)
+                    good = rt < r[A] * (1.0 - 1e-4 * t) + 1e-300
+                    if np.all(good):
+                        break
+                    t = np.where(good, t, 0.5 * t)
+                else:
+>                   raise ReturnMappingFailure("GTN return mapping: line search failed (porosity bound or no "
+                                               "decrease)")
+E                   toporlogy.core.constitutive.ReturnMappingFailure: GTN return mapping: line search failed (porosity bound or no decrease)
+
+src\toporlogy\core\porous_plasticity.py:321: ReturnMappingFailure
+__________ test_DF07b_post_hoc_fe_bar_with_a_valid_brentq_tolerance ___________
+
+    def test_DF07b_post_hoc_fe_bar_with_a_valid_brentq_tolerance():
+        """Post hoc (ASM D2b run 1): DF07 with rtol = 1e-15 in the reference brentq; thresholds as preregistered."""
+>       fe_bar("DF07b", 1e-15)
+
+tests\toporlogy\test_finite_gtn.py:221: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\toporlogy\test_finite_gtn.py:245: in fe_bar
+    lt = brentq(lateral, 0.95, 1.0 + 1e-9, xtol=1e-16, rtol=rtol)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\ayber\AppData\Local\Programs\Python\Python312\Lib\site-packages\scipy\optimize\_zeros_py.py:806: in brentq
+    r = _zeros._brentq(f, a, b, xtol, rtol, maxiter, args, full_output, disp)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\ayber\AppData\Local\Programs\Python\Python312\Lib\site-packages\scipy\optimize\_zeros_py.py:94: in f_raise
+    fx = f(x, *args)
+         ^^^^^^^^^^^
+tests\toporlogy\test_finite_gtn.py:243: in lateral
+    return float(m.update(np.diag([lam, lt, lt])[None], ref, REQ).diagnostics["kirchhoff"][0, 1, 1])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\toporlogy\core\finite_plasticity.py:145: in update
+    ss = self.small.update(eps_tr, zero, MaterialRequest(energy=bool(req.energy), tangent=bool(req.tangent),
+src\toporlogy\core\porous_plasticity.py:359: in update
+    y, its[P] = self._solve(sm_t[P], q_t[P], f_n[P], e_n[P], hyd[P])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <toporlogy.core.porous_plasticity.GTN object at 0x0000028248C13470>
+sm_t = array([-1.67644315e+10]), q_t = array([8.19896837e+09])
+f_n = array([0.02]), e_n = array([0.]), hyd = array([False])
+
+    def _solve(self, sm_t: np.ndarray, q_t: np.ndarray, f_n: np.ndarray, e_n: np.ndarray, hyd: np.ndarray
+               ) -> tuple[np.ndarray, np.ndarray]:
+        """Newton on (\u0394\u03b5_q, \u03b5\u0304) for R\u2082 and R\u2084 with ln f re-solved from R\u2081 = 0 after every step (:meth:`_project`);
+        at hydrostatic points ln f takes the Newton step (clipped to |\u0394 ln f| \u2264 4)."""
+        n = len(sm_t)
+        with np.errstate(divide="ignore"):
+            z0 = np.where(f_n >= _F_MIN, np.log(np.where(f_n >= _F_MIN, f_n, 1.0)), 0.0)
+        y = self._project(np.column_stack([np.zeros(n), z0, e_n]), sm_t, q_t, f_n, e_n, hyd)
+        reg = (f_n >= _F_MIN) & ~hyd
+        its = np.zeros(n)
+        with np.errstate(over="ignore", invalid="ignore"):
+            for k in range(self.local_max_iter + 1):
+                R, _, J, _, _ = self._system(y, sm_t, q_t, f_n, e_n, hyd)
+                r = np.abs(R).max(axis=1)
+                if not np.all(np.isfinite(r)):
+                    raise ReturnMappingFailure("GTN return mapping: non-finite residual (cosh overflow or invalid "
+                                               "state)")
+                act = r > self.local_tol
+                if not act.any():
+                    return y, its
+                if k == self.local_max_iter:
+>                   raise ReturnMappingFailure(f"GTN return mapping not converged in {self.local_max_iter} local "
+                                               f"iterations (max residual {r.max():.3e})")
+E                   toporlogy.core.constitutive.ReturnMappingFailure: GTN return mapping not converged in 60 local iterations (max residual 7.682e+14)
+
+src\toporlogy\core\porous_plasticity.py:302: ReturnMappingFailure
+_ test_DG05_algorithmic_tangent_against_finite_differences[triaxial_shear_f0.05] _
+
+case = 'triaxial_shear_f0.05'
+
+    @pytest.mark.parametrize("case", ["triaxial_shear_f0.01", "triaxial_shear_f0.05", "hydrostatic_f0.01", "elastic"])
+    def test_DG05_algorithmic_tangent_against_finite_differences(case):
+        if case.startswith("triaxial"):
+            f0 = float(case.split("f0")[1])
+            g = gtn(f0)
+            W = [sym(), sym((5e-3, 2.5e-3, 2.5e-3)), sym((5e-3, 2.5e-3, 2.5e-3), xy=3e-3)]
+            strains = path(W, 20)
+        elif case.startswith("hydro"):
+            g = gtn(0.01)
+            ey = S_of(0.01) / KB
+            strains = [sym([v / 3] * 3) for v in np.linspace(0, ey + 0.01, 21)[1:]]
+        else:
+            g = gtn(0.01)
+            strains = [sym((1e-4, 0.0, 0.0), xy=1e-4)]
+>       _, sts = run(g, strains[:-1])
+                 ^^^^^^^^^^^^^^^^^^^^
+
+tests\toporlogy\test_gtn.py:237: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\toporlogy\test_gtn.py:44: in run
+    u = model.update(eps[None], state, REQ)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\toporlogy\core\porous_plasticity.py:359: in update
+    y, its[P] = self._solve(sm_t[P], q_t[P], f_n[P], e_n[P], hyd[P])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <toporlogy.core.porous_plasticity.GTN object at 0x0000028248C9BB30>
+sm_t = array([5.89815363e+08]), q_t = array([88718904.09092376])
+f_n = array([0.05091242]), e_n = array([0.00179312]), hyd = array([False])
+
+    def _solve(self, sm_t: np.ndarray, q_t: np.ndarray, f_n: np.ndarray, e_n: np.ndarray, hyd: np.ndarray
+               ) -> tuple[np.ndarray, np.ndarray]:
+        """Newton on (\u0394\u03b5_q, \u03b5\u0304) for R\u2082 and R\u2084 with ln f re-solved from R\u2081 = 0 after every step (:meth:`_project`);
+        at hydrostatic points ln f takes the Newton step (clipped to |\u0394 ln f| \u2264 4)."""
+        n = len(sm_t)
+        with np.errstate(divide="ignore"):
+            z0 = np.where(f_n >= _F_MIN, np.log(np.where(f_n >= _F_MIN, f_n, 1.0)), 0.0)
+        y = self._project(np.column_stack([np.zeros(n), z0, e_n]), sm_t, q_t, f_n, e_n, hyd)
+        reg = (f_n >= _F_MIN) & ~hyd
+        its = np.zeros(n)
+        with np.errstate(over="ignore", invalid="ignore"):
+            for k in range(self.local_max_iter + 1):
+                R, _, J, _, _ = self._system(y, sm_t, q_t, f_n, e_n, hyd)
+                r = np.abs(R).max(axis=1)
+                if not np.all(np.isfinite(r)):
+                    raise ReturnMappingFailure("GTN return mapping: non-finite residual (cosh overflow or invalid "
+                                               "state)")
+                act = r > self.local_tol
+                if not act.any():
+                    return y, its
+                if k == self.local_max_iter:
+                    raise ReturnMappingFailure(f"GTN return mapping not converged in {self.local_max_iter} local "
+                                               f"iterations (max residual {r.max():.3e})")
+                assert J is not None
+                A = np.flatnonzero(act)
+                dy = -np.linalg.solve(J[A], R[A][:, :, None])[:, :, 0]
+                dy[:, 1] = np.where(reg[A], 0.0, np.clip(dy[:, 1], -_DZ_MAX, _DZ_MAX))
+                sub = (sm_t[A], q_t[A], f_n[A], e_n[A], hyd[A])
+                t: np.ndarray = np.ones(len(A))
+                for _ in range(40):
+                    yt = y[A] + t[:, None] * dy
+                    ok = self._admissible(yt, q_t[A], f_n[A], e_n[A])
+                    yt[ok] = self._project(yt[ok], *(v[ok] for v in sub))
+                    Rt = self._system(yt, *sub, jac=False)[0]
+                    rt = np.where(ok, np.abs(Rt).max(axis=1), np.inf)
+                    good = rt < r[A] * (1.0 - 1e-4 * t) + 1e-300
+                    if np.all(good):
+                        break
+                    t = np.where(good, t, 0.5 * t)
+                else:
+>                   raise ReturnMappingFailure("GTN return mapping: line search failed (porosity bound or no "
+                                               "decrease)")
+E                   toporlogy.core.constitutive.ReturnMappingFailure: GTN return mapping: line search failed (porosity bound or no decrease)
+
+src\toporlogy\core\porous_plasticity.py:321: ReturnMappingFailure
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+=========================== short test summary info ===========================
+FAILED tests/toporlogy/test_finite_gtn.py::test_DF02_finite_hydrostatic_expansion_equals_small_strain_gtn_in_log_strain
+FAILED tests/toporlogy/test_finite_gtn.py::test_DF03_coaxial_path_equals_small_strain_gtn_in_log_strain
+FAILED tests/toporlogy/test_finite_gtn.py::test_DF04_superposed_rotation_objectivity
+FAILED tests/toporlogy/test_finite_gtn.py::test_DF07b_post_hoc_fe_bar_with_a_valid_brentq_tolerance
+FAILED tests/toporlogy/test_gtn.py::test_DG05_algorithmic_tangent_against_finite_differences[triaxial_shear_f0.05]
+5 failed, 13 passed, 1 xfailed in 20.79s
+exit 1 end 17:04:42

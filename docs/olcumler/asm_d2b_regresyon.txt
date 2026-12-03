@@ -1,0 +1,9 @@
+command: PYTHONPATH=src python -m pytest tests/toporlogy/test_finite_plasticity.py tests/toporlogy/test_finite_perzyna.py tests/toporlogy/test_fea_finite_history.py -q -rfEX -p no:cacheprovider (HEAD 8dff169; DF08 regression of the shared Hencky base), start 17:09:29
+........................x.....                                           [100%]
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+29 passed, 1 xfailed in 83.88s (0:01:23)
+exit 0 end 17:11:05

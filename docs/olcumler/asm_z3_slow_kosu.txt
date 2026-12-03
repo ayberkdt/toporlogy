@@ -1,0 +1,29 @@
+F
+================================== FAILURES ===================================
+______________ test_DC05_mesh_sensitivity_process_zone_fine_lefm ______________
+
+medium = {'C': array([8.47991406e-06, 9.52309731e-06, 1.06485167e-05, 1.18592924e-05,
+       1.31585442e-05, 1.45493921e-05, 1....74946,
+        57.92390907,  56.70097961,  55.52861736,  54.40374984,
+        53.32354841]), ...}, 'le': 0.000375, ...}
+
+    @pytest.mark.slow
+    def test_DC05_mesh_sensitivity_process_zone_fine_lefm(medium):
+        runs = {"coarse": run_mesh("coarse"), "medium": medium, "fine": run_mesh("fine")}
+        pmax, p25, zone = {}, {}, {}
+        for k, r in runs.items():
+            a, n = r["arr"], r["n_load"]
+>           assert r["path"].rejected is None
+E           assert 0.0014000000000000002 is None
+E            +  where 0.0014000000000000002 = DCBPath(opening=[2e-05, 4e-05, 6.000000000000001e-05, 8e-05, 0.0001, 0.00012000000000000002, 0.00014000000000000001, 0..., 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11], rejected=0.0014000000000000002).rejected
+
+tests\toporlogy\test_dcb.py:264: AssertionError
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+=========================== short test summary info ===========================
+FAILED tests/toporlogy/test_dcb.py::test_DC05_mesh_sensitivity_process_zone_fine_lefm
+1 failed in 336.76s (0:05:36)
+exit 1

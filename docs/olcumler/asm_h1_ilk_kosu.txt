@@ -1,0 +1,46 @@
+....F.................................F................................  [100%]
+================================== FAILURES ===================================
+____________________ test_h01_small_strain_tangent[fiber] _____________________
+
+name = 'fiber'
+
+    @pytest.mark.parametrize("name", LAWS)
+    def test_h01_small_strain_tangent(name):
+        law = build(name)
+        S, C6, psi = ev(law, np.eye(3))
+        ref = law.kappa * np.outer(ONE6, ONE6) + 2.0 * law.mu0 * IDEV6
+>       assert np.max(np.abs(C6 - ref)) <= 1e-12 * max(law.kappa, law.mu0)
+E       AssertionError: assert np.float64(2000000.000000001) <= (1e-12 * 50000000.0)
+E        +  where np.float64(2000000.000000001) = <function max at 0x000001E3A57EA2B0>(array([[2000000., 2000000.,       0.,       0.,       0., 2000000.],\n       [2000000., 2000000.,       0.,       0.,  ...     0.,       0.,       0.,       0.,       0.],\n       [2000000., 2000000.,       0.,       0.,       0., 2000000.]]))
+E        +    where <function max at 0x000001E3A57EA2B0> = np.max
+E        +    and   array([[2000000., 2000000.,       0.,       0.,       0., 2000000.],\n       [2000000., 2000000.,       0.,       0.,  ...     0.,       0.,       0.,       0.,       0.],\n       [2000000., 2000000.,       0.,       0.,       0., 2000000.]]) = <ufunc 'absolute'>((array([[53333333.33333334, 51333333.33333334, 49333333.33333334,\n               0.        ,        0.        ,  200000...0000.        ,  2000000.        ,        0.        ,\n               0.        ,        0.        ,  3000000.        ]]) - array([[51333333.33333334, 49333333.33333334, 49333333.33333334,\n               0.        ,        0.        ,        ...   0.        ,        0.        ,        0.        ,\n               0.        ,        0.        ,  1000000.        ]])))
+E        +      where <ufunc 'absolute'> = np.abs
+E        +  and   50000000.0 = max(50000000.0, 1000000.0)
+E        +    where 50000000.0 = <toporlogy.core.hyperelastic.FiberTension object at 0x000001E3C98412E0>.kappa
+E        +    and   1000000.0 = <toporlogy.core.hyperelastic.FiberTension object at 0x000001E3C98412E0>.mu0
+
+tests\toporlogy\test_hyperelastic.py:151: AssertionError
+_____________ test_h10c_fiber_inactive_in_compression_equals_base _____________
+
+    def test_h10c_fiber_inactive_in_compression_equals_base():
+        law, base = build("fiber"), build("mr")
+        A = np.outer(FIB_DIR, FIB_DIR)
+        for lam_f, lam_t in ((0.9, 1.05), (0.97, 0.9), (1.0, 1.2)):
+            F = rand_rot() @ (lam_f * A + lam_t * (np.eye(3) - A))
+            S, C6, psi = ev(law, F)
+            Sb, Cb, pb = ev(base, F)
+>           assert np.array_equal(S, Sb) and np.array_equal(C6, Cb) and psi == pb
+E           assert (False)
+E            +  where False = <function array_equal at 0x000001E3A57F21B0>(array([[ 1.53696672e+07,  2.62651149e+06,  1.84926232e-09],\n       [ 2.62651149e+06,  1.53696672e+07, -1.84926232e-09],\n       [ 1.84926232e-09, -1.84926232e-09,  1.27431557e+07]]), array([[ 1.53696672e+07,  2.62651149e+06,  1.84926232e-09],\n       [ 2.62651149e+06,  1.53696672e+07, -1.84926232e-09],\n       [ 1.84926232e-09, -1.84926232e-09,  1.27431557e+07]]))
+E            +    where <function array_equal at 0x000001E3A57F21B0> = np.array_equal
+
+tests\toporlogy\test_hyperelastic.py:348: AssertionError
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+=========================== short test summary info ===========================
+FAILED tests/toporlogy/test_hyperelastic.py::test_h01_small_strain_tangent[fiber]
+FAILED tests/toporlogy/test_hyperelastic.py::test_h10c_fiber_inactive_in_compression_equals_base
+2 failed, 69 passed in 8.46s

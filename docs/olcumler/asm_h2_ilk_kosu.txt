@@ -1,0 +1,42 @@
+
+V01 dt = 0 vs elastic formula 2.36e-17; dt = 1e14 tau vs equilibrium 3.24e-17
+.
+V02 e(N) {50: 0.017663848193225418, 100: 0.009010041731521312, 200: 0.00455118278421085, 400: 0.0022873454889966727}, ratios [1.9604624173303293, 1.9797143201497682, 1.9897224997729541]
+.
+V03 (a) worst 1.74e-14; (b) ratios {'uniaxial': [1.9604624310489192, 1.9797144257262103, 1.9897223001803404], 'general': [1.9604624310493401, 1.9797144257248935, 1.9897223001798028]}
+.
+V04 e(N), D_min, sum D: {100: (np.float64(0.005972921177783628), np.float64(0.41489808891848656), np.float64(134942.56533681022)), 200: (np.float64(0.002229051219200556), np.float64(0.016392440933737918), np.float64(136737.66954703422)), 400: (np.float64(0.0009231979419110099), np.float64(0.0005876253120606925), np.float64(137648.44769297377))}; ratios [np.float64(2.679580050173007), np.float64(2.4144889389446034)]
+V04 rotation: tau 1.77e-14, Fv 2.34e-15; V05 max |det Fv - 1| 2.66e-14
+.
+V06 Fv residual 1.18e-15, P residual 1.30e-15
+.
+V07 one dt = 1: worst rel 1.96e-10
+V07 one dt = 0: worst rel 3.50e-10
+V07 two dt = 1: worst rel 2.86e-10
+V07 two dt = 0: worst rel 2.22e-10
+.
+V08 P 4.34e-14, Fv 3.89e-15
+.
+V09 batch vs single 0.00e+00; WLF shift (a_T = 1.344e-05) vs isothermal dt/a_T 0.00e+00
+.
+V10 interior u 1.95e-14, S 3.81e-13
+.
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+============================ slowest 10 durations =============================
+4.14s call     tests/toporlogy/test_finite_viscoelastic.py::test_V06_full_residual
+2.80s call     tests/toporlogy/test_finite_viscoelastic.py::test_V03_finite_relaxation_exact_and_convergence
+1.70s call     tests/toporlogy/test_finite_viscoelastic.py::test_V04_V05_dissipation_rotation_and_det_fv
+0.90s call     tests/toporlogy/test_finite_viscoelastic.py::test_V02_small_amplitude_relaxation
+0.68s call     tests/toporlogy/test_finite_viscoelastic.py::test_V10_fe_affine_relaxation
+0.43s call     tests/toporlogy/test_finite_viscoelastic.py::test_V08_objectivity
+0.28s call     tests/toporlogy/test_finite_viscoelastic.py::test_V01_instantaneous_and_long_time_limits
+0.25s call     tests/toporlogy/test_finite_viscoelastic.py::test_V07_tangent_fd
+0.13s call     tests/toporlogy/test_finite_viscoelastic.py::test_V09_restart_failure_batch_shift_refusals
+
+(1 durations < 0.005s hidden.  Use -vv to show these durations.)
+9 passed in 13.83s
+exit 0

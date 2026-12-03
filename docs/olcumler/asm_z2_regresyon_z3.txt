@@ -1,0 +1,11 @@
+x.....x.                                                                 [100%]
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+=========================== short test summary info ===========================
+XFAIL tests/toporlogy/test_interface.py::test_ZI01_rigid_motions - test design (ASM_Z2 Result): exact zero separations were demanded from the preregistered operator delta = B u_e, a floating sum of +N R u and -N R u terms that leaves roundoff (5.3e-23 m at |u| = 2e-6 m, relative 3e-17); the residual check passed; post hoc ZI01b below
+XFAIL tests/toporlogy/test_interface.py::test_ZI06_tangent_fd_rollback_refusals - test design (ASM_Z2 Result): the 'softening' load (top u_y = 2e-7 m) puts a bulk stress of about 15 MPa and an interface separation below delta_0 = 3e-8 m (the bulk takes most of the displacement), so no point is damaged and the test stops before the FD, rollback and refusal checks; post hoc ZI06b below
+6 passed, 2 xfailed in 4.88s
+exit 0
