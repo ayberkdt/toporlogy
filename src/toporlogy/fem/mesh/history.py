@@ -12,8 +12,20 @@ commit-after-convergence:
 * reactions are taken from the original residual f_int − f_ext at the prescribed DOFs;
 * the tangent is factorised as a general matrix (a history tangent need not be symmetric).
 
-2-D meshes are plane strain (the model's embedding). Finite strain, plane stress, dynamics and design sensitivities
-are not implemented here.
+2-D meshes are plane strain (the model's embedding). Plane stress, dynamics and design sensitivities are not
+implemented here.
+
+Finite strain (ASM task FE-A slice; ``docs/foundations/prereg/ASM_FEA_finite_history.md``): a model with
+``kinematics == "finite"`` and physical parameters (``physical = True``; the unit-modulus NeoHooke and SVK stay with
+:mod:`toporlogy.fem.nonlinear`) is solved in the Total Lagrangian form of the constitutive contract — F = I + ∇_X u, the
+model returns S (second Piola–Kirchhoff, Voigt) and ℂ = dS/dE, and
+
+    f_int,e = ∫ Bᵀ S dV₀ ,   K_e = ∫ (Bᵀ ℂ B + Gᵀ S G) dV₀ ,
+
+with B the non-linear strain matrix (δE = B δu, built from F) and the geometric term Gᵀ S G = (∇N S ∇Nᵀ) ⊗ I, written
+explicitly (the material and geometric contributions are not taken twice). Dead loads only (no follower pressure);
+``StepResult.stress`` is then S at the quadrature points and ``f_ext``/reactions are referential nodal forces. An
+inadmissible deformation (det F ≤ 0 at a point) is a ``ConstitutiveFailure`` and rejects the step like any other.
 """
 from __future__ import annotations
 
@@ -24,6 +36,7 @@ from typing import Any
 import numpy as np
 
 from toporlogy.core.constitutive import (ConstitutiveFailure, Kinematics, MaterialRequest, StateStore, TimeStep)
+from toporlogy.core import tensor as T
 from toporlogy.fem.mesh import kernels as kn
 from toporlogy.fem.mesh.linear import Factorization
 from toporlogy.fem.mesh.mesh import Mesh
@@ -51,8 +64,11 @@ class HistoryProblem:
 
     def __init__(self, mesh: Mesh, model: Any, thickness: float = 1.0, plane: str = "strain",
                  degree: int | None = None) -> None:
-        if getattr(model, "kinematics", None) != "small":
-            raise ValueError("HistoryProblem: small-strain models only (model.kinematics == 'small')")
+        kin = getattr(model, "kinematics", None)
+        if not (kin == "small" or (kin == "finite" and getattr(model, "physical", False))):
+            raise ValueError("HistoryProblem: small-strain models, or finite-strain models in physical units "
+                             "(physical = True); the unit-modulus finite laws (NeoHooke, SVK) belong to "
+                             "toporlogy.fem.nonlinear")
         if not callable(getattr(model, "evaluate", None)) or not hasattr(model, "state_fields"):
             raise ValueError("HistoryProblem: the model must implement the constitutive contract (evaluate, "
                              "state_fields, initial_state)")
@@ -62,6 +78,7 @@ class HistoryProblem:
         if mesh.dim == 3 and thickness != 1.0:
             raise ValueError("thickness applies to 2-D meshes only")
         self.mesh, self.model = mesh, model
+        self.measure = str(model.kinematics)
         self.dim = int(mesh.dim)
         self.k = 3 if self.dim == 2 else 6
         self.plane = "3d" if self.dim == 3 else "strain"
@@ -95,18 +112,54 @@ class HistoryProblem:
                 H[:, i, j] = H[:, j, i] = 0.5 * eps[:, v]
         return H
 
-    def _evaluate(self, u: np.ndarray, step: TimeStep) -> Any:
-        return self.model.evaluate(Kinematics(self._grad(u), "small", self.plane), None, self.store.committed,
-                                   MaterialRequest(step=step))
+    def _full_grad(self, u: np.ndarray) -> np.ndarray:
+        """Displacement gradients ∂u/∂X (ne, nq, dim, dim)."""
+        Ue = u[self.cell_dofs].reshape(self.ne, -1, self.dim)
+        return np.einsum("eni,eqnj->eqij", Ue, self.geom.dNdx)
 
-    def _internal(self, r: Any) -> tuple[np.ndarray, np.ndarray]:
+    def _evaluate(self, u: np.ndarray, step: TimeStep, energy: bool = False) -> Any:
+        H = self._full_grad(u).reshape(-1, self.dim, self.dim) if self.measure == "finite" else self._grad(u)
+        return self.model.evaluate(Kinematics(H, self.measure, self.plane), None, self.store.committed,
+                                   MaterialRequest(step=step, energy=energy))
+
+    def _nonlinear_B(self, u: np.ndarray) -> np.ndarray:
+        """δE = B δu (Voigt, engineering shear) at F = I + ∇u: (ne, nq, k, nloc)."""
+        F = np.eye(self.dim) + self._full_grad(u)                      # (ne, nq, dim, dim)
+        dN = self.geom.dNdx                                            # (ne, nq, nn, dim)
+        nn = dN.shape[2]
+        B = np.zeros((self.ne, self.nq, self.k, nn, self.dim))
+        for v, (j, k) in enumerate(T.voigt_pairs(self.dim)):
+            B[:, :, v] = dN[:, :, :, k, None] * F[:, :, None, :, j]
+            if j != k:
+                B[:, :, v] += dN[:, :, :, j, None] * F[:, :, None, :, k]
+        return B.reshape(self.ne, self.nq, self.k, nn * self.dim)
+
+    def _internal(self, r: Any, u: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
         sig = r.stress.reshape(self.ne, self.nq, self.k)
         C = r.tangent.reshape(self.ne, self.nq, self.k, self.k)
-        fe = np.einsum("eqkj,eqk,eq->ej", self.B, sig, self.dV)
-        Ke = np.einsum("eqki,eqkl,eqlj,eq->eij", self.B, C, self.B, self.dV)
+        B = self.B if self.measure == "small" else self._nonlinear_B(u if u is not None else self.u)
+        fe = np.einsum("eqkj,eqk,eq->ej", B, sig, self.dV)
+        Ke = np.einsum("eqki,eqkl,eqlj,eq->eij", B, C, B, self.dV)
+        if self.measure == "finite":
+            St = np.zeros((self.ne, self.nq, self.dim, self.dim))
+            for v, (j, k) in enumerate(T.voigt_pairs(self.dim)):
+                St[..., j, k] = St[..., k, j] = sig[..., v]
+            dN = self.geom.dNdx
+            Gm = np.einsum("eqai,eqij,eqbj,eq->eab", dN, St, dN, self.dV)   # (ne, nn, nn)
+            nn = dN.shape[2]
+            K4 = Ke.reshape(self.ne, nn, self.dim, nn, self.dim)
+            for i in range(self.dim):
+                K4[:, :, i, :, i] += Gm
         f = np.zeros(self.ndof)
         np.add.at(f, self.cell_dofs, fe)
         return f, Ke
+
+    def linearize(self, u: np.ndarray, step: TimeStep) -> tuple[np.ndarray, Any]:
+        """Internal force f_int (ndof,) and tangent (sparse CSR) at displacement ``u`` from the committed state; nothing
+        is committed (used for tangent and convergence checks)."""
+        u = np.asarray(u, float).reshape(self.ndof)
+        fint, Ke = self._internal(self._evaluate(u, step), u)
+        return fint, self.pattern.assemble(Ke).tocsr()
 
     # ------------------------------------------------------------------ step
     def step(self, step: TimeStep, f_ext: np.ndarray | None = None,
@@ -128,8 +181,8 @@ class HistoryProblem:
         scale_f = max(float(np.abs(f).max()), 1e-300)
         try:
             for it in range(max_iter + 1):
-                r = self._evaluate(u, step)
-                fint, Ke = self._internal(r)
+                r = self._evaluate(u, step, energy=self.measure == "finite")
+                fint, Ke = self._internal(r, u)
                 res = fint - f
                 rmax = float(np.abs(res[free]).max()) if len(free) else 0.0
                 if rmax <= tol * max(scale_f, float(np.abs(fint).max()), 1e-300):
@@ -147,6 +200,10 @@ class HistoryProblem:
         self.store.commit()
         self.u = u
         self.times.append(step.t_next)
-        return StepResult(u.copy(), r.stress.reshape(self.ne, self.nq, self.k).copy(), res[pd].copy(), it, rmax,
-                          {k: np.asarray(v).reshape(self.ne, self.nq) for k, v in r.diagnostics.items()
-                           if np.asarray(v).size == self.ne * self.nq})
+        diag = {k: np.asarray(v).reshape(self.ne, self.nq) for k, v in r.diagnostics.items()
+                if np.asarray(v).size == self.ne * self.nq}
+        if self.measure == "finite":                                   # stored energy and dissipation per point
+            for name, val in (("energy", r.energy), ("dissipation", r.dissipation)):
+                if val is not None and name not in diag:
+                    diag[name] = np.asarray(val).reshape(self.ne, self.nq).copy()
+        return StepResult(u.copy(), r.stress.reshape(self.ne, self.nq, self.k).copy(), res[pd].copy(), it, rmax, diag)

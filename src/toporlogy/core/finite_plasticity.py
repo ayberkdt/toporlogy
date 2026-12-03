@@ -25,6 +25,14 @@ Energy ψ = ½ τ:εe + ψ_h(p) per unit reference volume (Hencky is quadratic i
 increment D = q Δp − Δψ_h ≥ σ_y Δp ≥ 0. Scope: material point only — there is no finite-strain history FE element in
 this repository (FE bridge = package task FE-A, not done); no plane stress, no kinematic hardening, no rate or
 temperature (F2), no substepping (a failed local solve raises, the committed state is never modified).
+
+Constitutive contract (FE bridge, ASM task FE-A; ``docs/foundations/prereg/ASM_FEA_finite_history.md``):
+:func:`finite_history_evaluate` is the ``evaluate`` of a finite-strain history model written as
+``update(F (n, 3, 3), committed, request) -> FiniteHistoryUpdate``. It returns the contract's finite measures, the
+second Piola–Kirchhoff stress S = F⁻¹P and ℂ = dS/dE, from A = ∂P/∂F by A_iJkL = δ_ik S_LJ + F_iM ℂ_MJNL F_kN, i.e.
+ℂ_MJNL = F⁻¹_Mi F⁻¹_Nk (A_iJkL − δ_ik S_LJ). ℂ acts on symmetric dE only and S is symmetric, so both index pairs are
+symmetrised (exact identities; they remove roundoff only). 2-D: plane strain by embedding (F₃₃ = 1, S₃₃ in the
+diagnostics); plane stress is refused.
 """
 from __future__ import annotations
 
@@ -34,11 +42,11 @@ from typing import Any
 import numpy as np
 
 from toporlogy.core import tensor as T
-from toporlogy.core.constitutive import InadmissibleState, MaterialRequest
+from toporlogy.core.constitutive import InadmissibleState, Kinematics, MaterialRequest, MaterialResponse
 from toporlogy.core.spectral import spectral_frechet, spectral_function
 from toporlogy.core.viscoplastic import PhysicalJ2
 
-__all__ = ["FiniteJ2Hencky", "FiniteHistoryUpdate"]
+__all__ = ["FiniteJ2Hencky", "FiniteHistoryUpdate", "finite_history_evaluate"]
 
 _EYE = np.eye(3)
 _SYM_BASIS = np.zeros((6, 3, 3))
@@ -81,6 +89,8 @@ class FiniteJ2Hencky:
     (n,)."""
 
     name = "finite_j2_hencky"
+    kinematics = "finite"
+    conservative = False
     physical = True
     state_fields: tuple[str, ...] = ("Fp", "p")
 
@@ -93,6 +103,12 @@ class FiniteJ2Hencky:
 
     def initial_state(self, n: int) -> dict[str, np.ndarray]:
         return {"Fp": np.broadcast_to(_EYE, (n, 3, 3)).copy(), "p": np.zeros(n)}
+
+    def evaluate(self, kin: Kinematics, params: Any = None, committed: dict[str, np.ndarray] | None = None,
+                 request: MaterialRequest | None = None) -> MaterialResponse:
+        """Constitutive-contract form (module notes): S (Voigt), ℂ = dS/dE (Voigt), energy, trial state."""
+        assert committed is not None, f"{self.name}: the committed state is required"
+        return finite_history_evaluate(self, kin, committed, MaterialRequest() if request is None else request)
 
     def update(self, F: Any, committed: dict[str, np.ndarray], request: MaterialRequest | None = None
                ) -> FiniteHistoryUpdate:
@@ -147,3 +163,41 @@ class FiniteJ2Hencky:
                 "local_iterations": ss.diagnostics["local_iterations"], "det_Fp": np.linalg.det(Fp_new),
                 "log_strain_elastic": eps_tr - dep}
         return FiniteHistoryUpdate(P, A, {"Fp": Fp_new, "p": p_new}, diag, ss.energy, ss.dissipation)
+
+
+_IP2 = np.array([0, 1, 5])
+
+
+def finite_history_evaluate(model: Any, kin: Kinematics, committed: dict[str, np.ndarray],
+                            request: MaterialRequest) -> MaterialResponse:
+    """The contract ``evaluate`` of a finite-strain history model with ``update(F, committed, request) ->
+    FiniteHistoryUpdate`` (module notes): S = F⁻¹P and ℂ = dS/dE in Voigt form (engineering shear on the strain side),
+    3-D or 2-D plane strain (F₃₃ = 1)."""
+    if kin.measure != "finite":
+        raise ValueError(f"{model.name} is a finite-strain model, got {kin.measure} kinematics")
+    if kin.dim == 2 and kin.plane != "strain":
+        raise ValueError(f"{model.name}: in 2-D plane strain only (plane stress needs a local condensation of the "
+                         "history that is not implemented)")
+    n, d = kin.n, kin.dim
+    F = np.broadcast_to(_EYE, (n, 3, 3)).copy()
+    F[:, :d, :d] += kin.grad
+    u = model.update(F, committed, request)
+    Finv = np.linalg.inv(F)
+    S3 = Finv @ u.stress
+    S3 = 0.5 * (S3 + np.swapaxes(S3, 1, 2))
+    C6 = None
+    if request.tangent:
+        assert u.tangent is not None
+        Ag = u.tangent - np.einsum("ik,nLJ->niJkL", _EYE, S3)
+        C4 = np.einsum("nMi,nNk,niJkL->nMJNL", Finv, Finv, Ag)
+        C4 = 0.5 * (C4 + np.swapaxes(C4, 1, 2))
+        C4 = 0.5 * (C4 + np.swapaxes(C4, 3, 4))
+        C6 = T.tensor_to_stiffness(C4)
+    diag = {k: v for k, v in u.diagnostics.items() if np.ndim(v) == 1}
+    if d == 2:
+        diag["S_zz"] = S3[:, 2, 2].copy()
+        S = np.stack([S3[:, 0, 0], S3[:, 1, 1], S3[:, 0, 1]], axis=1)
+        C6 = None if C6 is None else C6[:, _IP2][:, :, _IP2]
+    else:
+        S = S3[:, [p[0] for p in T.VOIGT_3D], [p[1] for p in T.VOIGT_3D]]
+    return MaterialResponse(S, C6, u.energy if request.energy else None, u.trial_state, u.dissipation, diag)
