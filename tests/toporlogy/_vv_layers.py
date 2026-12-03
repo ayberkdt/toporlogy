@@ -99,6 +99,7 @@ FILE_LAYERS: dict[str, tuple[str, ...]] = {
     "test_gtn.py": ("MP", "AN", "IS"),
     "test_finite_gtn.py": ("MP", "AN", "IS", "AS"),
     "test_gtn_nucleation_coalescence.py": ("MP", "AN", "IS"),
+    "test_finite_gtn_nucleation_coalescence.py": ("MP", "AN", "IS"),
     "test_fea_finite_history.py": ("MP", "EL", "AS", "AN"),
     "test_vtu.py": ("U", "IC"),
     "test_units.py": ("U", "IC"),

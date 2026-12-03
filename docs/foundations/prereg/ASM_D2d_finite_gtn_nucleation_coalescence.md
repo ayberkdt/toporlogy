@@ -35,3 +35,32 @@ tests/toporlogy/test_finite_gtn.py tests/toporlogy/test_gtn_nucleation_coalescen
 
 Not claimed: anything beyond ASM_D2c and ASM_D2b (same model forms, same first-order porosity–det Fp gap, same local
 solve limits), FE use with nucleation or coalescence, localisation, failure, experimental validity.
+
+## Result
+
+Correction to the header: the time "17:58" was written without reading the clock; the record was committed in
+`9709470` at 17:53:13 +0300 (git commit time), before the first run (17:54).
+
+**Run 1** (HEAD `9709470`, log `docs/olcumler/asm_d2d_ilk_kosu.txt`): 37 passed, 3 xfailed (the ASM_D2b and ASM_D2c
+strict xfails), 1 failed: DE01 nucleation_far_beyond_path. Test design: the bitwise claim ignored that with nucleation
+f = 0 is not absorbing (ASM_D2c module notes). On the non-proportional path the porosity collapses under the
+compressive third leg; the growth-only model flushes it to the absorbing 0, the inactive-nucleation model keeps f of
+1e-38 to 1e-27, and P then differs by up to 1.0e-13 relative; the steps before the collapse are bitwise equal
+(diagnosis script, not a test). Strict xfail (ledger); post hoc DE01b, committed in `97931aa` before its run, with
+thresholds set after the diagnosis.
+
+**Run 2** (HEAD `97931aa`, log `docs/olcumler/asm_d2d_kosu2.txt`): **38 passed, 4 xfailed**.
+
+| ID | Measured (run 2) |
+|---|---|
+| DE01 | coalescence (0.5, 0.6): 90 steps, 90 plastic, max f 0.0356, P, tangent and state bitwise equal; nucleation at ε_N = 10: strict xfail (test design) |
+| DE01b | 71 steps before the collapse bitwise equal; 19 steps after: \|P − P_ref\|/max\|P\| 1.0e-13, f ≤ 9.2e-27 |
+| DE02 | 90 steps, 87 plastic: τ against the small-strain σ 9.2e-14; porosity 1.8e-15; ε̄ 9.0e-15; f from 0.020 to 0.0843 (above f_c = 0.04), 0.0195 nucleated |
+| DE03 | P(QF) − QP(F) 5.1e-13; Fp and porosity 1.8e-14; p 4.5e-14 (the porosity collapses to 0 at the end of the path in both runs) |
+| DE04 | \|A − A_fd\|/max\|A\| 8.0e-10 (f₀ = 0.02, f 0.0548, p 0.164), 8.9e-10 (f₀ = 0.05, f 0.0844) |
+| DE05 | 90 plastic steps: \|Φ(τ, f*)\| 4.7e-15; det Fp ratio against exp(Δε_v) 3.6e-15; porosity identity with nucleation 3.5e-18; no sign violations |
+| DE06 | `test_gtn.py`, `test_finite_gtn.py`, `test_gtn_nucleation_coalescence.py`: 31 passed, 3 xfailed, as at `96e0dcb` |
+
+Scope: the ASM_D2c options at finite strain by the exponential map, with the reduction unchanged; one property of the
+design is now explicit: with nucleation, a collapsed porosity stays non-absorbing (values below 1e-26 on this path).
+FE use with these options, localisation and failure remain open.

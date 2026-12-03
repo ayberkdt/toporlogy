@@ -1396,6 +1396,16 @@
    "nodeid": "tests/toporlogy/test_gtn_nucleation_coalescence.py::test_DN05_algorithmic_tangent_against_finite_differences[nucleation_from_zero]",
    "reason": "at the first plastic step from f = 0 on the triaxial path (sigma_m*/q* = 4.33, nucleation (0.02, 0.003, 0.002)) the local solve raises ReturnMappingFailure: the primary Newton stalls and the homotopy in the nucleation scale folds at lambda = 0.443, while a solution exists far from the start (f 0 -> 0.0224, ebar 0 -> 9.0e-3 in one step, found by a multi-start search); the failure is raised, not silent",
    "resolution": "open: a local solve that reaches disconnected branches (with a rule for multiple roots) or substepping; post hoc test_DN05b_post_hoc_tangent_for_nucleation_from_zero_on_the_dn06_path covers the tangent for nucleation from zero at moderate triaxiality"
+  },
+  {
+   "kind": "pre-registered check failed (test design)",
+   "model_backend": "core.finite_plasticity.FiniteGTNHencky on core.porous_plasticity.GTN (CPU)",
+   "risk": "low",
+   "record": "docs/foundations/prereg/ASM_D2d_finite_gtn_nucleation_coalescence.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_finite_gtn_nucleation_coalescence.py::test_DE01_inactive_options_reproduce_the_growth_only_finite_model_bitwise[nucleation_far_beyond_path]",
+   "reason": "the bitwise claim ignored that with nucleation f = 0 is not absorbing (ASM D2c design): on the non-proportional path the porosity collapses at step 73, the growth-only model flushes it to 0 while the inactive-nucleation model keeps f of 1e-38 to 1e-27, and P then differs by up to 1.0e-13 relative; steps 1-72 are bitwise equal",
+   "resolution": "post hoc test_DE01b_post_hoc_inactive_nucleation_bitwise_until_the_porosity_collapses (bitwise before the collapse; after it |P - P_ref| / max|P| <= 1e-10 and f <= 1e-20, thresholds set after the diagnosis)"
   }
  ],
  "skips": [
