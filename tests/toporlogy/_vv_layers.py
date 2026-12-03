@@ -92,6 +92,7 @@ FILE_LAYERS: dict[str, tuple[str, ...]] = {
     "test_dcb.py": ("EL", "AS", "AN"),
     "test_dcb_separation.py": ("EL", "AS", "AN"),
     "test_jintegral.py": ("EL", "AS", "AN"),
+    "test_contact.py": ("EL", "AS", "AN"),
     "test_fea_finite_history.py": ("MP", "EL", "AS", "AN"),
     "test_vtu.py": ("U", "IC"),
     "test_units.py": ("U", "IC"),

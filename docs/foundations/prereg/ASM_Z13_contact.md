@@ -46,3 +46,48 @@ log `docs/olcumler/asm_z13_ilk_kosu.txt`.
 
 Not claimed: friction, a Hertz or other curved-contact benchmark (needs non-matching or curved meshes), a convergence
 proof of the active-set iteration, or contact together with the cohesive law.
+
+## Result
+
+Commit `0a9ce35` (prereg, code and tests) before the first run.
+
+**Run 1** (`docs/olcumler/asm_z13_ilk_kosu.txt`): 5 passed, 5 failed, 5.6 s. The failures have two causes.
+
+**1. Implementation defect: unscaled saddle system, fixed.** The constraint rows of G, about 1, sat next to stiffness
+entries of about 1e11. The sparse LU and its residual check passed, but the constraints were satisfied poorly:
+
+- the Q9 closed gaps were 2.4e-5 max\|u\|;
+- the ZC04 force change under a rigid translation was 1.7e-2;
+- the ZC01 Q9 nodal pressure error was 1.7e-10 > 1e-10, and the gap 1.6e-11 > 1e-12.
+
+The constraint rows and multipliers are now scaled by c = max diag K_ff. Q4 and H8 had passed ZC01 at 5e-14 to 9e-14.
+
+**2. ZC03 failed by test design.** The dual NNLS reference needs K_ff⁻¹. The beam is held only by contact and a
+sliding support, so without contact it floats vertically and rotates, and K_ff is singular. Cholesky raised in 3-D
+and returned a meaningless inverse in 2-D, which gave force mismatches of 0.86 (Q4) and 0.43 (Q9). The active-set
+side of ZC03 passed: equilibrium 6e-14, open and closed pairs present, complementarity. Per protocol, ZC03 is a strict
+xfail (three nodeids) with ledger entries.
+
+Post hoc **ZC03b** is a KKT certificate built by the test with its own gap operator from the pair coordinates. For
+this convex QP the KKT conditions are sufficient for a minimiser. It keeps ZC03's other clauses.
+
+**Run 2** (`docs/olcumler/asm_z13_kosu2.txt`, after the fix): 10 passed, 3 xfailed (ZC03 strict), 6.3 s.
+
+- ZC01: nodal pressure 1.1e-15 (Q4), 4.9e-15 (Q9), 2.1e-15 (H8); displacement against the exact uniaxial field
+  ≤ 3.1e-15; gaps ≤ 6.5e-17, with every pair active after 1 solve.
+- ZC02: no active pair after 2 solves; gap/d − 1 is 2.2e-15; the upper block is rigid to 2.2e-15; the lower block
+  has u = 0.
+- ZC03b:
+
+  | Element | Pairs | Closed / open | Solves | Stationarity | min g | \|λ g\| | Equilibrium |
+  |---|---|---|---|---|---|---|---|
+  | Q4 | 17 | 5 / 12 | 8 | 2.7e-13 | 0 | 2.2e-19 | 5.7e-14 |
+  | Q9 | 33 | 9 / 24 | 11 | 1.0e-12 | 0 | 7.7e-20 | 1.4e-12 |
+  | H8 | 27 | 9 / 18 | 5 | 1.9e-13 | −1.2e-18 | 1.2e-18 | 4.6e-13 |
+
+- ZC04: same active set; force change 2.9e-13; displacement minus the translation 1.4e-13.
+- ZC05: foundation equilibrium 4.0e-15; open-pair force exactly 0.
+- ZC06: the refusals raise.
+
+Status: VERIFIED_SCOPE for the slice (frictionless, matching flat interface, small displacement, linear elastic
+bulk, 2-D and 3-D). No friction. No independent second solver: the KKT certificate replaces it.

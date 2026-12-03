@@ -1276,6 +1276,36 @@
    "nodeid": "tests/toporlogy/test_dcb_separation.py::test_DCL05_mesh_sensitivity",
    "reason": "P(2.5 mm) on the last loading pass: |f-m|/P_f 1.22e-3 > |m-c|/P_f 9.22e-4 (ordering clause fails; magnitude <= 1e-2 holds); P_max, process zone (3.0, 5.8, 11.0 elements) and fine vs LEFM (1.21e-3) pass; the mesh differences are below the point-by-point separation sawtooth of each path (LEFM deviation 2.22e-3 medium, 1.21e-3 fine), so the ordering is not resolved by mesh convergence at this level",
    "resolution": "post hoc test_DCL05b_posthoc_mesh_differences_within_path_oscillation: max mesh difference 1.22e-3 <= max(medium, fine) LEFM deviation 2.22e-3 (passed, asm_z3c_slow_kosu2.txt)"
+  },
+  {
+   "kind": "pre-registered check failed (test design)",
+   "model_backend": "fem.mesh.contact.solve_contact on fem.mesh.problem.ElasticProblem (CPU)",
+   "risk": "low",
+   "record": "docs/foundations/prereg/ASM_Z13_contact.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_contact.py::test_ZC03_partial_contact_against_dual_nnls[Q4]",
+   "reason": "the dual NNLS reference needs K_ff^-1, but the beam held only by contact and a sliding support floats vertically and rotates without contact, so K_ff is singular (Cholesky raises in 3-D, returns a meaningless inverse in 2-D: force mismatch 0.86 Q4, 0.43 Q9); the active-set side of the check (equilibrium, open and closed pairs, complementarity) passed",
+   "resolution": "post hoc test_ZC03b_posthoc_partial_contact_kkt_certificate: KKT conditions of the convex QP with a test-built gap operator (stationarity <= 1e-12, |lambda g| <= 1.2e-18), other ZC03 clauses kept"
+  },
+  {
+   "kind": "pre-registered check failed (test design)",
+   "model_backend": "fem.mesh.contact.solve_contact on fem.mesh.problem.ElasticProblem (CPU)",
+   "risk": "low",
+   "record": "docs/foundations/prereg/ASM_Z13_contact.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_contact.py::test_ZC03_partial_contact_against_dual_nnls[Q9]",
+   "reason": "the dual NNLS reference needs K_ff^-1, but the beam held only by contact and a sliding support floats vertically and rotates without contact, so K_ff is singular (Cholesky raises in 3-D, returns a meaningless inverse in 2-D: force mismatch 0.86 Q4, 0.43 Q9); the active-set side of the check (equilibrium, open and closed pairs, complementarity) passed",
+   "resolution": "post hoc test_ZC03b_posthoc_partial_contact_kkt_certificate: KKT conditions of the convex QP with a test-built gap operator (stationarity <= 1e-12, |lambda g| <= 1.2e-18), other ZC03 clauses kept"
+  },
+  {
+   "kind": "pre-registered check failed (test design)",
+   "model_backend": "fem.mesh.contact.solve_contact on fem.mesh.problem.ElasticProblem (CPU)",
+   "risk": "low",
+   "record": "docs/foundations/prereg/ASM_Z13_contact.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_contact.py::test_ZC03_partial_contact_against_dual_nnls[H8]",
+   "reason": "the dual NNLS reference needs K_ff^-1, but the beam held only by contact and a sliding support floats vertically and rotates without contact, so K_ff is singular (Cholesky raises in 3-D, returns a meaningless inverse in 2-D: force mismatch 0.86 Q4, 0.43 Q9); the active-set side of the check (equilibrium, open and closed pairs, complementarity) passed",
+   "resolution": "post hoc test_ZC03b_posthoc_partial_contact_kkt_certificate: KKT conditions of the convex QP with a test-built gap operator (stationarity <= 1e-12, |lambda g| <= 1.2e-18), other ZC03 clauses kept"
   }
  ],
  "skips": [

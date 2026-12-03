@@ -1,0 +1,34 @@
+
+ZC01 Q4: 5 pairs, active 5, solves 1; nodal pressure error 1.1e-15; displacement vs exact uniaxial 6.5e-16; max |gap|/|u| 6.5e-17
+.
+ZC01 Q9: 9 pairs, active 9, solves 1; nodal pressure error 4.9e-15; displacement vs exact uniaxial 3.1e-15; max |gap|/|u| 6.5e-17
+.
+ZC01 H8: 9 pairs, active 9, solves 1; nodal pressure error 2.1e-15; displacement vs exact uniaxial 1.8e-15; max |gap|/|u| 0.0e+00
+.
+ZC02 lift-off: active 0, solves 2; gap/d - 1 2.2e-15; upper block rigid 2.2e-15; lower block |u|/d 0.0e+00
+.
+ZC03 Q4: 17 pairs, 5 closed, 12 open, solves 8; vs dual NNLS: force 8.6e-01, u 4.1e-02; equilibrium 5.7e-14; |g| closed 4.7e-19; min g open 9.1e-03; min force closed 2.6e-01
+x
+ZC03 Q9: 33 pairs, 9 closed, 24 open, solves 11; vs dual NNLS: force 4.4e-01, u 1.2e-02; equilibrium 1.4e-12; |g| closed 3.9e-19; min g open 2.5e-03; min force closed 1.2e-01
+xx
+ZC03b Q4: 17 pairs, 5 closed, 12 open, solves 8; stationarity 2.7e-13; prescribed 0.0e+00; min g 0.0e+00; min lambda 0.0e+00; |lambda g| 2.2e-19; equilibrium 5.7e-14
+.
+ZC03b Q9: 33 pairs, 9 closed, 24 open, solves 11; stationarity 1.0e-12; prescribed 0.0e+00; min g 0.0e+00; min lambda 0.0e+00; |lambda g| 7.7e-20; equilibrium 1.4e-12
+.
+ZC03b H8: 27 pairs, 9 closed, 18 open, solves 5; stationarity 1.9e-13; prescribed 0.0e+00; min g -1.2e-18; min lambda 0.0e+00; |lambda g| 1.2e-18; equilibrium 4.6e-13
+.
+ZC04 rigid translation (1e-05, -2e-05): same active set True; force change 2.9e-13; displacement minus translation 1.4e-13
+.
+ZC05 foundation equilibrium with the contact forces 4.0e-15; force on open pairs 0.0
+..
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+=========================== short test summary info ===========================
+XFAIL tests/toporlogy/test_contact.py::test_ZC03_partial_contact_against_dual_nnls[Q4] - ASM_Z13 run 1 (test design): the dual NNLS reference needs K_ff^-1, but the beam held only by contact floats vertically and rotates without it, so K_ff is singular (Cholesky fails in 3-D, returns a meaningless inverse in 2-D); post hoc ZC03b (KKT certificate)
+XFAIL tests/toporlogy/test_contact.py::test_ZC03_partial_contact_against_dual_nnls[Q9] - ASM_Z13 run 1 (test design): the dual NNLS reference needs K_ff^-1, but the beam held only by contact floats vertically and rotates without it, so K_ff is singular (Cholesky fails in 3-D, returns a meaningless inverse in 2-D); post hoc ZC03b (KKT certificate)
+XFAIL tests/toporlogy/test_contact.py::test_ZC03_partial_contact_against_dual_nnls[H8] - ASM_Z13 run 1 (test design): the dual NNLS reference needs K_ff^-1, but the beam held only by contact floats vertically and rotates without it, so K_ff is singular (Cholesky fails in 3-D, returns a meaningless inverse in 2-D); post hoc ZC03b (KKT certificate)
+10 passed, 3 xfailed in 6.25s
+exit 0

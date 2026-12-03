@@ -14,7 +14,9 @@ discrete Signorini conditions are
     K u − f − Gᵀλ = 0,   g ≥ 0,   λ ≥ 0,   λ_i g_i = 0.
 
 Solver (:func:`solve_contact`). Primal–dual active set: start with every pair active; solve the saddle-point system
-[[K_ff, G_A,fᵀ], [G_A,f, 0]] (Dirichlet DOFs eliminated) with g_A = 0 and λ = 0 on the inactive pairs; then set
+[[K_ff, c G_A,fᵀ], [c G_A,f, 0]] (Dirichlet DOFs eliminated; constraint rows and multipliers scaled by c so that both
+blocks have the stiffness scale, ASM Z13 run 1 defect: unscaled rows left closed gaps of 2.4e-5 max|u| on Q9) with
+g_A = 0 and λ = 0 on the inactive pairs; then set
 A ← {i : λ_i − c g_i > 0} with c = max diag K_ff. It stops when A repeats. For a linear elastic bulk this is a
 semismooth Newton method on the complementarity function and terminates in finitely many steps in exact arithmetic
 (no convergence proof is claimed here). It raises :class:`ContactNotConverged` after ``max_iter`` solves, or when a
@@ -138,8 +140,8 @@ def solve_contact(problem: ElasticProblem, f: np.ndarray, bc: Dirichlet, pairs: 
     for it in range(1, max_iter + 1):
         ia = np.flatnonzero(active)
         GA = Gf[ia]
-        A = sp.bmat([[Kff, GA.T], [GA, None]], format="csr") if len(ia) else Kff
-        b = np.concatenate([rhs, -gc[ia]])
+        A = sp.bmat([[Kff, cpar * GA.T], [cpar * GA, None]], format="csr") if len(ia) else Kff
+        b = np.concatenate([rhs, -cpar * gc[ia]])
         try:
             x = Factorization(A, "symmetric_indefinite").solve(b)
         except RuntimeError as e:
@@ -147,7 +149,7 @@ def solve_contact(problem: ElasticProblem, f: np.ndarray, bc: Dirichlet, pairs: 
         if not np.all(np.isfinite(x)):
             raise ContactNotConverged(f"solve_contact: non-finite solution at solve {it}")
         lam = np.zeros(m)
-        lam[ia] = -x[len(free):]
+        lam[ia] = -cpar * x[len(free):]
         u = np.zeros(problem.ndof)
         u[c_dofs] = Uc
         u[free] = x[:len(free)]

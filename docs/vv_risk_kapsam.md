@@ -6,9 +6,9 @@ Kaynak: `tests/toporlogy/_vv_layers.py` (dosya → katman sınıflaması elle, d
 |:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | U unit / property | 54/798 | 3/30 | 1/11 | 14/175 | 29/367 | 7/102 | 29/402 | 7/110 | 12/147 | 4/34 | 6/76 | — |
 | MP material point | 51/694 | — | — | 10/150 | 29/307 | 2/44 | 22/251 | 7/115 | 8/109 | 1/13 | 4/55 | — |
-| EL element patch / quadrature | 21/243 | — | — | 3/32 | 28/344 | 3/53 | 6/74 | 3/36 | 3/40 | 2/23 | 3/40 | — |
-| AS assembly / BC / reactions | 24/299 | 1/23 | 7/77 | 2/59 | 29/342 | 7/98 | 4/90 | 2/59 | 3/49 | — | 1/20 | — |
-| AN analytical / MMS | 69/930 | — | 1/11 | 10/155 | 70/791 | 12/177 | 39/484 | 9/143 | 14/186 | 3/36 | 3/44 | — |
+| EL element patch / quadrature | 22/250 | — | — | 3/32 | 29/351 | 3/53 | 6/74 | 3/36 | 3/40 | 2/23 | 3/40 | — |
+| AS assembly / BC / reactions | 25/306 | 1/23 | 7/77 | 2/59 | 30/349 | 7/98 | 4/90 | 2/59 | 3/49 | — | 1/20 | — |
+| AN analytical / MMS | 70/937 | — | 1/11 | 10/155 | 71/798 | 12/177 | 39/484 | 9/143 | 14/186 | 3/36 | 3/44 | — |
 | IS independent solver / implementation | 38/464 | — | 1/14 | 5/104 | 40/507 | 11/185 | 14/174 | 4/86 | 7/107 | 2/23 | 2/32 | — |
 | OG optimization / KKT / gradient | 36/389 | — | 4/40 | 21/241 | 54/527 | 7/98 | 66/639 | 28/319 | 32/341 | 10/106 | 3/54 | — |
 | E2E end-to-end geometry | 4/56 | 5/39 | — | 2/13 | 7/85 | — | 12/108 | 1/21 | 6/59 | 2/23 | 12/99 | — |
@@ -64,6 +64,7 @@ Katman sınıflaması (dosya → katmanlar):
 - `test_config.py`: IC
 - `test_connectivity.py`: U, OG, E2E
 - `test_constitutive.py`: U, MP, AN
+- `test_contact.py`: EL, AS, AN
 - `test_continuation_singular.py`: AN, IS
 - `test_core.py`: U, EL, AS
 - `test_creep.py`: U, MP, AN

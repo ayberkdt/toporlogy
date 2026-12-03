@@ -140,6 +140,9 @@ def test_ZC02_lift_off_rigid_motion():
 
 
 # --------------------------------------------------------------------------------------------------------- ZC03
+@pytest.mark.xfail(strict=True, reason="ASM_Z13 run 1 (test design): the dual NNLS reference needs K_ff^-1, but the "
+                   "beam held only by contact floats vertically and rotates without it, so K_ff is singular (Cholesky "
+                   "fails in 3-D, returns a meaningless inverse in 2-D); post hoc ZC03b (KKT certificate)")
 @pytest.mark.parametrize("element", ["Q4", "Q9", "H8"])
 def test_ZC03_partial_contact_against_dual_nnls(element):
     sm, prob, pairs, f, bc = beam_on_block(element)
@@ -161,6 +164,42 @@ def test_ZC03_partial_contact_against_dual_nnls(element):
           f"{g_min:.1e}; min force closed {l_min:.1e}")
     assert int(ia.sum()) >= 2 and int((~ia).sum()) >= 2
     assert e_l <= 1e-8 and e_u <= 1e-8 and e_eq <= 1e-10 and e_ga <= 1e-12 and g_min >= 0.0 and l_min >= -1e-12
+
+
+@pytest.mark.parametrize("element", ["Q4", "Q9", "H8"])
+def test_ZC03b_posthoc_partial_contact_kkt_certificate(element):
+    """Post hoc (ASM_Z13 run 1): the problem is a convex QP (K positive semidefinite, linear constraints), so the KKT
+    conditions, evaluated here with a gap operator built by the test from the pair coordinates, are sufficient for
+    a minimiser: stationarity on the free DOFs, prescribed values, g >= 0, lambda >= 0, lambda g = 0. ZC03's other
+    clauses (open and closed pairs, equilibrium) are kept."""
+    sm, prob, pairs, f, bc = beam_on_block(element)
+    r = solve_contact(prob, f, bc, pairs)
+    dim = sm.mesh.dim
+    m = len(pairs.minus)
+    G = np.zeros((m, prob.ndof))
+    for i, (a, b) in enumerate(zip(pairs.minus, pairs.plus, strict=True)):
+        assert np.allclose(sm.mesh.points[a], sm.mesh.points[b], rtol=0, atol=1e-12)
+        G[i, dim * b:dim * b + dim] = pairs.normal
+        G[i, dim * a:dim * a + dim] = -pairs.normal
+    res = prob.K @ r.u - f - G.T @ r.force
+    free = np.setdiff1d(prob.active, bc.dofs)
+    fscale = max(float(np.abs(f).max()), float(r.force.max()))
+    umax = float(np.abs(r.u).max())
+    g = G @ r.u
+    e_st = float(np.abs(res[free]).max()) / fscale
+    e_bc = float(np.abs(r.u[bc.dofs] - bc.values[:, 0]).max())
+    g_min = float(g.min()) / umax
+    l_min = float(r.force.min()) / float(r.force.max())
+    comp = float(np.abs(r.force * g).max()) / (float(r.force.max()) * umax)
+    up = dim - 1
+    Fy = float(f[up::dim].sum())
+    e_eq = abs(r.force.sum() + Fy) / abs(Fy)
+    n_closed = int(r.active.sum())
+    print(f"\nZC03b {element}: {m} pairs, {n_closed} closed, {m - n_closed} open, solves {r.iterations}; stationarity "
+          f"{e_st:.1e}; prescribed {e_bc:.1e}; min g {g_min:.1e}; min lambda {l_min:.1e}; |lambda g| {comp:.1e}; "
+          f"equilibrium {e_eq:.1e}")
+    assert n_closed >= 2 and m - n_closed >= 2 and e_eq <= 1e-10
+    assert e_st <= 1e-10 and e_bc == 0.0 and g_min >= -1e-12 and l_min >= -1e-12 and comp <= 1e-12
 
 
 # --------------------------------------------------------------------------------------------------------- ZC04
