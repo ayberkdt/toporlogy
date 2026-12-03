@@ -32,9 +32,12 @@ the slip increment Δs = s − s_prev) satisfies, besides the Signorini conditio
 semismooth Newton methods for frictional contact, no source read in this session): each pair is OPEN (λ = 0), STICK
 (g = 0, Δs = 0) or SLIP± (g = 0, λ_t = ±μ λ_n); with the signs fixed every iteration is one linear saddle solve,
 non-symmetric through the slip columns (general LU), constraint rows and multipliers scaled by c = max diag K_ff as
-above. Update with z = λ_t + c Δs and the bound μ(λ_n − c g): open if λ_n − c g ≤ 0, else stick if |z| ≤ bound, else
-slip with the sign of z; it stops when the sets repeat and raises :class:`ContactNotConverged` on a cycle, after
-``max_iter`` solves or on a singular system. No convergence proof is claimed (Coulomb friction is not a convex
+above. Update with z = λ_t + c_u Δs and the bound μ(λ_n − c_u g): open if λ_n − c_u g ≤ 0, else stick if |z| ≤ bound,
+else slip with the sign of z; it stops when the sets repeat. A fixed point satisfies the step conditions for any
+c_u > 0, so on a cycle the iteration restarts from all-stick with c_u reduced tenfold (c_u = c first; at most three
+restarts; ASM Z13b run 1 defect: with c_u = c the sets cycled on the first unloading step of the shear-lag strip, at
+the loaded end where a pair lifts off); it raises :class:`ContactNotConverged` on a fourth cycle, after ``max_iter``
+solves in total or on a singular system. No convergence proof is claimed (Coulomb friction is not a convex
 problem). 2-D only; μ = 0 reduces to the frictionless problem.
 
 Not provided: 3-D friction, regularised or velocity-dependent friction, mortar or node-to-segment discretisation,
@@ -245,6 +248,8 @@ def solve_friction(problem: ElasticProblem, f: np.ndarray, bc: Dirichlet, pairs:
     gc = Gn[:, c_dofs] @ Uc + g0
     sc = Gt @ up - Gt[:, c_dofs] @ Uc                       # Δs = 0  ⇔  Gt_f u_f = sc
     cpar = float(Kff.diagonal().max())
+    cu = cpar                                               # update parameter (reduced on a cycle, ASM Z13b run 1)
+    restarts = 0
     status = np.full(m, STICK, np.int64)
     seen: list[bytes] = []
     for it in range(1, max_iter + 1):
@@ -284,9 +289,9 @@ def solve_friction(problem: ElasticProblem, f: np.ndarray, bc: Dirichlet, pairs:
         g = Gn @ u + g0
         ds = Gt @ (u - up)
         new = np.full(m, OPEN, np.int64)
-        on = ln - cpar * g > 0.0
-        z = lt + cpar * ds
-        bound = mu * (ln - cpar * g)
+        on = ln - cu * g > 0.0
+        z = lt + cu * ds
+        bound = mu * (ln - cu * g)
         new[on & (np.abs(z) <= bound)] = STICK
         new[on & (np.abs(z) > bound) & (z > 0.0)] = SLIP_POS
         new[on & (np.abs(z) > bound) & (z <= 0.0)] = SLIP_NEG
@@ -296,6 +301,11 @@ def solve_friction(problem: ElasticProblem, f: np.ndarray, bc: Dirichlet, pairs:
             R[free] = 0.0
             return FrictionResult(u, ln, lt, g, ds, status.copy(), it, R, float(lt @ ds))
         if new.tobytes() in seen:
-            raise ContactNotConverged(f"solve_friction: the stick/slip sets cycle (solve {it})")
+            if restarts == 3:
+                raise ContactNotConverged(f"solve_friction: the stick/slip sets cycle (solve {it}, after 3 restarts)")
+            restarts += 1
+            cu *= 0.1
+            seen = []
+            new = np.full(m, STICK, np.int64)
         status = new
     raise ContactNotConverged(f"solve_friction: no fixed stick/slip sets after {max_iter} solves")
