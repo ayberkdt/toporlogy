@@ -209,7 +209,19 @@ def test_DF06_consistency_plastic_volume_change_and_refusals():
 
 
 # --------------------------------------------------------------------------------------------------------- DF07
+@pytest.mark.xfail(strict=True, reason="ASM D2b run 1, pre-registered check failed (test design): the reference "
+                   "brentq call used rtol = 4e-16, below scipy's minimum 4 eps = 8.9e-16, so it raised ValueError "
+                   "before any comparison; post hoc DF07b uses rtol = 1e-15 with the same thresholds")
 def test_DF07_homogeneous_fe_uniaxial_bar_against_stress_controlled_material_point():
+    fe_bar("DF07", 4e-16)
+
+
+def test_DF07b_post_hoc_fe_bar_with_a_valid_brentq_tolerance():
+    """Post hoc (ASM D2b run 1): DF07 with rtol = 1e-15 in the reference brentq; thresholds as preregistered."""
+    fe_bar("DF07b", 1e-15)
+
+
+def fe_bar(label: str, rtol: float) -> None:
     L = 2.0
     mesh = box(2, 1, 1, L, 1.0, 1.0)
     m = fgtn(0.02)
@@ -230,7 +242,7 @@ def test_DF07_homogeneous_fe_uniaxial_bar_against_stress_controlled_material_poi
         def lateral(lt, lam=lam, ref=ref):
             return float(m.update(np.diag([lam, lt, lt])[None], ref, REQ).diagnostics["kirchhoff"][0, 1, 1])
 
-        lt = brentq(lateral, 0.95, 1.0 + 1e-9, xtol=1e-16, rtol=4e-16)
+        lt = brentq(lateral, 0.95, 1.0 + 1e-9, xtol=1e-16, rtol=rtol)
         u_ref = m.update(np.diag([lam, lt, lt])[None], ref, REQ)
         ref = {kk: np.array(v) for kk, v in u_ref.trial_state.items()}
         t11 = float(u_ref.diagnostics["kirchhoff"][0, 0, 0])
@@ -239,7 +251,7 @@ def test_DF07_homogeneous_fe_uniaxial_bar_against_stress_controlled_material_poi
                     float(np.abs(S[:, 1:]).max()) * lam / S0)
         e_lt = max(e_lt, abs(1.0 + float(r.u[3 * top + 1]) - lt) / lt)
         e_f = max(e_f, float(np.abs(np.asarray(hp.store.committed["porosity"]) - float(ref["porosity"][0])).max()))
-    print(f"\nDF07 FE bar (H8 2 x 1 x 1, rollers), 25 steps to ln lambda = 0.05: tau11 and |S_other| vs stress-controlled "
+    print(f"\n{label} FE bar (H8 2 x 1 x 1, rollers), 25 steps to ln lambda = 0.05: tau11 and |S_other| vs stress-controlled "
           f"material point {worst:.1e} sigma_0; lateral stretch {e_lt:.1e}; porosity {e_f:.1e} (f end "
           f"{float(ref['porosity'][0]):.6f}, tau11 end {t11 / 1e6:.3f} MPa)")
     assert worst <= 1e-8 and e_lt <= 1e-10 and e_f <= 1e-10
