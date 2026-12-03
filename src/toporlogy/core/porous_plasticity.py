@@ -67,9 +67,19 @@ f − f_n = (1 − f) Δε_v + (f_N/2)(erf(u) − erf(u_n)), u = (ε̄ − ε_N)
 f* = f_c + κ(f − f_c) above, κ = (f_lim* − f_c)/(f_F − f_c), where f_lim* is the collapse porosity of Φ in f*
 (:func:`porosity_limit`; 1/q₁ for q₃ = q₁²), so the surface collapses at f = f_F and the admissible porosity is
 [0, f_F). The derivatives of Φ with respect to f pick up κ (piecewise constant; the kink at f_c is not smoothed).
-The fallback solve eliminates the growth law without the nucleation term, so with nucleation a failure of the
-primary solve is raised; with coalescence alone the fallback is unchanged (f* enters through Φ only). The tangent
+The fallback solve eliminates the growth law without the nucleation term, so it is used only without nucleation
+(with coalescence alone it is unchanged: f* enters through Φ only). When the primary solve fails with nucleation, or
+both solves fail with coalescence, a homotopy is used (diagnostic ``fallback_solve`` = 2): the primary system with the
+nucleation term scaled by λ and κ_λ = 1 + λ(κ − 1), solved from λ = 0 (growth only) to λ = 1 exactly, each solve
+started at the previous solution, the λ step doubled after a success and halved after a failure (smallest 2⁻¹²); the
+end point is the same backward Euler solution. In the primary Newton, a step that crosses the kink f = f_c is replaced
+by the step computed with the Jacobian of the side it lands on when that step lands on the same side. The tangent
 formula is unchanged (R₃ does not depend on the trial stress).
+
+Disclosed history (ASM D2c run 1, implementation defect): without these two devices the primary solve failed with
+nucleation under triaxial loading (DN04, DN05): with A ≈ 8 near ε_N the Newton iterates from (0, 0, f_n, ε̄_n)
+approached a fold where the Jacobian is singular with R ≠ 0, and with coalescence they chattered at f = f_c; in both
+cases a solution exists (continuation in f_N reaches it with a condition number of about 1.6e4).
 
 Not provided: finite-strain nucleation or coalescence (``FiniteGTNHencky`` is growth only), stress-controlled
 nucleation, a smoothed f*, temperature or rate dependence, kinematic hardening, Lemaitre damage, and any localisation
@@ -187,16 +197,21 @@ class GTN:
 
     def effective_porosity(self, f: np.ndarray) -> np.ndarray:
         """f*(f): f without coalescence; f_c + κ(f − f_c) above f_c with κ = (f_lim* − f_c)/(f_F − f_c)."""
-        f = np.asarray(f, float)
+        return self._fstar(np.asarray(f, float), 1.0)
+
+    def _kappa(self, lam: float) -> float:
+        return self.kappa if lam == 1.0 else 1.0 + lam * (self.kappa - 1.0)
+
+    def _fstar(self, f: np.ndarray, lam: float) -> np.ndarray:
         if self.coalescence is None:
             return f
         fc = self.coalescence[0]
-        return np.where(f > fc, fc + self.kappa * (f - fc), f)
+        return np.where(f > fc, fc + self._kappa(lam) * (f - fc), f)
 
-    def _dfstar(self, f: np.ndarray) -> np.ndarray | float:
+    def _dfstar(self, f: np.ndarray, lam: float) -> np.ndarray | float:
         if self.coalescence is None:
             return 1.0
-        return np.where(np.asarray(f, float) > self.coalescence[0], self.kappa, 1.0)
+        return np.where(np.asarray(f, float) > self.coalescence[0], self._kappa(lam), 1.0)
 
     def nucleated(self, ebar: np.ndarray, ebar_n: np.ndarray) -> np.ndarray:
         """Nucleated porosity between ε̄_n and ε̄: (f_N/2)(erf(u) − erf(u_n)), u = (ε̄ − ε_N)/(s_N √2); 0 without
@@ -215,9 +230,9 @@ class GTN:
         fN, eN, sN = self.nucleation
         return fN / (sN * _SQRT2PI) * np.exp(-0.5 * ((ebar - eN) / sN) ** 2)
 
-    def _absorbing(self, f_n: np.ndarray) -> np.ndarray:
-        """Points where f = 0 is absorbing: f_n < 1e-20 and no nucleation."""
-        if self.nucleation is not None:
+    def _absorbing(self, f_n: np.ndarray, lam: float = 1.0) -> np.ndarray:
+        """Points where f = 0 is absorbing: f_n < 1e-20 and no nucleation (or the homotopy at λ = 0)."""
+        if self.nucleation is not None and lam != 0.0:
             return np.zeros(np.shape(f_n), bool)
         return np.asarray(f_n) < _F_MIN
 
@@ -227,12 +242,13 @@ class GTN:
         fs = self.effective_porosity(f)
         return (q / sf) ** 2 + 2.0 * self.q1 * fs * np.cosh(1.5 * self.q2 * sm / sf) - (1.0 + self.q3 * fs * fs)
 
-    def _derivs(self, sm: np.ndarray, q: np.ndarray, f: np.ndarray, sf: np.ndarray) -> dict[str, np.ndarray]:
+    def _derivs(self, sm: np.ndarray, q: np.ndarray, f: np.ndarray, sf: np.ndarray, lam: float = 1.0,
+                fk: np.ndarray | None = None) -> dict[str, np.ndarray]:
         """Φ and its derivatives; "f", "mf" are derivatives with respect to the porosity f (chain rule through
-        f*(f)), all others use f*."""
+        f*(f), branch of the kink chosen by ``fk``, default f), all others use f*. ``lam``: homotopy parameter."""
         q1, q2, q3 = self.q1, self.q2, self.q3
-        fs = self.effective_porosity(f)
-        kap = self._dfstar(f)
+        fs = self._fstar(f, lam)
+        kap = self._dfstar(f if fk is None else fk, lam)
         b = 1.5 * q2 * sm / sf
         ch, sh = np.cosh(b), np.sinh(b)
         return {
@@ -257,21 +273,23 @@ class GTN:
 
     # ------------------------------------------------------------------------------------------------ local system
     def _system4(self, x: np.ndarray, sm_t: np.ndarray, q_t: np.ndarray, f_n: np.ndarray, e_n: np.ndarray,
-                hyd: np.ndarray, jac: bool = True) -> tuple[np.ndarray, np.ndarray | None, np.ndarray | None]:
+                hyd: np.ndarray, jac: bool = True, lam: float = 1.0, fk: np.ndarray | None = None
+                ) -> tuple[np.ndarray, np.ndarray | None, np.ndarray | None]:
         """Primary local system: residual (n, 4), Jacobian (n, 4, 4) and ∂R/∂(σ_m*, q*) (n, 4, 2) at
         x = (Δε_v, Δε_q, f, ε̄). At points with f_n < 1e-20 (absorbing zero porosity, no nucleation) R₁ → Δε_v and
-        R₃ → f."""
-        zf = self._absorbing(f_n)
+        R₃ → f. ``lam`` < 1: homotopy (nucleation scaled by λ, κ_λ = 1 + λ(κ − 1)); ``fk``: porosity that picks
+        the branch of the f* kink in the Jacobian (default f)."""
+        zf = self._absorbing(f_n, lam)
         a, b, f, e = x[:, 0], x[:, 1], x[:, 2], x[:, 3]
         K, G, H, s0 = self.K, self.G, self.H, self.s0
         sm = sm_t - K * a
         q = q_t - 3.0 * G * b
         sf = self.s0 + H * e
-        d = self._derivs(sm, q, f, sf)
+        d = self._derivs(sm, q, f, sf, lam, fk)
         R = np.empty((len(a), 4))
         R[:, 0] = np.where(hyd, b, np.where(zf, a, s0 * (a * d["q"] - b * d["m"])))
         R[:, 1] = d["phi"]
-        R[:, 2] = np.where(zf, f, f - f_n - (1.0 - f) * a - self.nucleated(e, e_n))
+        R[:, 2] = np.where(zf, f, f - f_n - (1.0 - f) * a - lam * self.nucleated(e, e_n))
         R[:, 3] = ((1.0 - f) * sf * (e - e_n) - sm * a - q * b) / s0
         if not jac:
             return R, None, None
@@ -287,7 +305,7 @@ class GTN:
         J[:, 2, 0] = np.where(zf, 0.0, -(1.0 - f))
         J[:, 2, 2] = np.where(zf, 1.0, 1.0 + a)
         if self.nucleation is not None:
-            J[:, 2, 3] = np.where(zf, 0.0, -self._nucleation_rate(e))
+            J[:, 2, 3] = np.where(zf, 0.0, -lam * self._nucleation_rate(e))
         J[:, 3, 0] = (-sm + K * a) / s0
         J[:, 3, 1] = (-q + 3.0 * G * b) / s0
         J[:, 3, 2] = -sf * (e - e_n) / s0
@@ -305,15 +323,18 @@ class GTN:
         return (np.all(np.isfinite(x), axis=1) & (x[:, 2] >= 0.0) & (x[:, 2] < self.f_lim)
                 & (q_t - 3.0 * self.G * x[:, 1] >= 0.0) & (x[:, 3] >= e_n))
 
-    def _solve4(self, sm_t: np.ndarray, q_t: np.ndarray, f_n: np.ndarray, e_n: np.ndarray, hyd: np.ndarray
-               ) -> tuple[np.ndarray, np.ndarray]:
+    def _solve4(self, sm_t: np.ndarray, q_t: np.ndarray, f_n: np.ndarray, e_n: np.ndarray, hyd: np.ndarray,
+                lam: float = 1.0, x0: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
         n = len(sm_t)
-        zf = self._absorbing(f_n)
-        x = np.column_stack([np.zeros(n), np.zeros(n), np.where(zf, 0.0, f_n), e_n])
+        zf = self._absorbing(f_n, lam)
+        if x0 is None:
+            x = np.column_stack([np.zeros(n), np.zeros(n), np.where(zf, 0.0, f_n), e_n])
+        else:
+            x = x0.copy()
         its = np.zeros(n)
         with np.errstate(over="ignore", invalid="ignore"):
             for k in range(self.local_max_iter + 1):
-                R, J, _ = self._system4(x, sm_t, q_t, f_n, e_n, hyd)
+                R, J, _ = self._system4(x, sm_t, q_t, f_n, e_n, hyd, lam=lam)
                 r = np.abs(R).max(axis=1)
                 if not np.all(np.isfinite(r)):
                     raise ReturnMappingFailure("GTN return mapping: non-finite residual (cosh overflow or invalid "
@@ -327,6 +348,19 @@ class GTN:
                 assert J is not None
                 A = np.flatnonzero(act)
                 dx = -np.linalg.solve(J[A], R[A][:, :, None])[:, :, 0]
+                if self.coalescence is not None:                 # a step across the f* kink takes the Jacobian
+                    fc = self.coalescence[0]                     # of the side it lands on if that side agrees
+                    fA = x[A, 2]
+                    below = fA <= fc
+                    X = np.flatnonzero(below != (fA + dx[:, 2] <= fc))
+                    if X.size:
+                        fk = np.where(below[X], np.nextafter(fc, np.inf), fc)
+                        J2 = self._system4(x[A[X]], sm_t[A[X]], q_t[A[X]], f_n[A[X]], e_n[A[X]], hyd[A[X]],
+                                           lam=lam, fk=fk)[1]
+                        assert J2 is not None
+                        dx2 = -np.linalg.solve(J2, R[A[X]][:, :, None])[:, :, 0]
+                        agree = (fA[X] + dx2[:, 2] <= fc) == (fA[X] + dx[X, 2] <= fc)
+                        dx[X[agree]] = dx2[agree]
                 zA = zf[A]
                 dx[zA, 0] = 0.0                                  # absorbing zero porosity: exactly 0, no
                 dx[zA, 2] = 0.0                                  # roundoff from the elimination
@@ -334,7 +368,7 @@ class GTN:
                 for _ in range(40):
                     xt = x[A] + t[:, None] * dx
                     ok = self._admissible4(xt, q_t[A], e_n[A])
-                    Rt = self._system4(xt, sm_t[A], q_t[A], f_n[A], e_n[A], hyd[A], jac=False)[0]
+                    Rt = self._system4(xt, sm_t[A], q_t[A], f_n[A], e_n[A], hyd[A], jac=False, lam=lam)[0]
                     rt = np.where(ok, np.abs(Rt).max(axis=1), np.inf)
                     good = rt < r[A] * (1.0 - 1e-4 * t) + 1e-300
                     if np.all(good):
@@ -346,6 +380,26 @@ class GTN:
                 x[A] = x[A] + t[:, None] * dx
                 its[A] += 1
         raise ReturnMappingFailure("GTN return mapping: unreachable")             # pragma: no cover
+
+    def _continuation(self, sm_t: np.ndarray, q_t: np.ndarray, f_n: np.ndarray, e_n: np.ndarray, hyd: np.ndarray
+                      ) -> tuple[np.ndarray, np.ndarray]:
+        """Homotopy for nucleation and coalescence: the primary system with the nucleation term scaled by λ and
+        κ_λ = 1 + λ(κ − 1), from λ = 0 (growth only) to λ = 1 exactly, each solve started at the previous solution;
+        the λ step doubles after a success and halves after a failure (smallest 2⁻¹²)."""
+        x, its = self._solve4(sm_t, q_t, f_n, e_n, hyd, lam=0.0)
+        lam, dlam = 0.0, 0.25
+        while lam < 1.0:
+            lt = min(1.0, lam + dlam)
+            try:
+                x, it = self._solve4(sm_t, q_t, f_n, e_n, hyd, lam=lt, x0=x)
+            except ReturnMappingFailure:
+                dlam *= 0.5
+                if dlam < 2.0 ** -12:
+                    raise
+                continue
+            its += it
+            lam, dlam = lt, min(1.0, 2.0 * dlam)
+        return x, its
 
     # fallback (reduced system with the growth law eliminated; module notes)
     @staticmethod
@@ -535,16 +589,24 @@ class GTN:
         if plastic.any():
             P = np.flatnonzero(plastic)
             args = (sm_t[P], q_t[P], f_n[P], e_n[P], hyd[P])
+            x: np.ndarray | None = None
             try:
                 x, its[P] = self._solve4(*args)
                 fallback = np.zeros(len(P))
             except ReturnMappingFailure:
-                if self.nucleation is not None:                     # the fallback eliminates the growth law
-                    raise                                           # without the nucleation term (module notes)
-                y, its[P] = self._solve(*args)
-                aP = self._system(y, *args, jac=False)[1]
-                x = np.column_stack([aP, y[:, 0], self._porosity(y[:, 1], f_n[P] < _F_MIN), y[:, 2]])
-                fallback = np.ones(len(P))
+                if self.nucleation is None:                         # the fallback eliminates the growth law
+                    try:                                            # without the nucleation term (module notes)
+                        y, its[P] = self._solve(*args)
+                        aP = self._system(y, *args, jac=False)[1]
+                        x = np.column_stack([aP, y[:, 0], self._porosity(y[:, 1], f_n[P] < _F_MIN), y[:, 2]])
+                        fallback = np.ones(len(P))
+                    except ReturnMappingFailure:
+                        if self.coalescence is None:
+                            raise
+                if x is None:
+                    x, its[P] = self._continuation(*args)
+                    fallback = np.full(len(P), 2.0)
+            assert x is not None
             fb[P] = fallback
             a[P], b[P], f[P], e[P] = x[:, 0], x[:, 1], x[:, 2], x[:, 3]
             if request.tangent:
