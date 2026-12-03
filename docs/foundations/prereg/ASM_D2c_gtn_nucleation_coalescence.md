@@ -100,3 +100,7 @@ model forms not checked against their sources. The local solve does not reach a 
 start at very high triaxiality from zero porosity (DN05 finding; with the D2b DF07b finding, large or unstable steps
 need a more robust local solve or substepping). Finite-strain nucleation and coalescence, the collapse at f → f_F,
 regularisation, FE use and D12 remain open.
+
+**Later** (ASM_D2f, `ba4a4c2`, log `docs/olcumler/asm_d2f_ilk_kosu.txt`): a last-resort multi-start search in the
+local solve reaches the DN05 nucleation_from_zero root; the strict xfail and its ledger entry were removed before that
+run, and the case passes (\|ℂ − ℂ_fd\|/max\|ℂ\| 1.3e-9). All other DN numbers are unchanged.

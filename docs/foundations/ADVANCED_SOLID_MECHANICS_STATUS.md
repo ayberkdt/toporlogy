@@ -58,7 +58,7 @@ reading `core/constitutive.py`, `core/viscoplastic.py`, `optimization/laminate_f
 
 ASM-1 tier first, smallest independently verifiable slices, each with its preregistration committed before its first
 test run (`docs/foundations/prereg/ASM_*.md`): H1 (with the applicable T0 checks), C1 + C2, D1, K1a (3-D Hashin), then
-Z1, L1/L2, F1 as time allows. Not attempted in this session (with reason): C3, D2 (depend on F1; H2 and F2 were done after F1 and FE-A); K1b/K1c
+Z1, L1/L2, F1 as time allows. Not attempted in this session (with reason): C3 (depends on F1; H2, F2 and the D2 slices D2–D2e were done after F1 and FE-A); K1b/K1c
 (Puck and LaRC05 need the full source texts, not read: BLOCKED; LaRC04 became possible when NASA/TM-2005-213530 was obtained and read, and was done after L1); K2–K4 (Z3 DCB with propagation under local separation control, Z3c; ENF as Z11b and MMB as Z12 were done after Z13), P2–P3 (P1, Z2, Z3, Z3c and the L2b J-integral were done after H2), L3–L4, X1–X2, M2–M3, I2–I3,
 N1–N2 (later tiers or dependencies).
 
@@ -90,13 +90,56 @@ N1–N2 (later tiers or dependencies).
 | Z13b 2-D node-to-node Coulomb friction, primal–dual active set with stick/slip sets | VERIFIED_SCOPE (matching flat interface, small displacement, linear elastic bulk, 2-D; large μ equals the unsplit body 2.2e-14; full slip λ_t = μλ_n exactly, \|R_x\| = μ\|R_y\| 9.7e-14; shear-lag strip: slip zone 0.90–0.975 of bar theory Q/(μp), trailing by one element, Σλ_t = −Q to 5e-14; load–unload cycle: 0 Coulomb violations, energy identity 1.8e-14, dissipation 1.6e-2 J/m, reverse slip on unloading, residual slip; μ = 0 equals Z13 7.8e-14; rigid translation 8.6e-11); run 1 found a stick/slip cycle, fixed by restarting with a tenfold smaller update parameter; run 2 test-design xfails ZF03 (half the pull applied, sign) and ZF04 (slip sign), post hoc ZF03b and ZF04b passed; no 3-D friction, convergence proof, regularised friction, mortar or finite sliding | Z13 | `prereg/ASM_Z13b_friction.md`, `fem/mesh/contact.py` (`solve_friction`, `tangent_operator`), `test_friction.py` (8 passed, 2 strict xfails test design) |
 | D2 slice: GTN porous plasticity at a material point, growth only (f* = f) | VERIFIED_SCOPE (yield function as written in the package; Gurson, Tvergaard–Needleman and Lemaitre texts not read; flow, growth, work equivalence, return mapping and tangent derived here; f = 0 equals Hill48 von Mises 1.7e-13; hydrostatic onset 1.3e-10 and growth against the scalar ODE, first order (1.000, 1.000); pure shear closed form 4e-16; consistency, normality, mass and work identities ≤ 1.5e-15 on a mixed path; tangent against finite differences ≤ 6e-9, non-symmetric); D12 triaxiality NOT VALIDATED (no data); no nucleation, coalescence, finite strain, FE run or regularisation | D1, C2 (reference) | `prereg/ASM_D2_gtn.md`, `core/porous_plasticity.py`, `test_gtn.py` (9 passed; re-run after the D2b local-solve changes, same numbers at `8dff169`) |
 | D2b: finite-strain GTN by the Hencky exponential map, growth only | VERIFIED_SCOPE (det Fp = Π exp(Δε_v), plastic volume change; f = 0 equals `FiniteJ2Hencky` 1.1e-13; hydrostatic and coaxial paths equal the small-strain GTN in log strain ≤ 1.9e-13; objectivity 6.7e-14; tangent against finite differences ≤ 2.9e-9; consistency 5.1e-15; homogeneous FE bar against a stress-controlled material point 2.6e-11 σ₀ (post hoc DF07c after two test-design xfails); porosity matches (1 − f₀)/(1 − f) = det Fp only to first order (−6.1e-5 recorded); the GTN local solve fails for some 5 % strain increments (large-increment robustness open); local-solve defects found in runs 1–3 fixed) | D2, F1 | `prereg/ASM_D2b_finite_gtn.md`, `core/finite_plasticity.py`, `test_finite_gtn.py` (9 passed, 2 xfailed) |
-| D2c: GTN nucleation (strain controlled) and coalescence (bilinear f*), material point | VERIFIED_SCOPE (Chu–Needleman and Tvergaard–Needleman texts not read, forms used as model choices; inactive options bitwise equal to the growth-only model; pure shear nucleation against a quadrature, first order (0.999, 1.000), nucleated porosity exact to 1e-16; hydrostatic coalescence branch against the scalar ODE, first order, σ_m = S(f*) 7.5e-16, crossing f_c 4.1e-5; identities ≤ 8.7e-15 on mixed and non-proportional paths; tangent ≤ 7.4e-9; local solve: homotopy fallback added after run 1; finding: no convergence at the first plastic step from f = 0 at triaxiality 4.33, where the solution lies far from the start (strict xfail, open)) | D2 | `prereg/ASM_D2c_gtn_nucleation_coalescence.md`, `core/porous_plasticity.py`, `test_gtn_nucleation_coalescence.py` (13 passed, 1 xfailed) |
+| D2c: GTN nucleation (strain controlled) and coalescence (bilinear f*), material point | VERIFIED_SCOPE (Chu–Needleman and Tvergaard–Needleman texts not read, forms used as model choices; inactive options bitwise equal to the growth-only model; pure shear nucleation against a quadrature, first order (0.999, 1.000), nucleated porosity exact to 1e-16; hydrostatic coalescence branch against the scalar ODE, first order, σ_m = S(f*) 7.5e-16, crossing f_c 4.1e-5; identities ≤ 8.7e-15 on mixed and non-proportional paths; tangent ≤ 7.4e-9; local solve: homotopy fallback added after run 1; finding: no convergence at the first plastic step from f = 0 at triaxiality 4.33, where the solution lies far from the start; resolved by D2f) | D2 | `prereg/ASM_D2c_gtn_nucleation_coalescence.md`, `core/porous_plasticity.py`, `test_gtn_nucleation_coalescence.py` (14 passed since D2f) |
 | D2d: finite-strain GTN with nucleation and coalescence (options passed through `FiniteGTNHencky`) | VERIFIED_SCOPE (reduction unchanged: coaxial path equals the small-strain GTN with the same options 9.2e-14, porosity 1.8e-15; objectivity 5.1e-13; tangent against finite differences ≤ 8.9e-10; Φ(τ, f*) 4.7e-15, det Fp ratio 3.6e-15, porosity identity with nucleation 3.5e-18; inactive coalescence bitwise equal; inactive nucleation bitwise until the porosity collapses, then 1.0e-13 because f = 0 is not absorbing with nucleation (DE01 test-design xfail, post hoc DE01b)) | D2b, D2c | `prereg/ASM_D2d_finite_gtn_nucleation_coalescence.md`, `core/finite_plasticity.py`, `test_finite_gtn_nucleation_coalescence.py` (7 passed, 1 xfailed) |
 | D2e: GTN with nucleation and coalescence in the small-strain FE history solver | VERIFIED_SCOPE (no code change; homogeneous H8 bar against a stress-controlled material point 9.5e-13 σ₀, porosity 1.2e-16, reaction 3.9e-13; clamped H8 6 × 2 × 2 bar: reaction balance 2.1e-11, porosity field 0.0209–0.0414, assembled tangent against finite differences 2.3e-10; finding: the `HistoryProblem` Newton diverges at a 1e-3 first step on the clamped bar (no line search; strict xfail, post hoc with 1e-4 steps)); no localisation or regularisation | D2c, FE (small strain) | `prereg/ASM_D2e_fea_gtn.md`, `test_fea_gtn.py` (2 passed, 1 xfailed) |
+| D2f: last-resort multi-start search in the GTN local solve | VERIFIED_SCOPE (pointwise chain, then hybr from a 200-start grid polished by the primary Newton, one distinct admissible root required; solves the D2c DN05 step, identities ≤ 5.3e-16, equal to an independent root; mixed batch bitwise equal to single-point updates; all earlier GTN measurements reproduced line for line; uniqueness only among the roots found, branch choice in unstable steps not claimed) | D2c | `prereg/ASM_D2f_gtn_search.md`, `core/porous_plasticity.py`, `test_gtn_search.py` (2 passed) |
 | K1a 3-D Hashin | BLOCKED (no 3-D source read; the TM gives plane stress only) | — | — |
 
 ## Current handoff
 
-- Actual HEAD / branch / dirty state: branch `claude/asm-1` from `e5daa52`; untracked `docs/olcumler/r01.py` is
-  unrelated user work and is not touched.
-- Next executable task: H1 (dependency T0 present at VERIFIED_SCOPE for kinematics, measures and spectral tools).
+Written 2026-12-03 at the end of the session (deadline 22:00 +0300), template of package file 18.
+
+- Actual HEAD / branch / dirty state: tested code at CODE_HEAD on `claude/asm-1` (N_COMMITS commits on `e5daa52` = `main`;
+  local only, not pushed, no PR); the handoff commit on top changes documentation and logs only. Untracked
+  `docs/olcumler/r01.py` is unrelated user work and was not touched.
+- Task ID and status (Task status table above): VERIFIED_SCOPE within the scope stated in each row: H1, C1, C2, D1,
+  Z1, L1, L2, K1c, F1, FE-A, F2 (rate part), H2, P1, Z2, Z3c, L2b, Z13, Z11b, Z13b, D2, D2b, D2c, D2d, D2e, D2f.
+  PARTIAL:
+  Z3, Z12. NOT MET (method failure, recorded): Z3b, Z11. BLOCKED: K1a (no 3-D source read). All other package tasks
+  NOT_STARTED.
+- Capability level: material points L1; uniform-bar, patch, DCB/ENF/MMB, contact and FE-history checks L2. No
+  experimental validation and no calibration to test data; D12 (GTN triaxiality against data) NOT VALIDATED.
+- Implemented paths (changed or new since `e5daa52`): `core/hyperelastic.py`, `core/cyclic_plasticity.py`,
+  `core/damage.py`, `core/cohesive.py`, `core/fatigue.py`, `core/larc04.py`, `core/finite_plasticity.py`,
+  `core/finite_viscoelastic.py`, `core/phase_field.py`, `core/porous_plasticity.py`, `fem/mesh/history.py`,
+  `fem/mesh/interface.py`, `fem/mesh/delamination.py`, `fem/mesh/jintegral.py`, `fem/mesh/contact.py`,
+  `fem/mesh/phase_field.py`, `references/_composites.py`. API baseline: `tests/toporlogy/test_api_surface.py`.
+  Late in the session: `GTN` gained `nucleation`, `coalescence`, `effective_porosity`, `nucleated` and a homotopy
+  fallback and a last-resort multi-start search; `FiniteGTNHencky` passes the two options through.
+- Source map and preregistration SHAs (each record committed before its first run): C1C2 `52a9bea`, D1 `8ff0606`,
+  D2 `b8fe765`, D2b `5f7f970`, D2c `e4d2429`, D2d `9709470`, D2e `0060538`, D2f `ba4a4c2`, F1 `3c0f401`, F2 `b7da634`, FE-A
+  `b7af50c`, H1 `e6d5123`, H2 `e1e4325`, K1c `6239a97`, L1 `be0ce56`, L2b `8acb792`, P1 `3d4791a`, Z1 `63b845a`, Z2
+  `c7feacb`, Z3 `85be831`, Z3b `72c31e0`, Z3c `2539186`, Z11 `5953b00`, Z11b `f302ee3`, Z12 `be3f502`, Z13 `0a9ce35`,
+  Z13b `4ec4634`. Sources not read are named in each record (Gurson, Tvergaard–Needleman, Chu–Needleman, Lemaitre,
+  the 3-D Hashin text, Puck, LaRC05 among them).
+- Run outputs: `docs/olcumler/asm_*` (first and latest run of each task; the exact command and HEAD are the first line
+  of each log, the exit code its last line). Final fast suite in a clean worktree at CODE_HEAD:
+  SUITE_LINE (log SUITE_LOG).
+- Failures: 26 strict xfails with ledger entries in `docs/vv_kutugu.json` point at ASM records (140 entries in all; 4
+  of the 26 are slow). Open in the GTN line: D2b DF07b (test design: the fixed bracket asks for a 5 % lateral jump,
+  where the local solve still fails), D2e DX02 (`HistoryProblem` Newton without line search diverges at a 1e-3
+  first step on the clamped GTN bar). The D2c DN05 finding was resolved by D2f (xfail removed). Implementation
+  defects found by runs and fixed are listed in each Result section (today: the Z13b friction solver; the GTN local
+  solve in D2b runs 1–3 and D2c run 1).
+- Resource budget / optional backends: none needed; the machine ran other jobs during the session, so timings in the
+  logs are not benchmarks.
+- Regression fingerprint and catalog: `_vv_layers.py --write` and `test_catalog_ledger.py --write` after each task;
+  guard tests (catalog_ledger, architecture, compatibility, api_surface, catalog: 142) pass at the handoff commit.
+- Next executable tasks (with dependency): GTN local solve for large increments (substepping, or a rule for several
+  roots beyond the D2f grid) to revisit DF07b; a line search or Dirichlet predictor in
+  `HistoryProblem` (DX02); localisation regularisation for GTN before any structural failure claim (package file 06);
+  Z12b variable-mode law and 3-D friction (after Z12, Z13b); F2 thermal part (needs sourced temperature cards); C3;
+  P2; FE08 mixed u–p before near-incompressible structural use; X1 crystal plasticity.
+- Deferred / owner decisions: push and PR (owner; the package says not to push or merge without authorization);
+  K1a, K1b and LaRC05 need the source texts; GTN parameter values for a real material need a source or data.

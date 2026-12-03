@@ -37,3 +37,20 @@ tests/toporlogy/test_fea_gtn.py -q -s -rfEX -p no:randomly -p no:cacheprovider`,
 Not claimed: that the grid finds every root or that the accepted root is the physically right branch when the local
 problem is unstable (it is the only one found); robustness for every large increment; cost (the search is slow and
 meant only for rare points).
+
+## Result
+
+The record was committed in `ba4a4c2` at 18:20:23 +0300, before the first run.
+
+**Run 1** (HEAD `ba4a4c2`, log `docs/olcumler/asm_d2f_ilk_kosu.txt`): **43 passed, 4 xfailed** (ASM_D2b DF07 and
+DF07b, ASM_D2d DE01 nucleation_far_beyond_path, ASM_D2e DX02), no change to code, tests or thresholds.
+
+| ID | Measured |
+|---|---|
+| DS01 | First plastic step 16 (σ_m*/q* = 4.33): `fallback_solve` 3; f 0.022408, ε̄ 0.009033; \|Φ\| 2.2e-16; normality 5.3e-16; mass identity 0; work identity 1.6e-18; equal to the independent `root` call (difference 0, residual there 2.2e-16) |
+| DS02 | Batch codes (0, 3), single-point codes 0 and 3; stress, tangent and state bitwise equal |
+| DS03 | All five files pass; ASM_D2c DN05 nucleation_from_zero now passes (plastic, f 0.025755, ε̄ 0.01791, \|ℂ − ℂ_fd\|/max\|ℂ\| 1.3e-9); every other measured line of the logs `asm_d2b_kosu4`, `asm_d2c_kosu3`, `asm_d2d_kosu2` and `asm_d2e_kosu2` is reproduced character for character (`comm` of the sorted measurement lines: no line only in the old logs); DF07b stays a strict xfail (its reference still fails with the fixed 0.95 bracket) |
+
+The ASM_D2c finding (DN05 nucleation_from_zero) is resolved by this record: the strict xfail and its ledger entry were
+removed in `ba4a4c2` before the run. Open: DF07b (5 % jumps from some states with the fixed bracket), DX02
+(`HistoryProblem` Newton), the uniqueness of roots beyond the grid, and the physical branch choice in unstable steps.
