@@ -26,6 +26,13 @@ increment D = q Δp − Δψ_h ≥ σ_y Δp ≥ 0. Scope: material point only �
 this repository (FE bridge = package task FE-A, not done); no plane stress, no kinematic hardening, no rate or
 temperature (F2), no substepping (a failed local solve raises, the committed state is never modified).
 
+Rate dependence (ASM F2, rate part; ``docs/foundations/prereg/ASM_F2_finite_perzyna.md``): the reduction uses only
+that the small-strain return is radial (plastic strain increment deviatoric and coaxial with the trial deviator at
+fixed pressure), so it holds unchanged for Perzyna overstress flow, Δp = (Δt/τ0)⟨f_{n+1}/σ_ref⟩^m:
+:class:`FinitePerzynaHencky` delegates to :class:`toporlogy.core.viscoplastic.Perzyna` the way :class:`FiniteJ2Hencky`
+delegates to ``PhysicalJ2`` (shared base ``_HenckyExponentialMap``). Temperature dependence and thermal expansion (the
+rest of F2) are not implemented.
+
 Constitutive contract (FE bridge, ASM task FE-A; ``docs/foundations/prereg/ASM_FEA_finite_history.md``):
 :func:`finite_history_evaluate` is the ``evaluate`` of a finite-strain history model written as
 ``update(F (n, 3, 3), committed, request) -> FiniteHistoryUpdate``. It returns the contract's finite measures, the
@@ -44,9 +51,10 @@ import numpy as np
 from toporlogy.core import tensor as T
 from toporlogy.core.constitutive import InadmissibleState, Kinematics, MaterialRequest, MaterialResponse
 from toporlogy.core.spectral import spectral_frechet, spectral_function
-from toporlogy.core.viscoplastic import PhysicalJ2
+from toporlogy.core.viscoplastic import Perzyna, PhysicalJ2
 
-__all__ = ["FiniteJ2Hencky", "FiniteHistoryUpdate", "finite_history_evaluate"]
+__all__ = ["FiniteJ2Hencky", "FinitePerzynaHencky", "FiniteHistoryUpdate", "finite_history_evaluate",
+           "log_frechet_tensor"]
 
 _EYE = np.eye(3)
 _SYM_BASIS = np.zeros((6, 3, 3))
@@ -69,7 +77,7 @@ class FiniteHistoryUpdate:
     dissipation: np.ndarray | None = None
 
 
-def _log_frechet4(A: np.ndarray) -> np.ndarray:
+def log_frechet_tensor(A: np.ndarray) -> np.ndarray:
     """𝕃_klmn with dlog(A)_kl = 𝕃_klmn dA_mn for symmetric dA (minor-symmetric in mn)."""
     n = len(A)
     L = np.empty((n, 3, 3, 3, 3))
@@ -82,24 +90,17 @@ def _log_frechet4(A: np.ndarray) -> np.ndarray:
     return L
 
 
-class FiniteJ2Hencky:
-    """Finite J2 plasticity, Hencky elasticity, exponential map (module notes). Parameters as
-    :class:`toporlogy.core.viscoplastic.PhysicalJ2`: bulk and shear modulus ``K``, ``G`` [Pa], ``yield_stress``,
-    ``hardening`` H, optional ``saturation_stress`` σ_∞ and ``saturation_rate`` δ. State: ``Fp`` (n, 3, 3), ``p``
-    (n,)."""
+class _HenckyExponentialMap:
+    """Shared update of the isotropic Hencky / exponential-map laws (module notes): ``small`` is a small-strain
+    radial-return model (``update(eps, {"plastic_strain", "alpha"}, request)``) whose plastic strain increment is
+    deviatoric and coaxial with the trial deviator, so that εe_{n+1} = εe_tr − Δεp holds exactly in the log strain."""
 
-    name = "finite_j2_hencky"
+    name = "hencky_exponential_map"
     kinematics = "finite"
     conservative = False
     physical = True
     state_fields: tuple[str, ...] = ("Fp", "p")
-
-    def __init__(self, K: float, G: float, yield_stress: float, hardening: float = 0.0,
-                 saturation_stress: float | None = None, saturation_rate: float = 0.0, local_tol: float = 1e-13,
-                 local_max_iter: int = 50) -> None:
-        self.small = PhysicalJ2(K, G, yield_stress, hardening, saturation_stress, saturation_rate, local_tol,
-                                local_max_iter)
-        self.K, self.G = self.small.K, self.small.G
+    small: Any
 
     def initial_state(self, n: int) -> dict[str, np.ndarray]:
         return {"Fp": np.broadcast_to(_EYE, (n, 3, 3)).copy(), "p": np.zeros(n)}
@@ -133,7 +134,8 @@ class FiniteJ2Hencky:
         be_tr = 0.5 * (be_tr + np.swapaxes(be_tr, 1, 2))
         eps_tr = 0.5 * spectral_function(be_tr, "log")
         zero = {"plastic_strain": np.zeros((n, 3, 3)), "alpha": p_n}
-        ss = self.small.update(eps_tr, zero, MaterialRequest(energy=bool(req.energy), tangent=bool(req.tangent)))
+        ss = self.small.update(eps_tr, zero, MaterialRequest(energy=bool(req.energy), tangent=bool(req.tangent),
+                                                             step=req.step))
         tau = ss.stress
         dep = ss.trial_state["plastic_strain"]                       # Δγ n̂ (spatial, deviatoric, = √(3/2)Δp n̂/…)
         p_new = ss.trial_state["alpha"]
@@ -148,7 +150,7 @@ class FiniteJ2Hencky:
         if req.tangent:
             assert ss.tangent is not None
             D4 = T.stiffness_to_tensor(ss.tangent)                   # dτ_ij = D_ijkl dε_kl
-            L4 = _log_frechet4(be_tr)
+            L4 = log_frechet_tensor(be_tr)
             Y = np.linalg.solve(Fp_n, np.swapaxes(Fp_inv, 1, 2)) @ np.swapaxes(F, 1, 2)   # Cp⁻¹ Fᵀ
             # dbe_mn/dF_ab = δ_ma Y_bn + Y_bm δ_na
             Gm = np.einsum("nijkl,nklmq->nijmq", D4, L4)             # D : 𝕃
@@ -158,11 +160,42 @@ class FiniteJ2Hencky:
                  - np.einsum("nik,nbk,nJa->niJab", tau, Finv, Finv))
         dp = p_new - p_n
         q = np.sqrt(1.5) * np.sqrt(np.einsum("nij,nij->n", T.deviator(tau), T.deviator(tau)))
-        diag = {"kirchhoff": tau, "cauchy": tau / J[:, None, None], "equivalent_stress": q, "delta_p": dp,
-                "plastic": ss.diagnostics["plastic"], "yield_residual": ss.diagnostics["yield_residual"],
-                "local_iterations": ss.diagnostics["local_iterations"], "det_Fp": np.linalg.det(Fp_new),
-                "log_strain_elastic": eps_tr - dep}
+        diag = {k: v for k, v in ss.diagnostics.items() if np.ndim(v) == 1}     # plastic, yield_residual, …
+        diag.update({"kirchhoff": tau, "cauchy": tau / J[:, None, None], "equivalent_stress": q, "delta_p": dp,
+                     "det_Fp": np.linalg.det(Fp_new), "log_strain_elastic": eps_tr - dep})
         return FiniteHistoryUpdate(P, A, {"Fp": Fp_new, "p": p_new}, diag, ss.energy, ss.dissipation)
+
+
+class FiniteJ2Hencky(_HenckyExponentialMap):
+    """Finite J2 plasticity, Hencky elasticity, exponential map (module notes). Parameters as
+    :class:`toporlogy.core.viscoplastic.PhysicalJ2`: bulk and shear modulus ``K``, ``G`` [Pa], ``yield_stress``,
+    ``hardening`` H, optional ``saturation_stress`` σ_∞ and ``saturation_rate`` δ. State: ``Fp`` (n, 3, 3), ``p``
+    (n,)."""
+
+    name = "finite_j2_hencky"
+
+    def __init__(self, K: float, G: float, yield_stress: float, hardening: float = 0.0,
+                 saturation_stress: float | None = None, saturation_rate: float = 0.0, local_tol: float = 1e-13,
+                 local_max_iter: int = 50) -> None:
+        self.small = PhysicalJ2(K, G, yield_stress, hardening, saturation_stress, saturation_rate, local_tol,
+                                local_max_iter)
+        self.K, self.G = self.small.K, self.small.G
+
+
+class FinitePerzynaHencky(_HenckyExponentialMap):
+    """Finite Perzyna overstress viscoplasticity, Hencky elasticity, exponential map (ASM F2, rate part; module
+    notes): Δγ = Δp = (Δt/τ0) ⟨f_{n+1}/σ_ref⟩^m with f = q − (σ_y + H p) of the Mandel stress, backward Euler. The
+    return is that of :class:`toporlogy.core.viscoplastic.Perzyna` (VERIFIED_SCOPE, same parameters: ``K``, ``G``,
+    ``yield_stress``, ``hardening`` H, ``tau0`` [s], ``sigma_ref`` [Pa], ``m``) in (½ ln be_tr, τ). Needs the
+    physical time step ``request.step`` (Δt = 0: elastic probe, no flow). No temperature dependence (the F2 thermal
+    part is not implemented). State: ``Fp`` (n, 3, 3), ``p`` (n,)."""
+
+    name = "finite_perzyna_hencky"
+
+    def __init__(self, K: float, G: float, yield_stress: float, hardening: float, tau0: float, sigma_ref: float,
+                 m: float, local_tol: float = 1e-14, local_max_iter: int = 200) -> None:
+        self.small = Perzyna(K, G, yield_stress, hardening, tau0, sigma_ref, m, local_tol, local_max_iter)
+        self.K, self.G = self.small.K, self.small.G
 
 
 _IP2 = np.array([0, 1, 5])
