@@ -240,6 +240,9 @@ class GTN:
                 assert J is not None
                 A = np.flatnonzero(act)
                 dx = -np.linalg.solve(J[A], R[A][:, :, None])[:, :, 0]
+                zA = f_n[A] < _F_MIN
+                dx[zA, 0] = 0.0                                  # absorbing zero porosity: exactly 0, no
+                dx[zA, 2] = 0.0                                  # roundoff from the elimination
                 t: np.ndarray = np.ones(len(A))
                 for _ in range(40):
                     xt = x[A] + t[:, None] * dx
@@ -460,6 +463,7 @@ class GTN:
                 _, J, D = self._system4(x, *args)
                 assert J is not None and D is not None
                 c = -np.linalg.solve(J, D)                                               # (p, 4, 2)
+                c[f_n[P] < _F_MIN, 0] = 0.0
                 NP = N[P]
                 qP = q_t[P] - 3.0 * G * b[P]
                 outer = lambda A, B: np.einsum("nij,nkl->nijkl", A, B)                  # noqa: E731
