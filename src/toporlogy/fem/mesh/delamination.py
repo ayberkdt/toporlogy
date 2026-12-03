@@ -47,6 +47,24 @@ each Newton iteration, the residual stalling at 3e-3 of the force scale); the EN
 ``CohesiveLaw(normal_tie=True)`` (ASM Z11b; ``docs/foundations/prereg/ASM_Z11b_enf_tie.md``), a linear frictionless
 normal tie on the whole interface, valid while its tension stays negligible (checked by the caller).
 
+MMB (ASM Z12; ``docs/foundations/prereg/ASM_Z12_mmb.md``). Mixed-mode bending of the same two-arm specimen, span
+2L = ``spec.length``, precrack 0 ≤ x < a₀ < L with free faces (interface on the faces with x ≥ a₀ only, as the DCB).
+A rigid lever is represented by its force pattern: the external force is P g with g = +α on u_y at the tab node
+(0, 3h/2) of the upper arm and −1 on u_y at the saddle node (L, 2h); the supports hold u_y = 0 at (0, h/2) and (2L, 0)
+and u_x = 0 at the saddle. The lever displacement Δ = g · u is work-conjugate to P, so the external work is ∫P dΔ
+(trapezoidal) and the mode ratio of the loads is fixed by α (α = c/(c + L) for a lever arm c). The tab load splits into
+an opening pair of (α − ¼)P and a symmetric part, so 1/4 < α < 1 is required (positive opening share). Newton runs
+on (u_free, P) with one linear constraint b · u = target, solved as the augmented system [[K_ff, −g_f], [b_f, 0]] by
+a general LU: b = g gives lever control (:func:`lever_control`, Δ prescribed, halving as :func:`opening_control`),
+b = the normal-separation row of the leading point gives local separation control (:func:`lever_separation_control`,
+as ASM Z3c, P and Δ unknown); :func:`propagate_mmb` switches from the first to the second at the first rejection. LEFM
+reference: G = P²/(2b) dC/da from the lever compliance of the same discretisation (:func:`mmb_compliance`, undamaged
+interface for x ≥ a, free faces; it also returns the smallest precrack opening, which must be positive for the free
+crack assumption), and the mode partition B = G_II/G = K_II²/(K_I² + K_II²) from the interaction integral of ASM L2b
+on a monolithic mesh with a traction-free crack (:func:`mmb_mode_mix`); G_c(B) is the law's BK toughness and
+P = √(2 b G_c(B(a)) / C′), Δ = C P (:func:`lefm_curve` with one G_c per crack length). Simple beam theory gives
+G_I/G_II = (4/3)(4α − 1)² (:func:`mmb_beam_mode_ratio`, from memory, comparison only).
+
 Crack metrics per accepted step from the interface quadrature points: a_sep = largest x with damage 1 (a₀ if none),
 a_dam = largest x with damage > 0 (a₀ if none), separated and damaged interface areas Σ dA, cumulative dissipation
 (sum of the step dissipations) and external work by the trapezoidal rule over the prescribed DOFs.
@@ -68,13 +86,15 @@ import scipy.sparse as sp
 from toporlogy.core.cohesive import CohesiveLaw
 from toporlogy.fem.mesh.history import StepRejected
 from toporlogy.fem.mesh.interface import CohesiveProblem, CohesiveStep, InterfaceElements, SplitMesh, split_mesh
+from toporlogy.fem.mesh.jintegral import crack_mesh, domain_integrals
 from toporlogy.fem.mesh.linear import Factorization
 from toporlogy.fem.mesh.mesh import rectangle
-from toporlogy.fem.mesh.problem import ElasticProblem
+from toporlogy.fem.mesh.problem import Dirichlet, ElasticProblem
 
 __all__ = ["DCB", "DCBModel", "DCBPath", "beam_theory_compliance", "dcb_model", "enf_beam_compliance",
-           "enf_compliance", "enf_model", "lefm_compliance",
-           "lefm_curve", "opening_control", "propagate_delamination", "separation_control"]
+           "enf_compliance", "enf_model", "lefm_compliance", "lefm_curve", "lever_control",
+           "lever_separation_control", "MMBModel", "mmb_beam_mode_ratio", "mmb_compliance", "mmb_mode_mix",
+           "mmb_model", "opening_control", "propagate_delamination", "propagate_mmb", "separation_control"]
 
 
 FACTORS = np.array([0.5, -0.5, 0.0, 0.0])                               # multipliers of Δ on the prescribed DOFs
@@ -492,9 +512,10 @@ def enf_beam_compliance(spec: DCB, cracks, E_prime: float) -> np.ndarray:
     return (2.0 * L ** 3 + 3.0 * a ** 3) / (8.0 * E_prime * spec.width * spec.arm ** 3)
 
 
-def lefm_curve(cracks, compliance, G_c: float, width: float) -> dict[str, np.ndarray]:
+def lefm_curve(cracks, compliance, G_c, width: float) -> dict[str, np.ndarray]:
     """LEFM propagation curve from C(a) on a uniform crack grid: interior points a_i with C′ = (C_{i+1} − C_{i−1}) /
-    (a_{i+1} − a_{i−1}), P = √(2 b G_c / C′), Δ = C P. Raises ValueError if C′ ≤ 0 or the grid is not uniform."""
+    (a_{i+1} − a_{i−1}), P = √(2 b G_c / C′), Δ = C P; ``G_c`` a number or one value per crack length (mixed mode,
+    ASM Z12). Raises ValueError if C′ ≤ 0 or the grid is not uniform."""
     a = np.asarray(cracks, float)
     C = np.asarray(compliance, float)
     if a.ndim != 1 or a.shape != C.shape or len(a) < 3:
@@ -505,7 +526,10 @@ def lefm_curve(cracks, compliance, G_c: float, width: float) -> dict[str, np.nda
     dC = (C[2:] - C[:-2]) / (a[2:] - a[:-2])
     if np.any(dC <= 0.0):
         raise ValueError("lefm_curve: compliance must increase with crack length")
-    P = np.sqrt(2.0 * width * G_c / dC)
+    Gc = np.asarray(G_c, float)
+    if Gc.ndim and Gc.shape != a.shape:
+        raise ValueError("lefm_curve: G_c must be a number or match the crack lengths")
+    P = np.sqrt(2.0 * width * (Gc[1:-1] if Gc.ndim else Gc) / dC)
     return {"a": a[1:-1], "C": C[1:-1], "dCda": dC, "load": P, "opening": C[1:-1] * P}
 
 
@@ -513,3 +537,302 @@ def beam_theory_compliance(spec: DCB, cracks, E_prime: float) -> np.ndarray:
     """Simple beam theory C = 8 a³ / (E′ b h³) (module notes; comparison only)."""
     a = np.asarray(cracks, float)
     return 8.0 * a**3 / (E_prime * spec.width * spec.arm**3)
+
+
+# ---------------------------------------------------------------------------------------------------------- MMB
+@dataclass
+class MMBModel:
+    """A meshed mixed-mode bending specimen (ASM Z12, :func:`mmb_model`): split mesh, interface (bonded faces only),
+    cohesive problem, support DOFs (held at zero: lower-left u_y, saddle u_x, right u_y), force pattern g (ndof,)
+    (+α on the tab u_y, −1 on the saddle u_y; the external force is P g and the lever displacement Δ = g · u), tab
+    weight α, interface point x."""
+
+    spec: DCB
+    alpha: float
+    split: SplitMesh
+    interface: InterfaceElements
+    problem: CohesiveProblem
+    supports: np.ndarray
+    pattern: np.ndarray
+    point_x: np.ndarray
+    crack: float
+
+
+def _mmb_nodes(points: np.ndarray, spec: DCB, tol: float) -> tuple[int, int, int, int]:
+    L2, h = spec.length, spec.arm
+
+    def unique(x: float, y: float) -> int:
+        hit = np.flatnonzero((np.abs(points[:, 0] - x) <= tol * L2) & (np.abs(points[:, 1] - y) <= tol * L2))
+        if len(hit) != 1:
+            raise ValueError(f"MMB: no unique mesh node at ({x}, {y}); use an even nx and an even node count per arm")
+        return int(hit[0])
+
+    return unique(0.0, 1.5 * h), unique(0.0, 0.5 * h), unique(0.5 * L2, 2.0 * h), unique(L2, 0.0)
+
+
+def _mmb_check(spec: DCB, alpha: float) -> None:
+    if not 0.0 < spec.a0 < 0.5 * spec.length:
+        raise ValueError("MMB: need 0 < a0 < L (half the span)")
+    if not 0.25 < alpha < 1.0:
+        raise ValueError("MMB: need 1/4 < alpha < 1 (opening-mode share of the tab load positive)")
+
+
+def _mmb_bc(ndof: int, nodes: tuple[int, int, int, int], alpha: float) -> tuple[np.ndarray, np.ndarray]:
+    tab, low, sad, right = nodes
+    supports = np.array([2 * low + 1, 2 * sad, 2 * right + 1], np.int64)
+    g = np.zeros(ndof)
+    g[2 * tab + 1] = alpha
+    g[2 * sad + 1] = -1.0
+    return supports, g
+
+
+def mmb_model(spec: DCB, D: np.ndarray, law: CohesiveLaw, nx: int, ny_arm: int, alpha: float, element: str = "Q9",
+              tol: float = 1e-9) -> MMBModel:
+    """Mixed-mode bending (ASM Z12, module notes): span ``spec.length`` (2L); tab load +αP (u_y) at (0, 3h/2) on the
+    upper arm, saddle load −P (u_y) at (L, 2h); supports u_y = 0 at (0, h/2) and (2L, 0), u_x = 0 at the saddle;
+    interface on the faces with x ≥ a₀ (free precrack faces, no contact). Raises ValueError unless 0 < a₀ < L and
+    1/4 < α < 1."""
+    _mmb_check(spec, alpha)
+    sm = _split(spec, nx, ny_arm, element)
+    keep = _bonded(sm, spec, spec.a0, tol)
+    it = InterfaceElements(sm.mesh, sm.minus_faces[keep], sm.plus_faces[keep], sm.minus_centroids[keep],
+                           sm.plus_centroids[keep], thickness=spec.width)
+    cp = CohesiveProblem(sm.mesh, D, it, law, thickness=spec.width)
+    supports, g = _mmb_bc(cp.ndof, _mmb_nodes(sm.mesh.points, spec, tol), alpha)
+    return MMBModel(spec, float(alpha), sm, it, cp, supports, g, it.x[..., 0].reshape(-1).copy(), spec.a0)
+
+
+def _record_lever(path: DCBPath, model: MMBModel, r: CohesiveStep, delta: float, P: float) -> None:
+    dA = model.interface.dA.reshape(-1)
+    d_prev = path.opening[-1] if path.opening else 0.0
+    p_prev = path.load[-1] if path.load else 0.0
+    w0 = path.work[-1] if path.work else 0.0
+    path.work.append(w0 + 0.5 * (P + p_prev) * (delta - d_prev))
+    d0 = path.dissipation[-1] if path.dissipation else 0.0
+    path.dissipation.append(d0 + r.dissipation)
+    path.dissipation_exact.append(float(model.problem.law.cumulative_dissipation(model.problem.state) @ dA))
+    path.opening.append(float(delta))
+    path.load.append(float(P))
+    path.bulk_energy.append(r.bulk_energy)
+    path.interface_energy.append(r.interface_energy)
+    sep = r.damage >= 1.0
+    dam = r.damage > 0.0
+    a0 = model.crack
+    path.a_sep.append(float(model.point_x[sep].max()) if np.any(sep) else a0)
+    path.a_dam.append(float(model.point_x[dam].max()) if np.any(dam) else a0)
+    path.area_sep.append(float(dA[sep].sum()))
+    path.area_dam.append(float(dA[dam].sum()))
+    path.iterations.append(int(r.iterations))
+    path.reactions.append(r.reactions[model.supports].tolist())
+
+
+def _lever_step(model: MMBModel, free: np.ndarray, P0: float, brow: np.ndarray, target: float, tol: float,
+                max_iter: int) -> tuple[CohesiveStep, float, float] | None:
+    """One step of the force pattern P g with the linear constraint brow · u = target (brow = g: lever control;
+    a separation row: local separation control), P unknown (module notes); commits and returns (step, Δ = g · u, P),
+    or returns None with nothing committed."""
+    cp, g = model.problem, model.pattern
+    it = cp.interface
+    bf = sp.csr_matrix(brow[free].reshape(1, -1))
+    gf = sp.csr_matrix(-g[free].reshape(-1, 1))
+    fixed = np.zeros(cp.ndof, bool)
+    fixed[model.supports] = True
+    u = cp.u.copy()
+    P = P0
+    scale = 0.0
+    ctol = 1e-9 * abs(target) if target != 0.0 else 0.0
+    for k in range(max_iter + 1):
+        fi, Ki, upd = it.assemble(cp.law, u, cp.state, tangent=True)
+        fb = cp.Kb @ u
+        fint = fb + fi
+        rf = (fint - P * g)[free]
+        c = float(brow @ u) - target
+        scale = max(scale, float(np.abs(fb).max()), float(np.abs(fi).max()), abs(P) * float(np.abs(g).max()))
+        if float(np.abs(rf).max()) <= tol * scale and abs(c) <= ctol:
+            cp.u = u
+            cp.state = {key: np.array(v, float) for key, v in upd.trial_state.items()}
+            dA = it.dA.reshape(-1)
+            step = CohesiveStep(u.copy(), fint * fixed, upd.traction.copy(), it.separations(u),
+                                np.array(cp.state["damage"]), 0.5 * float(u @ fb), float(np.sum(upd.energy * dA)),
+                                float(np.sum(upd.dissipation * dA)), k)
+            return step, float(g @ u), P
+        if k == max_iter:
+            return None
+        assert Ki is not None
+        K = (cp.Kb + Ki).tocsr()
+        A = sp.bmat([[K[free][:, free], gf], [bf, None]]).tocsr()
+        try:
+            x = Factorization(A, "general").solve(-np.append(rf, c))
+        except RuntimeError:
+            return None
+        if not np.all(np.isfinite(x)):
+            return None
+        u = u.copy()
+        u[free] += x[:-1]
+        P += float(x[-1])
+    return None
+
+
+def _free(model: MMBModel) -> np.ndarray:
+    fixed = np.zeros(model.problem.ndof, bool)
+    fixed[model.supports] = True
+    return np.flatnonzero(~fixed)
+
+
+def lever_control(model: MMBModel, levers, tol: float = 1e-9, max_iter: int = 30, max_cuts: int = 10,
+                  path: DCBPath | None = None) -> DCBPath:
+    """Step the lever displacement Δ = g · u through ``levers`` with P unknown (module notes), halving like
+    :func:`opening_control`; records ``rejected`` at the first lever displacement not reached."""
+    path = DCBPath() if path is None else path
+    free = _free(model)
+    cur = path.opening[-1] if path.opening else 0.0
+    for target in levers:
+        target = float(target)
+        size = target - cur
+        depth = cuts = 0
+        while cur != target:
+            d = target if abs(target - cur) <= abs(size) * (1.0 + 1e-12) else cur + size
+            out = _lever_step(model, free, path.load[-1] if path.load else 0.0, model.pattern, d, tol, max_iter)
+            if out is None:
+                cuts += 1
+                depth += 1
+                if depth > max_cuts:
+                    path.cuts.append(cuts)
+                    path.rejected = target
+                    return path
+                size *= 0.5
+                continue
+            r, _, P = out
+            _record_lever(path, model, r, d, P)
+            cur = d
+        path.cuts.append(cuts)
+    return path
+
+
+def lever_separation_control(model: MMBModel, lever_max: float, increment: float, tol: float = 1e-9,
+                             max_iter: int = 30, max_cuts: int = 8, max_steps: int = 5000,
+                             path: DCBPath | None = None) -> DCBPath:
+    """Continue with the normal separation of the leading interface point (largest normal separation among the points
+    with damage < 1) prescribed per step, P and Δ unknown (module notes), until Δ reaches ``lever_max`` or
+    ``max_steps`` steps were taken; halving and records as :func:`separation_control`."""
+    if not increment > 0.0:
+        raise ValueError("lever_separation_control: increment must be positive")
+    path = DCBPath() if path is None else path
+    cp, it = model.problem, model.interface
+    free = _free(model)
+    steps = 0
+    while (path.opening[-1] if path.opening else 0.0) < lever_max and steps < max_steps:
+        d0 = path.opening[-1] if path.opening else 0.0
+        cand = np.flatnonzero(cp.state["damage"] < 1.0)
+        if cand.size == 0:
+            path.rejected = d0
+            return path
+        sep = it.separations(cp.u)[:, 0]
+        j = int(cand[np.argmax(sep[cand])])
+        fj, qj = divmod(j, it.nq)
+        brow = np.zeros(cp.ndof)
+        np.add.at(brow, it.dofs[fj], it.B[fj, qj, 0])
+        h = float(increment)
+        out = None
+        cuts = 0
+        while out is None:
+            target = float(sep[j]) + h
+            out = _lever_step(model, free, path.load[-1] if path.load else 0.0, brow, target, tol, max_iter)
+            if out is None:
+                cuts += 1
+                if cuts > max_cuts:
+                    path.cuts.append(cuts)
+                    path.rejected = d0
+                    return path
+                h *= 0.5
+        r, d, P = out
+        _record_lever(path, model, r, d, P)
+        path.cuts.append(cuts)
+        path.control.append((j, target))
+        steps += 1
+    return path
+
+
+def propagate_mmb(model: MMBModel, levers, lever_max: float, increment: float, tol: float = 1e-9, max_iter: int = 30,
+                  max_cuts: int = 10, sep_cuts: int = 8, max_steps: int = 5000) -> DCBPath:
+    """Lever control through ``levers`` until the first lever displacement that cannot be reached, then local
+    separation control to ``lever_max`` (as :func:`propagate_delamination`)."""
+    path = lever_control(model, levers, tol=tol, max_iter=max_iter, max_cuts=max_cuts)
+    if path.rejected is None:
+        return path
+    path.rejected = None
+    path.switch = len(path.opening)
+    return lever_separation_control(model, lever_max, increment, tol=tol, max_iter=max_iter, max_cuts=sep_cuts,
+                                    max_steps=max_steps, path=path)
+
+
+def mmb_compliance(spec: DCB, D: np.ndarray, law: CohesiveLaw, nx: int, ny_arm: int, alpha: float, cracks,
+                   element: str = "Q9", tol: float = 1e-9) -> dict[str, np.ndarray]:
+    """LEFM reference on the same discretisation (module notes): per crack length (on face boundaries), one linear
+    solve with the undamaged interface on the faces with x ≥ a and P = 1; returns the lever compliance C = g · u
+    (m/N) and the smallest normal opening of the precrack node pairs with x < a (m/N; positive = open faces, as the
+    free precrack assumes)."""
+    _mmb_check(DCB(spec.length, spec.arm, float(np.min(cracks)), spec.width), alpha)
+    if float(np.max(cracks)) >= 0.5 * spec.length:
+        raise ValueError("MMB: crack lengths must lie in (0, L)")
+    sm = _split(spec, nx, ny_arm, element)
+    Kb = ElasticProblem(sm.mesh, D, thickness=spec.width).K
+    ndof = sm.mesh.n_nodes * 2
+    supports, g = _mmb_bc(ndof, _mmb_nodes(sm.mesh.points, spec, tol), alpha)
+    fixed = np.zeros(ndof, bool)
+    fixed[supports] = True
+    free = np.flatnonzero(~fixed)
+    P = sm.mesh.points
+    mf, pf = np.asarray(sm.minus_faces).ravel(), np.asarray(sm.plus_faces).ravel()
+    C, gap = [], []
+    for a in np.asarray(cracks, float):
+        keep = _bonded(sm, spec, float(a), tol)
+        it = InterfaceElements(sm.mesh, sm.minus_faces[keep], sm.plus_faces[keep], sm.minus_centroids[keep],
+                               sm.plus_centroids[keep], thickness=spec.width)
+        _, Ki, _ = it.assemble(law, np.zeros(ndof), law.initial_state(it.nf * it.nq))
+        assert Ki is not None
+        K = (Kb + Ki).tocsr()
+        u = np.zeros(ndof)
+        u[free] = Factorization(K[free][:, free], "symmetric_indefinite").solve(g[free])
+        C.append(float(g @ u))
+        pre = P[mf, 0] < a - tol * spec.length
+        gap.append(float((u[2 * pf[pre] + 1] - u[2 * mf[pre] + 1]).min()))
+    return {"C": np.asarray(C), "gap_min": np.asarray(gap)}
+
+
+def mmb_mode_mix(spec: DCB, D: np.ndarray, E: float, nu: float, plane: str, alpha: float, nx: int, ny_arm: int,
+                 cracks, r_in: float, r_out: float, element: str = "Q9", tol: float = 1e-9) -> dict[str, np.ndarray]:
+    """Mode partition of the LEFM reference (module notes): per crack length, a monolithic mesh with a traction-free
+    crack along y = h for x < a (:func:`toporlogy.fem.mesh.jintegral.crack_mesh`), the MMB supports and P = 1;
+    returns J, K_I, K_II from the domain and interaction integrals (ASM L2b) with the plateau weight (r_in, r_out)
+    around (a, h), B = K_II²/(K_I² + K_II²) (= G_II/G), the lever compliance C = g · u of this mesh and the smallest
+    crack-face opening (m/N)."""
+    _mmb_check(DCB(spec.length, spec.arm, float(np.min(cracks)), spec.width), alpha)
+    if float(np.max(cracks)) + r_out >= 0.5 * spec.length:
+        raise ValueError("MMB: the J domain must not reach the saddle (a + r_out < L)")
+    base = rectangle(nx, 2 * ny_arm, spec.length, 2.0 * spec.arm, element=element)
+    out: dict[str, list[float]] = {k: [] for k in ("J", "K_I", "K_II", "B", "C", "gap_min")}
+    for a in np.asarray(cracks, float):
+        mesh = crack_mesh(base, (a, spec.arm), tol)
+        prob = ElasticProblem(mesh, D, thickness=spec.width)
+        supports, g = _mmb_bc(prob.ndof, _mmb_nodes(mesh.points, spec, tol), alpha)
+        sol = prob.solve(g, Dirichlet([(supports, np.zeros(len(supports)))]))
+        u = sol.u[:, 0]
+        res = domain_integrals(prob, u, (a, spec.arm), (1.0, 0.0), r_in, r_out, E, nu, plane)
+        assert res.K_I is not None and res.K_II is not None
+        dup = np.arange(base.n_nodes, mesh.n_nodes)
+        line = np.flatnonzero(np.abs(base.points[:, 1] - spec.arm) <= tol * spec.length)
+        orig = line[np.argmin(np.abs(base.points[line, 0][None, :] - mesh.points[dup, 0][:, None]), axis=1)]
+        out["J"].append(res.J)
+        out["K_I"].append(res.K_I)
+        out["K_II"].append(res.K_II)
+        out["B"].append(res.K_II ** 2 / (res.K_I ** 2 + res.K_II ** 2))
+        out["C"].append(float(g @ u))
+        out["gap_min"].append(float((u[2 * dup + 1] - u[2 * orig + 1]).min()))
+    return {k: np.asarray(v) for k, v in out.items()}
+
+
+def mmb_beam_mode_ratio(alpha: float) -> float:
+    """G_I/G_II = (4/3)((3c − L)/(c + L))² of simple beam theory for a lever arm c, here with α = c/(c + L), i.e.
+    (4/3)(4α − 1)²; from memory, not read from a source in this session, comparison only."""
+    return 4.0 / 3.0 * (4.0 * alpha - 1.0) ** 2
