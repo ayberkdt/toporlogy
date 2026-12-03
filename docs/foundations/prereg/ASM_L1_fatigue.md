@@ -60,3 +60,33 @@ functions Y(a/W), J-integral, any calibrated material data, scatter or survival 
 
 Run: `python -m pytest tests/toporlogy/test_fatigue.py -q -s -p no:randomly -p no:cacheprovider`; log
 `docs/olcumler/asm_l1_ilk_kosu.txt`.
+
+## Result (written after the run, 2026-12-03)
+
+Two test-design corrections were made after this record was written and **before** the first run and the commit
+(`be0ce56` holds the corrected text): the L01b claim "R ∈ [−1, 1]" was false (σmin/σmax < −1 when |σmin| > σmax > 0,
+> 1 when both are negative), replaced by the exact definition check; the L03 factor is 2^(−b), not 2^b. **Run 1**
+(`docs/olcumler/asm_l1_ilk_kosu.txt`): 14 passed. No change to code, tests or thresholds after the run.
+
+| ID | Measured | Threshold |
+|---|---|---|
+| L01a | A–E exact; F per range {3: ½, 4: 1½, 6: ½, 8: 1, 9: ½}, total 4, residual [3, 6, 7, 8] | exact |
+| L01b | 0 violations in 400 histories | exact |
+| L01c | 0 mismatches vs aerokit in 400 histories | bitwise |
+| L01d | times carried; non-increasing times refused | exact |
+| L02a | round trip 4.4e-16; aerokit 0 | 1e-14; 1e-13 |
+| L02b | curve 1.6e-15, aerokit 6.6e-14; SWT curve 2.6e-15, aerokit 2.9e-14 | 1e-12; 1e-10 |
+| L02c | εa = 0.2 / 3e-3 / 3e-4 → 2N = 2.63 / 1.476e4 / 1.169e13: extrapolated / calibrated / extrapolated; bracket statuses exact | exact |
+| L03 | cycles = reversals/2 (bitwise); negative control 0.0644 | > 0.05 |
+| L04 | Goodman formula 0, aerokit 0; SWT 0, aerokit 0; SWT at σm = 200 MPa shortens life by 0.0022–0.105 | 1e-15 |
+| L04e | inf below σe; without σe: 4.43e8 reversals "extrapolated" | exact |
+| L05 | D = 0.37; permutation 0; pipeline D = 1.479e-4, aerokit 2.2e-16 | 1e-15; 1e-12 |
+| L07 | lives to K_c: m = 3 706 944, m = 4 6.338e7, m = 2 1.053e6 cycles (a_c = 0.063439 m); ODE 1.1e-13; round trip 4.4e-16; continuity at m = 2: 3.4e-5 | 1e-8; 1e-10; 1e-3 |
+| L08 | a_c and K_c 2.2e-16; m = 4 blow-up N* = 6.439e7 (inf beyond) | 1e-14 |
+| L08b | G 0 / 0; units Paris 1.1e-15, Basquin 0 | 1e-15; 1e-12 |
+
+Reading. The life functions invert their curves to round-off and agree with the aerokit implementation (same formula
+reading); the rainflow routine reproduces six hand-derived histories and the aerokit routine on 400 histories. The
+predicted m = 3 life (≈ 7.07e5) was met (706 944). Level: L1 (formula and algorithm verification). Not shown: ASTM
+E1049 compliance (standard not read), any material data, multiaxial or FE-history use (L06), J-integral (L09),
+creep-fatigue (L3), fatigue phase field (L4). V: none.

@@ -42,7 +42,7 @@ reading `core/constitutive.py`, `core/viscoplastic.py`, `optimization/laminate_f
 | K2–K4 progressive damage, laminate FE | ABSENT (explicitly excluded, `laminate_failure.py:3–5`) | — | — |
 | Z1–Z3 cohesive, interface elements, contact | ABSENT at `e5daa52` (`fem/nonlinear.py:107` lists contact as not provided); Z1 law added in this program, see Task status | — | — |
 | P1–P3 phase field | ABSENT | — | — |
-| L1 rainflow, Basquin, Coffin–Manson, Miner | ABSENT in `toporlogy`; PRESENT in the separate package `aerokit` | `src/aerokit/structures/fatigue.py:183, 250, 647, 718` | aerokit tests (not audited) |
+| L1 rainflow, Basquin, Coffin–Manson, Miner | ABSENT in `toporlogy` at `e5daa52`; PRESENT in the separate package `aerokit`; L1 (+ analytic L2) added in this program, see Task status | `src/aerokit/structures/fatigue.py:183, 250, 647, 718` | aerokit tests (not audited) |
 | L2 Paris, K, J-integral | ABSENT (citations only, `references/_structures.py`) | — | — |
 | X1/X2 crystal plasticity | ABSENT | — | — |
 | M1 linear periodic homogenization | VERIFIED_SCOPE | `fem/homogenization.py:199`, `fem/mesh/homogenization.py:129` | test_homogenization.py h1–h17, test_mesh_homogenization.py |
@@ -71,6 +71,7 @@ N1–N2 (later tiers or dependencies).
 | C1 Chaboche, C2 Hill48 | VERIFIED_SCOPE (small strain; material point + uniform-bar FE) | L1 (+ bar) | `prereg/ASM_C1C2_cyclic_hill.md`, `core/cyclic_plasticity.py`, `test_cyclic_plasticity.py` (26 passed, 1 strict xfail C11 test design); run 1 found an einsum bug (Hill) and a yield-tolerance robustness defect (Chaboche FE unload), both fixed in the implementation |
 | D1 isotropic damage, crack band | VERIFIED_SCOPE (material point; 1-D bar localization with ν = 0); NOT unilateral, no spectral split, D08 orientation/aspect and D09 not done | L1 (+ 1-D bar) | `prereg/ASM_D1_damage.md`, `core/damage.py`, `test_damage.py` (13 passed, 1 strict xfail D04 bar test design: ν = 0.2 compatibility and first-iterate spike) |
 | Z1 bilinear mixed-mode cohesive law | VERIFIED_SCOPE (interface material point; proportional paths exact, non-proportional only admissible); no interface element (Z2) | L1 | `prereg/ASM_Z1_cohesive.md`, `core/cohesive.py`, `test_cohesive.py` (9 passed); run 1 found a bitwise tangent-symmetry defect (evaluation order), fixed in the implementation |
+| L1 uniaxial fatigue, L2 analytic Paris | VERIFIED_SCOPE (rainflow, Basquin, strain life, SWT, Goodman, Miner; Paris closed form with K_c / geometry events); not ASTM-labelled, no multiaxial, no J-integral | L1 | `prereg/ASM_L1_fatigue.md`, `core/fatigue.py`, `test_fatigue.py` (14 passed, run 1); oracle `aerokit.structures.fatigue` |
 
 ## Current handoff
 
