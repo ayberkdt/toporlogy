@@ -76,7 +76,15 @@ NONPROP = lin_path([EYE, F1W, F2W, F3W], 30)
 
 
 # --------------------------------------------------------------------------------------------------------- DE01
-@pytest.mark.parametrize("case", ["coalescence_above_path", "nucleation_far_beyond_path"])
+XF_ABS = pytest.mark.xfail(strict=True, reason="ASM D2d run 1, pre-registered check failed (test design): the bitwise "
+                           "claim ignored that with nucleation f = 0 is not absorbing (ASM D2c module notes); on this "
+                           "path the porosity collapses at step 73, the growth-only model flushes it to 0 while the "
+                           "inactive-nucleation model keeps f of 1e-38 to 1e-27, and P then differs by up to 1.0e-13 "
+                           "relative; steps 1-72 are bitwise equal; post hoc DE01b")
+
+
+@pytest.mark.parametrize("case", ["coalescence_above_path",
+                                  pytest.param("nucleation_far_beyond_path", marks=XF_ABS)])
 def test_DE01_inactive_options_reproduce_the_growth_only_finite_model_bitwise(case):
     f0 = 0.02
     ext = fgtn(f0, None, (0.5, 0.6)) if case.startswith("coal") else fgtn(f0, (0.04, 10.0, 0.01), None)
@@ -90,6 +98,31 @@ def test_DE01_inactive_options_reproduce_the_growth_only_finite_model_bitwise(ca
     print(f"\nDE01 {case}: {len(NONPROP)} steps, {npl} plastic, max f {fmax:.5f}; P, tangent and state bitwise equal to "
           f"the growth-only FiniteGTNHencky: {same}")
     assert npl > 0 and same and fmax < 0.5
+
+
+def test_DE01b_post_hoc_inactive_nucleation_bitwise_until_the_porosity_collapses():
+    """Post hoc (ASM D2d run 1): nucleation centred at eps_N = 10 against the growth-only model on NONPROP: bitwise
+    equal while the reference committed porosity is at least 1e-20; after the collapse (absorbing f = 0 in the
+    reference, not absorbing with nucleation) |P - P_ref| / max|P| <= 1e-10 and f <= 1e-20. The post hoc thresholds were
+    set after the diagnosis of run 1 (steps 1-72 bitwise, then up to 1.0e-13)."""
+    ua, sa = run(fgtn(0.02, (0.04, 10.0, 0.01), None), NONPROP)
+    ub, sb = run(fgtn(0.02, None, None), NONPROP)
+    pm = max(float(np.abs(u.stress).max()) for u in ub)
+    before = after = 0
+    same = True
+    e_P = f_after = 0.0
+    for k, (a, b) in enumerate(zip(ua, ub, strict=True)):
+        if float(sb[k]["porosity"][0]) >= 1e-20 and float(sb[k + 1]["porosity"][0]) > 0.0:
+            before += 1
+            same = same and np.array_equal(a.stress, b.stress) and np.array_equal(a.tangent, b.tangent) and all(
+                np.array_equal(sa[k + 1][key], sb[k + 1][key]) for key in sa[k + 1])
+        else:
+            after += 1
+            e_P = max(e_P, float(np.abs(a.stress - b.stress).max()) / pm)
+            f_after = max(f_after, float(sa[k + 1]["porosity"][0]))
+    print(f"\nDE01b {before} steps before the porosity collapse bitwise equal: {same}; {after} steps after: |P - P_ref| / "
+          f"max|P| {e_P:.1e}, max f {f_after:.1e}")
+    assert before > 0 and after > 0 and same and e_P <= 1e-10 and f_after <= 1e-20
 
 
 # --------------------------------------------------------------------------------------------------------- DE02
