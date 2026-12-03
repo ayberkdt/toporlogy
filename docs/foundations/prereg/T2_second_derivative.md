@@ -114,3 +114,10 @@ and file order: 157 passed each, identical per-test lists; `docs/olcumler/sd8_si
 draw passes; the 2.5 % tail above 1e-13 stays a fact about the threshold for random draws, recorded here and not hidden
 by a looser bound. The same one-stream pattern is in six other test modules (test_geometry, test_implicit,
 test_mode_tracking, test_sdf_contract, test_spectral, test_tensor); they were not changed here.
+
+Follow-up (2026-12-03): of the six modules above, three draw from their module stream in more than one test and so
+depended on the order: test_mode_tracking, test_spectral, test_tensor. They got the same fixture (thresholds and
+references unchanged; none of them has an xfail or a skip). Each of the other three is order-independent as it stands:
+test_geometry has one consumer, test_sdf_contract draws only at import, test_implicit draws only at import and rebuilds
+its first-run stream on purpose (`_i3_first_run`). The three changed modules give the same outcome in shuffle seeds 11,
+12 and file order: 153 passed each, identical per-test lists (`docs/olcumler/rng_sira_bagimsiz.txt`).
