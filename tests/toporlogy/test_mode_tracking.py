@@ -1,6 +1,8 @@
 """Mode tracking (docs/olcumler/mod_takibi_onkayit.md, MT1-MT6, pre-registered before the code)."""
 from __future__ import annotations
 
+import zlib
+
 import numpy as np
 import pytest
 import scipy.sparse as sp
@@ -11,6 +13,14 @@ from toporlogy.optimization.mode_tracking import clusters, subspace_angle, track
 from toporlogy.solvers.eigen import mac
 
 RNG = np.random.default_rng(0)
+
+
+@pytest.fixture(autouse=True)
+def _rng_per_test(request):
+    """Reseed RNG from the test's own name, so a test's draws do not depend on which tests ran before it
+    (pytest-randomly reorders the tests on every run; prereg/T2_second_derivative.md, 2026-12-03 note)."""
+    seed = zlib.crc32(f"0:{request.node.name}".encode())
+    RNG.bit_generator.state = np.random.default_rng(seed).bit_generator.state
 
 
 def _spd(n: int) -> np.ndarray:

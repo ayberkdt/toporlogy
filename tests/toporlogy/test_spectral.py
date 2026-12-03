@@ -9,6 +9,7 @@ projector formula written here. Tests that call the production kernel twice are 
 from __future__ import annotations
 
 import math
+import zlib
 
 import mpmath as mp
 import numpy as np
@@ -18,6 +19,14 @@ import scipy.linalg as sla
 from toporlogy.core import spectral as SP
 
 RNG = np.random.default_rng(20261127)
+
+
+@pytest.fixture(autouse=True)
+def _rng_per_test(request):
+    """Reseed RNG from the test's own name, so a test's draws do not depend on which tests ran before it
+    (pytest-randomly reorders the tests on every run; prereg/T2_second_derivative.md, 2026-12-03 note)."""
+    seed = zlib.crc32(f"20261127:{request.node.name}".encode())
+    RNG.bit_generator.state = np.random.default_rng(seed).bit_generator.state
 
 # scalar functions and derivatives written out here (no import from the production module)
 _F = {

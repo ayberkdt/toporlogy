@@ -1,11 +1,11 @@
 # Foundations II — live status
 
-Actual HEAD: `7395364`  
-Branch / dirty state: `claude/gaps-round-1` / dirty  
-Updated at: 2026-12-02 22:36 +0300  
+Actual HEAD: `f0840eb`  
+Branch / dirty state: `claude/status-after-gaps-round-1` / dirty  
+Updated at: 2026-12-03 09:36 +0300  
 Environment / resource budget: Windows 11, Python 3.12.1, numpy 2.2.6, scipy 1.14.1, torch 2.5.1+cu121 (CUDA present, not exercised), mpmath 1.3.0, scikit-fem 12.0.2, meshio absent; 12 logical CPUs; 16.7 GB RAM, about 2-4 GB free; C: 5.6 GB free (temp files on D:)  
-Last successful integrated checkpoint: 7395364 (clean-worktree fast suite 52:08: 4200 passed / 5 skipped / 87 xfailed / 4 failed, the four fixed in the tests afterwards and re-run: 135 passed, 1 skipped; logs/fast_suite_clean_7395364.txt); ruff and mypy clean  
-Current unit: round 3 merged (PR #24, bb78e79); exploration slice merged (PR #25, 008b447); gaps round 1 on claude/gaps-round-1: limitations, stress, buckling imperfection, transient checkpointing, usability, follower pressure, 3-D fibre direction, faceted STEP output
+Last successful integrated checkpoint: db622ac = tree of main b225b94 (clean-worktree fast suite 1:16:31: 4203 passed / 5 skipped / 87 xfailed / 1 failed; the failure, SD8 exp, came from test-order-dependent random draws and was fixed in the test, module re-run in three orders: 157 passed each; logs/fast_suite_clean_db622ac.txt, docs/olcumler/sd8_sira_bagimsiz.txt); ruff and mypy clean at db622ac  
+Current unit: round 3 merged (PR #24, bb78e79); exploration slice merged (PR #25, 008b447); gaps round 1 merged (PR #26, b225b94): limitations, stress, buckling imperfection, transient checkpointing, usability, follower pressure, 3-D fibre direction, faceted STEP output
 
 | ID | Priority | Dependencies | State | Evidence / SHA | Blocker / next action |
 |---|---|---|---|---|---|
@@ -109,6 +109,7 @@ Current unit: round 3 merged (PR #24, bb78e79); exploration slice merged (PR #25
 - CLEAN-WORKTREE fast suite at cb6e41e: 3566 passed, 5 skipped, 158 deselected, 67 xfailed, 0 failed, exit 0, 52:47 (logs/fast_suite_clean_cb6e41e.txt)
 - CLEAN-WORKTREE fast suite (-m 'not slow') at 7395364 with TOPORLOGY_STEP_READER set: 4200 passed, 5 skipped, 167 deselected, 87 xfailed, 4 FAILED, exit 1, 52:08 (logs/fast_suite_clean_7395364.txt). All four were tests not updated for this round's changes: test_compatibility probe still named rule angle_3d (now angle_3d_symmetry, 2 failures); test_research_examples list lacked fiber_angle_cantilever3d; test_core expected OC to refuse two constraints (OC takes several since KU4; the Study cap is now checked with an optimizer that declares one). Fixed in the tests only; the three files: 135 passed, 1 skipped (docs/olcumler/tam_paket_duzeltme_7395364.txt)
 - STEP round: test_step_export 14 passed (first run); export/post/baseline/snapshot/architecture regression 137 passed, 11 xfailed, 2 failed (ledger skip entry; fem.follower -> boundary import, fixed); after the fixes 102 passed, 2 xfailed (docs/olcumler/step_cikti_*.txt); ruff and mypy (202 files) clean
+- CLEAN-WORKTREE fast suite (-m 'not slow') at db622ac (= tree of main b225b94, PR #26) with TOPORLOGY_STEP_READER set: 4203 passed, 5 skipped, 167 deselected, 87 xfailed, 1 FAILED, exit 1, 1:16:31 (logs/fast_suite_clean_db622ac.txt). The failure: test_spectral_second SD8 exp, rotation covariance 1.11e-13 > 1e-13. Not the formula: the module drew all tests from one RNG stream and pytest-randomly (installed here, not declared) shuffles the order, so the draw changed between runs; 2.5 % of 400 independent draws exceed 1e-13 (max 1.55e-13; docs/olcumler/sd8_exp_dagilim.txt). Test-only fix: per-test reseed from the test name; threshold unchanged; the file gives identical results in shuffle seeds 11, 12 and file order (157 passed each; docs/olcumler/sd8_sira_bagimsiz.txt); recorded in prereg/T2_second_derivative.md. Of six other modules with a module stream, three depended on the order (test_mode_tracking, test_spectral, test_tensor) and got the same reseed: 153 passed in each of three orders, identical lists (docs/olcumler/rng_sira_bagimsiz.txt); the other three are order-independent as they stand
 
 ## Resource and permission blockers
 

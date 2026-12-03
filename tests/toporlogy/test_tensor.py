@@ -7,6 +7,7 @@ seeded; random stiffnesses are built in Mandel form from a random orthogonal bas
 from __future__ import annotations
 
 import math
+import zlib
 from fractions import Fraction
 
 import numpy as np
@@ -16,6 +17,14 @@ import torch
 from toporlogy.core import tensor as T
 
 RNG = np.random.default_rng(20261126)
+
+
+@pytest.fixture(autouse=True)
+def _rng_per_test(request):
+    """Reseed RNG from the test's own name, so a test's draws do not depend on which tests ran before it
+    (pytest-randomly reorders the tests on every run; prereg/T2_second_derivative.md, 2026-12-03 note)."""
+    seed = zlib.crc32(f"20261126:{request.node.name}".encode())
+    RNG.bit_generator.state = np.random.default_rng(seed).bit_generator.state
 
 
 def random_sym(n: int, d: int = 3, rng: np.random.Generator = RNG) -> np.ndarray:
