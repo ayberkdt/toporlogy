@@ -23,9 +23,23 @@ semismooth Newton method on the complementarity function and terminates in finit
 saddle system is singular (a body without support in the current active set). No penalty is used, so g_A = 0 to
 roundoff.
 
-Not provided: friction (no Coulomb law, no stick/slip, no friction dissipation), mortar or node-to-segment
-discretisation, non-matching meshes, finite sliding, self-contact, nonlinear bulk, and contact combined with the
-cohesive interface of ASM Z2 (the cohesive law has its own penalty closure).
+Coulomb friction, 2-D (ASM Z13b; ``docs/foundations/prereg/ASM_Z13b_friction.md``). Tangent t = (n_y, −n_x), slip
+s_i = t · (u⁺_i − u⁻_i) (operator :func:`tangent_operator`), friction force λ_t: the force on the plus node is
++λ_n n − λ_t t and the opposite on the minus node. One quasi-static step from the converged u_prev (backward Euler in
+the slip increment Δs = s − s_prev) satisfies, besides the Signorini conditions, |λ_t| ≤ μ λ_n; Δs = 0 where
+|λ_t| < μ λ_n (stick); λ_t = μ λ_n sign(Δs) where Δs ≠ 0 (slip), so λ_t Δs ≥ 0 and the step dissipation Σ λ_t Δs ≥ 0.
+:func:`solve_friction` uses the primal–dual active set with stick/slip sets (written here from the general idea of
+semismooth Newton methods for frictional contact, no source read in this session): each pair is OPEN (λ = 0), STICK
+(g = 0, Δs = 0) or SLIP± (g = 0, λ_t = ±μ λ_n); with the signs fixed every iteration is one linear saddle solve,
+non-symmetric through the slip columns (general LU), constraint rows and multipliers scaled by c = max diag K_ff as
+above. Update with z = λ_t + c Δs and the bound μ(λ_n − c g): open if λ_n − c g ≤ 0, else stick if |z| ≤ bound, else
+slip with the sign of z; it stops when the sets repeat and raises :class:`ContactNotConverged` on a cycle, after
+``max_iter`` solves or on a singular system. No convergence proof is claimed (Coulomb friction is not a convex
+problem). 2-D only; μ = 0 reduces to the frictionless problem.
+
+Not provided: 3-D friction, regularised or velocity-dependent friction, mortar or node-to-segment discretisation,
+non-matching meshes, finite sliding, self-contact, nonlinear bulk, and contact combined with the cohesive interface of
+ASM Z2 (the cohesive law has its own penalty closure).
 """
 from __future__ import annotations
 
@@ -39,7 +53,8 @@ from toporlogy.fem.mesh.interface import SplitMesh
 from toporlogy.fem.mesh.linear import Factorization
 from toporlogy.fem.mesh.problem import Dirichlet, ElasticProblem
 
-__all__ = ["ContactNotConverged", "ContactResult", "NodePairs", "gap_operator", "node_pairs", "solve_contact"]
+__all__ = ["OPEN", "SLIP_NEG", "SLIP_POS", "STICK", "ContactNotConverged", "ContactResult", "FrictionResult",
+           "NodePairs", "gap_operator", "node_pairs", "solve_contact", "solve_friction", "tangent_operator"]
 
 
 class ContactNotConverged(RuntimeError):
@@ -164,3 +179,123 @@ def solve_contact(problem: ElasticProblem, f: np.ndarray, bc: Dirichlet, pairs: 
             raise ContactNotConverged(f"solve_contact: the active set cycles (solve {it})")
         active = new
     raise ContactNotConverged(f"solve_contact: no fixed active set after {max_iter} solves")
+
+
+# --------------------------------------------------------------------------------------------- Coulomb friction (2-D)
+OPEN, STICK, SLIP_POS, SLIP_NEG = 0, 1, 2, 3
+
+
+@dataclass(frozen=True)
+class FrictionResult:
+    """One frictional step (module notes): displacement u (ndof,), normal force λ_n (m,) ≥ 0, friction force λ_t (m,)
+    (the force on the plus node is +λ_n n − λ_t t, |λ_t| ≤ μ λ_n, λ_t Δs ≥ 0), gap g (m,), slip increment
+    Δs = t · Δ(u⁺ − u⁻) (m,), status (m,) (OPEN, STICK, SLIP_POS, SLIP_NEG), number of saddle solves, reactions
+    (ndof,), step dissipation Σ λ_t Δs (backward Euler)."""
+
+    u: np.ndarray
+    normal: np.ndarray
+    friction: np.ndarray
+    gap: np.ndarray
+    slip: np.ndarray
+    status: np.ndarray
+    iterations: int
+    reactions: np.ndarray
+    dissipation: float
+
+
+def tangent_operator(pairs: NodePairs, ndof: int) -> sp.csr_matrix:
+    """2-D: T (m, ndof) with (T u)_i = t · (u⁺_i − u⁻_i), t = (n_y, −n_x)."""
+    if len(pairs.normal) != 2:
+        raise ValueError("tangent_operator: 2-D pairs only")
+    t = np.array([pairs.normal[1], -pairs.normal[0]])
+    return gap_operator(NodePairs(pairs.minus, pairs.plus, t, pairs.weight), ndof, 2)
+
+
+def solve_friction(problem: ElasticProblem, f: np.ndarray, bc: Dirichlet, pairs: NodePairs, mu: float,
+                   u_prev: np.ndarray | None = None, gap0: np.ndarray | None = None,
+                   max_iter: int = 60) -> FrictionResult:
+    """One quasi-static step with Coulomb friction (coefficient ``mu``) from the converged displacement ``u_prev``
+    (zero by default) by the primal–dual active-set method with stick/slip sets (module notes)."""
+    if problem.ncomp != 2 or problem.mesh.dim != 2:
+        raise ValueError("solve_friction: 2-D problems only")
+    mu = float(mu)
+    if not (np.isfinite(mu) and mu >= 0.0):
+        raise ValueError("solve_friction: mu must be finite and >= 0")
+    m = len(pairs.minus)
+    g0 = np.zeros(m) if gap0 is None else np.asarray(gap0, float)
+    if g0.shape != (m,):
+        raise ValueError(f"solve_friction: gap0 must have shape ({m},), got {g0.shape}")
+    up = np.zeros(problem.ndof) if u_prev is None else np.asarray(u_prev, float)
+    if up.shape != (problem.ndof,):
+        raise ValueError(f"solve_friction: u_prev must have {problem.ndof} entries")
+    F = np.asarray(f, float)
+    if F.shape != (problem.ndof,):
+        raise ValueError(f"solve_friction: one load case of {problem.ndof} entries required")
+    if bc.n_cases != 1:
+        raise ValueError("solve_friction: one Dirichlet case required")
+    c_dofs = bc.dofs
+    free = np.setdiff1d(problem.active, c_dofs)
+    K = problem.K
+    Gn = gap_operator(pairs, problem.ndof, 2)
+    Gt = tangent_operator(pairs, problem.ndof)
+    Uc = bc.values[:, 0]
+    Kff = K[free][:, free]
+    rhs = F[free] - K[free][:, c_dofs] @ Uc
+    Gnf, Gtf = Gn[:, free], Gt[:, free]
+    gc = Gn[:, c_dofs] @ Uc + g0
+    sc = Gt @ up - Gt[:, c_dofs] @ Uc                       # Δs = 0  ⇔  Gt_f u_f = sc
+    cpar = float(Kff.diagonal().max())
+    status = np.full(m, STICK, np.int64)
+    seen: list[bytes] = []
+    for it in range(1, max_iter + 1):
+        act = np.flatnonzero(status != OPEN)
+        stk = np.flatnonzero(status == STICK)
+        slp = np.flatnonzero((status == SLIP_POS) | (status == SLIP_NEG))
+        sig = np.where(status == SLIP_POS, 1.0, -1.0)
+        # equilibrium: K u − Gnᵀ λ_n + Gtᵀ λ_t = f, λ_t = μ σ λ_n on the slip set
+        cols_n = -Gnf[act].T
+        if len(slp):
+            sel = sp.csr_matrix((np.ones(len(slp)), (np.arange(len(slp)), np.searchsorted(act, slp))),
+                                shape=(len(slp), len(act)))
+            cols_n = cols_n + Gtf[slp].T @ sp.diags(mu * sig[slp]) @ sel
+        if len(act) == 0:
+            A = Kff.tocsr()
+        elif len(stk) == 0:
+            A = sp.bmat([[Kff, cpar * cols_n], [cpar * Gnf[act], None]], format="csr")
+        else:
+            A = sp.bmat([[Kff, cpar * cols_n, cpar * Gtf[stk].T], [cpar * Gnf[act], None, None],
+                         [cpar * Gtf[stk], None, None]], format="csr")
+        b = np.concatenate([rhs, -cpar * gc[act], cpar * sc[stk]])
+        try:
+            x = Factorization(A, "general").solve(b)
+        except RuntimeError as e:
+            raise ContactNotConverged(f"solve_friction: singular saddle system at solve {it} ({e})") from None
+        if not np.all(np.isfinite(x)):
+            raise ContactNotConverged(f"solve_friction: non-finite solution at solve {it}")
+        nf = len(free)
+        ln = np.zeros(m)
+        lt = np.zeros(m)
+        ln[act] = cpar * x[nf:nf + len(act)]
+        lt[stk] = cpar * x[nf + len(act):]
+        lt[slp] = mu * sig[slp] * ln[slp]
+        u = np.zeros(problem.ndof)
+        u[c_dofs] = Uc
+        u[free] = x[:nf]
+        g = Gn @ u + g0
+        ds = Gt @ (u - up)
+        new = np.full(m, OPEN, np.int64)
+        on = ln - cpar * g > 0.0
+        z = lt + cpar * ds
+        bound = mu * (ln - cpar * g)
+        new[on & (np.abs(z) <= bound)] = STICK
+        new[on & (np.abs(z) > bound) & (z > 0.0)] = SLIP_POS
+        new[on & (np.abs(z) > bound) & (z <= 0.0)] = SLIP_NEG
+        seen.append(status.tobytes())
+        if np.array_equal(new, status):
+            R = K @ u - F - Gn.T @ ln + Gt.T @ lt
+            R[free] = 0.0
+            return FrictionResult(u, ln, lt, g, ds, status.copy(), it, R, float(lt @ ds))
+        if new.tobytes() in seen:
+            raise ContactNotConverged(f"solve_friction: the stick/slip sets cycle (solve {it})")
+        status = new
+    raise ContactNotConverged(f"solve_friction: no fixed stick/slip sets after {max_iter} solves")
