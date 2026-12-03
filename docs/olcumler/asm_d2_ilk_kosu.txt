@@ -1,0 +1,27 @@
+command: PYTHONPATH=src python -m pytest tests/toporlogy/test_gtn.py -q -s -rfEX -p no:randomly -p no:cacheprovider (HEAD b8fe765), start 16:43:43
+
+DG01 f0 = 0 against Hill48 (von Mises coefficients), 120 steps, 94 plastic: stress 1.7e-13, plastic strain 1.9e-13, alpha 7.9e-14, tangent 1.5e-13; max f 0.0e+00, max |delta e_v| 0.0e+00
+.
+DG02 onset Sigma_m,y 839.941 MPa (eps_v 5.0396e-03): plastic below 0, above 1, |sigma_m - Sigma_y| / Sigma_y 1.3e-10; ODE f(eps_v,y + 0.02) 0.03091678; errors in f - f0 (N 200, 400, 800) 5.491e-05, 2.746e-05, 1.373e-05, orders 1.000, 1.000; sigma_m - S(f) at N = 800 1.9e-16; max |dev sigma| / sigma_0 4.0e-16
+.
+DG03 shear onset gamma_y 2.0828e-03 (q_y / sigma_0 = 0.9250): plastic just below 0; 50 steps to gamma 1e-2: q 4.3e-16, sigma_xy 3.2e-16, ebar 9.1e-15 against the closed form; max |sigma_m| / sigma_0 0.0e+00; max |f - f0| 0.0e+00
+.
+DG04 120 steps, 91 plastic: max |Phi| 1.3e-15; normality (max component of delta eps_p normal to dPhi/dsigma / max |delta eps_p|) 1.5e-15; mass identity 1.1e-16; work identity 5.8e-18; negative delta ebar or plastic work 0; elastic steps with a changed state 0; f range [0.013673, 0.029415] (f0 0.02)
+.
+DG05 triaxial_shear_f0.01: plastic 1, f 0.016585; |C - C_fd| / max|C| 1.3e-09; asymmetry 6.2e-06
+.
+DG05 triaxial_shear_f0.05: plastic 1, f 0.057851; |C - C_fd| / max|C| 1.3e-09; asymmetry 2.0e-05
+.
+DG05 hydrostatic_f0.01: plastic 1, f 0.020313; |C - C_fd| / max|C| 6.0e-09; asymmetry 0.0e+00
+.
+DG05 elastic: plastic 0, f 0.010000; |C - C_fd| / max|C| 3.7e-14; asymmetry 0.0e+00
+.
+DG06 committed state unchanged by update True; f_lim (q1, q3) = (1.5, 0) 0.333333, (1.5, 2.25) 0.666667, (1, 2) 1.000000, (1, 1) 1.000000; H = 0 dissipation 5.2593e+06 J/m^3 = plastic work 5.2593e+06; H > 0 energy/dissipation None, None
+.
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+9 passed in 10.51s
+exit 0 end 16:44:14

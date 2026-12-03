@@ -54,3 +54,21 @@ Run: `python -m pytest tests/toporlogy/test_gtn.py -q -s -p no:randomly -p no:ca
 Not claimed: nucleation, coalescence, f* ≠ f, finite strain, FE use (the model follows the small-strain history
 contract but no FE problem is run here), localisation regularisation, a structural failure claim, Lemaitre damage,
 agreement with any published GTN implementation, or experimental validity.
+
+## Result
+
+**Run 1** (2026-12-03 16:44, HEAD `b8fe765`, log `docs/olcumler/asm_d2_ilk_kosu.txt`): **9 passed**, no change to
+code, tests or thresholds.
+
+| ID | Measured |
+|---|---|
+| DG01 | 120 steps, 94 plastic. Against Hill48 (von Mises): stress 1.7e-13, plastic strain 1.9e-13, ε̄ vs p 7.9e-14, tangent 1.5e-13; f and Δε_v exactly 0 |
+| DG02 | Onset Σ_m,y = 839.941 MPa (ε_v = 5.0396e-3): elastic below, plastic above, \|σ_m − Σ_y\|/Σ_y 1.3e-10. ODE f(ε_v,y + 0.02) = 0.03091678. Error in f − f₀: 5.49e-5, 2.75e-5, 1.37e-5 (N = 200, 400, 800), orders 1.000, 1.000. σ_m − S(f) 1.9e-16; dev σ 4.0e-16 σ₀ |
+| DG03 | γ_y = 2.0828e-3 (q_y/σ₀ = 0.925), elastic just below. q 4.3e-16, σ_xy 3.2e-16, ε̄ 9.1e-15 against the closed form; σ_m = 0 and f = f₀ exactly |
+| DG04 | 120 steps, 91 plastic: \|Φ\| ≤ 1.3e-15; normality 1.5e-15; mass identity 1.1e-16; work identity 5.8e-18; no negative Δε̄ or plastic work; elastic steps unchanged; f between 0.01367 (compression) and 0.02942 (f₀ = 0.02) |
+| DG05 | \|ℂ − ℂ_fd\|/max\|ℂ\| = 1.3e-9 (f₀ = 0.01 and 0.05 after triaxial + shear), 6.0e-9 (hydrostatic, which checks the infinitesimal-shear ratio r), 3.7e-14 (elastic, ℂ = ℂ_e bitwise). The plastic tangent is non-symmetric by 6e-6 to 2e-5 of max\|ℂ\| |
+| DG06 | Committed state unchanged; f_lim values as stated; H = 0 dissipation = plastic work = 5.26e6 J/m³ > 0; H > 0 energy and dissipation None; all refusals raise |
+
+Scope: material point, small strain, growth only, matrix with linear hardening. D11 is met for f → 0, hydrostatic and
+shear responses and porosity bounds; D12 (triaxiality against data) is NOT VALIDATED. Nucleation, coalescence, finite
+strain, FE use and regularisation remain open.
