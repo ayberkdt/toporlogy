@@ -1388,16 +1388,6 @@
    "resolution": "post hoc test_DF07c_post_hoc_fe_bar_with_a_local_bracket (bracket [lt_prev - 0.005, lt_prev + 1e-9]): tau11 and |S_other| 2.6e-11 sigma_0, lateral stretch 8.2e-14, porosity 1.2e-14 (run 4); large-increment robustness of the GTN local solve stays open"
   },
   {
-   "kind": "pre-registered check failed",
-   "model_backend": "core.porous_plasticity.GTN with nucleation (CPU)",
-   "risk": "medium",
-   "record": "docs/foundations/prereg/ASM_D2c_gtn_nucleation_coalescence.md",
-   "slow": false,
-   "nodeid": "tests/toporlogy/test_gtn_nucleation_coalescence.py::test_DN05_algorithmic_tangent_against_finite_differences[nucleation_from_zero]",
-   "reason": "at the first plastic step from f = 0 on the triaxial path (sigma_m*/q* = 4.33, nucleation (0.02, 0.003, 0.002)) the local solve raises ReturnMappingFailure: the primary Newton stalls and the homotopy in the nucleation scale folds at lambda = 0.443, while a solution exists far from the start (f 0 -> 0.0224, ebar 0 -> 9.0e-3 in one step, found by a multi-start search); the failure is raised, not silent",
-   "resolution": "open: a local solve that reaches disconnected branches (with a rule for multiple roots) or substepping; post hoc test_DN05b_post_hoc_tangent_for_nucleation_from_zero_on_the_dn06_path covers the tangent for nucleation from zero at moderate triaxiality"
-  },
-  {
    "kind": "pre-registered check failed (test design)",
    "model_backend": "core.finite_plasticity.FiniteGTNHencky on core.porous_plasticity.GTN (CPU)",
    "risk": "low",

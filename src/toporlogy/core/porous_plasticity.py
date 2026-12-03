@@ -76,6 +76,13 @@ end point is the same backward Euler solution. In the primary Newton, a step tha
 by the step computed with the Jacobian of the side it lands on when that step lands on the same side. The tangent
 formula is unchanged (R₃ does not depend on the trial stress).
 
+Last resort (ASM D2f, diagnostic ``fallback_solve`` = 3): when the primary, fallback and homotopy solves all fail
+for a batch, each point is re-solved alone by the same chain and, if that fails, by a multi-start search: MINPACK
+hybrid steps (``scipy.optimize.root``, method "hybr", analytic Jacobian) from a grid of 200 starts (f from f_n towards
+f_lim, ε̄ − ε̄_n from 1e-5 to 3e-2, Δε_v and Δε_q small), each end point polished by the primary Newton to
+``local_tol``. Exactly one distinct admissible root must be found; none or several raise (no rule for choosing between
+roots is assumed). The grid can miss roots, so uniqueness is only among the roots found.
+
 Disclosed history (ASM D2c run 1, implementation defect): without these two devices the primary solve failed with
 nucleation under triaxial loading (DN04, DN05): with A ≈ 8 near ε_N the Newton iterates from (0, 0, f_n, ε̄_n)
 approached a fold where the Jacobian is singular with R ≠ 0, and with coalescence they chattered at f = f_c; in both
@@ -401,6 +408,90 @@ class GTN:
             lam, dlam = lt, min(1.0, 2.0 * dlam)
         return x, its
 
+    def _chain(self, sm_t: np.ndarray, q_t: np.ndarray, f_n: np.ndarray, e_n: np.ndarray, hyd: np.ndarray
+               ) -> tuple[np.ndarray, np.ndarray, float]:
+        """Primary, fallback (without nucleation) and homotopy (with an option) at the given points; raises when all
+        fail. Returns the solution, iterations and the ``fallback_solve`` code."""
+        try:
+            x, its = self._solve4(sm_t, q_t, f_n, e_n, hyd)
+            return x, its, 0.0
+        except ReturnMappingFailure:
+            pass
+        if self.nucleation is None:
+            try:
+                y, its = self._solve(sm_t, q_t, f_n, e_n, hyd)
+                a = self._system(y, sm_t, q_t, f_n, e_n, hyd, jac=False)[1]
+                return np.column_stack([a, y[:, 0], self._porosity(y[:, 1], f_n < _F_MIN), y[:, 2]]), its, 1.0
+            except ReturnMappingFailure:
+                pass
+        if self.nucleation is not None or self.coalescence is not None:
+            try:
+                x, its = self._continuation(sm_t, q_t, f_n, e_n, hyd)
+                return x, its, 2.0
+            except ReturnMappingFailure:
+                pass
+        raise ReturnMappingFailure("GTN return mapping: primary, fallback and homotopy solves failed")
+
+    def _pointwise(self, sm_t: np.ndarray, q_t: np.ndarray, f_n: np.ndarray, e_n: np.ndarray, hyd: np.ndarray
+                   ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Point by point: :meth:`_chain`, then the multi-start search :meth:`_search` (``fallback_solve`` = 3)."""
+        n = len(sm_t)
+        x = np.zeros((n, 4))
+        its = np.zeros(n)
+        code = np.zeros(n)
+        for i in range(n):
+            sl = slice(i, i + 1)
+            args = (sm_t[sl], q_t[sl], f_n[sl], e_n[sl], hyd[sl])
+            try:
+                xi, ii, ci = self._chain(*args)
+            except ReturnMappingFailure:
+                xi, ii, ci = self._search(*args), np.zeros(1), 3.0
+            x[i], its[i], code[i] = xi[0], ii[0], ci
+        return x, its, code
+
+    def _search(self, sm_t: np.ndarray, q_t: np.ndarray, f_n: np.ndarray, e_n: np.ndarray, hyd: np.ndarray
+                ) -> np.ndarray:
+        """Last resort at one point (module notes): MINPACK hybrid steps (`scipy.optimize.root`, analytic Jacobian)
+        from a grid of starts, each end point polished by the primary Newton; the admissible roots are compared and
+        a single distinct root is accepted, none or several raise :class:`ReturnMappingFailure`."""
+        from scipy.optimize import root
+
+        def fun(z: np.ndarray) -> np.ndarray:
+            return self._system4(z[None], sm_t, q_t, f_n, e_n, hyd, jac=False)[0][0]
+
+        def jac(z: np.ndarray) -> np.ndarray:
+            J = self._system4(z[None], sm_t, q_t, f_n, e_n, hyd)[1]
+            assert J is not None
+            return J[0]
+
+        fn, en = float(f_n[0]), float(e_n[0])
+        roots: list[np.ndarray] = []
+        with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+            for frac in (0.0, 0.01, 0.03, 0.1, 0.3):
+                for de in (1e-5, 1e-4, 1e-3, 1e-2, 3e-2):
+                    for a0 in (0.0, 1e-4, 1e-3, 1e-2):
+                        for b0 in (1e-5, 1e-3):
+                            z0 = np.array([a0, b0, fn + frac * (self.f_lim - fn), en + de])
+                            try:
+                                s = root(fun, z0, jac=jac, method="hybr", options={"xtol": 1e-14})
+                            except (ValueError, FloatingPointError, np.linalg.LinAlgError):
+                                continue
+                            if not np.all(np.isfinite(s.x)) or not self._admissible4(s.x[None], q_t, e_n)[0]:
+                                continue
+                            try:
+                                xp, _ = self._solve4(sm_t, q_t, f_n, e_n, hyd, x0=s.x[None])
+                            except ReturnMappingFailure:
+                                continue
+                            if not self._admissible4(xp, q_t, e_n)[0]:
+                                continue
+                            if not any(np.all(np.abs(xp[0] - r) <= 1e-8 * np.maximum(np.abs(r), 1e-6))
+                                       for r in roots):
+                                roots.append(xp[0])
+        if len(roots) != 1:
+            raise ReturnMappingFailure(f"GTN return mapping: the multi-start search found {len(roots)} admissible "
+                                       "roots (one is required)")
+        return roots[0][None]
+
     # fallback (reduced system with the growth law eliminated; module notes)
     @staticmethod
     def _porosity(z: np.ndarray, zf: np.ndarray) -> np.ndarray:
@@ -601,11 +692,15 @@ class GTN:
                         x = np.column_stack([aP, y[:, 0], self._porosity(y[:, 1], f_n[P] < _F_MIN), y[:, 2]])
                         fallback = np.ones(len(P))
                     except ReturnMappingFailure:
-                        if self.coalescence is None:
-                            raise
+                        pass
+                if x is None and (self.nucleation is not None or self.coalescence is not None):
+                    try:
+                        x, its[P] = self._continuation(*args)
+                        fallback = np.full(len(P), 2.0)
+                    except ReturnMappingFailure:
+                        pass
                 if x is None:
-                    x, its[P] = self._continuation(*args)
-                    fallback = np.full(len(P), 2.0)
+                    x, its[P], fallback = self._pointwise(*args)
             assert x is not None
             fb[P] = fallback
             a[P], b[P], f[P], e[P] = x[:, 0], x[:, 1], x[:, 2], x[:, 3]

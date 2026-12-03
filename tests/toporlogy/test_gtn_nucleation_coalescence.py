@@ -268,16 +268,7 @@ def fd_tangent(g, eps, state, h=1e-7):
 TRIAX = path([sym(), sym((5e-3, 2.5e-3, 2.5e-3)), sym((5e-3, 2.5e-3, 2.5e-3), xy=3e-3)], 20)
 
 
-XF_ZERO = pytest.mark.xfail(strict=True, reason="ASM D2c run 2, pre-registered check failed: at the first plastic step "
-                            "from f = 0 on the triaxial path (sigma_m*/q* = 4.33) the local solve raises "
-                            "ReturnMappingFailure; a solution exists far from the start (f 0 -> 0.0224, ebar 0 -> 9.0e-3 "
-                            "in one step, found by a multi-start search) but the primary Newton stalls and the homotopy "
-                            "folds at lambda = 0.443; post hoc DN05b checks the tangent for nucleation from zero on the "
-                            "DN06 path")
-
-
-@pytest.mark.parametrize("case", ["nucleation", "coalescence", pytest.param("nucleation_from_zero", marks=XF_ZERO),
-                                  "coalescence_hydrostatic"])
+@pytest.mark.parametrize("case", ["nucleation", "coalescence", "nucleation_from_zero", "coalescence_hydrostatic"])
 def test_DN05_algorithmic_tangent_against_finite_differences(case):
     if case == "nucleation":
         g = gtn(0.01, nucleation=(0.04, 0.003, 0.002))
