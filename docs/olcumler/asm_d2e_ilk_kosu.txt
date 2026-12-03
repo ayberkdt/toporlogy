@@ -1,0 +1,168 @@
+command: PYTHONPATH=src python -m pytest tests/toporlogy/test_fea_gtn.py -q -s -rfEX -p no:randomly -p no:cacheprovider (HEAD 0060538), start 18:05:54
+
+DX01 FE bar (H8 2 x 1 x 1, rollers), 30 steps to eps_xx = 0.03: sigma_xx and |sigma_other| vs stress-controlled material point 9.5e-13 sigma_0; lateral strain 1.1e-12; porosity 1.2e-16; end reaction vs sigma_xx A 3.9e-13 (f end 0.040711, ebar end 0.02764, sigma_xx end 301.068 MPa)
+.F
+================================== FAILURES ===================================
+_____ test_DX02_clamped_bar_equilibrium_porosity_field_and_global_tangent _____
+
+self = <toporlogy.fem.mesh.history.HistoryProblem object at 0x000001C29DCB1310>
+step = TimeStep(t=0.0, dt=1.0, temperature=None, temperature_prev=None)
+f_ext = None
+prescribed = (array([  0,   1,   2,   3,   4,   5,   6,   7,   8,   9,  10,  11,  12,
+        13,  14,  15,  16,  17,  18,  19,  20....   , 0.   , 0.   , 0.   , 0.   , 0.   , 0.   ,
+       0.003, 0.003, 0.003, 0.003, 0.003, 0.003, 0.003, 0.003, 0.003]))
+tol = 1e-10, max_iter = 25
+
+    def step(self, step: TimeStep, f_ext: np.ndarray | None = None,
+             prescribed: tuple[Sequence[int], Sequence[float]] | None = None, tol: float = 1e-10,
+             max_iter: int = 25) -> StepResult:
+        """One time step to t + dt with external nodal forces ``f_ext`` (ndof,) and prescribed displacements
+        ``prescribed = (dofs, values)`` at t + dt. Commits the material state on convergence; raises
+        :class:`StepRejected` (nothing committed, displacement restored) otherwise."""
+        f = np.zeros(self.ndof) if f_ext is None else np.asarray(f_ext, float).reshape(self.ndof)
+        pd = np.zeros(0, np.int64) if prescribed is None else np.asarray(prescribed[0], np.int64).reshape(-1)
+        pv = np.zeros(0) if prescribed is None else np.asarray(prescribed[1], float).reshape(-1)
+        if pd.shape != pv.shape or (len(pd) and (pd.min() < 0 or pd.max() >= self.ndof)):
+            raise ValueError(f"prescribed dofs must be within 0..{self.ndof - 1} and match the values")
+        used = np.unique(self.cell_dofs)
+        free = np.setdiff1d(used, pd)
+        u0 = self.u.copy()
+        u = u0.copy()
+        u[pd] = pv
+        scale_f = max(float(np.abs(f).max()), 1e-300)
+        try:
+            for it in range(max_iter + 1):
+>               r = self._evaluate(u, step, energy=self.measure == "finite")
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+src\toporlogy\fem\mesh\history.py:184: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\toporlogy\fem\mesh\history.py:122: in _evaluate
+    return self.model.evaluate(Kinematics(H, self.measure, self.plane), None, self.store.committed,
+src\toporlogy\core\porous_plasticity.py:272: in evaluate
+    return small_strain_history_evaluate(self, kin, committed, request)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src\toporlogy\core\constitutive.py:797: in small_strain_history_evaluate
+    u = model.update(eps, committed, request)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <toporlogy.core.porous_plasticity.GTN object at 0x000001C29DCB0140>
+eps = array([[[ 5.99383714e-01,  1.28671576e-01,  1.28671576e-01],
+        [ 1.28671576e-01, -7.06429334e-02,  1.32132763e-0...12588455e-01,  5.94031942e-02],
+        [ 4.67135627e-01,  5.94031942e-02,  9.12588455e-01]]],
+      shape=(192, 3, 3))
+committed = {'alpha': array([0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0.,
+       0., 0., 0., 0., 0., 0., 0...., 0.02,
+       0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02, 0.02,
+       0.02, 0.02, 0.02, 0.02, 0.02])}
+request = MaterialRequest(energy=False, tangent=True, tangent_kind='algorithmic', step=TimeStep(t=0.0, dt=1.0, temperature=None, temperature_prev=None))
+
+    def update(self, eps: np.ndarray, committed: Mapping[str, np.ndarray],
+               request: MaterialRequest = _DEFAULT_REQUEST) -> HistoryUpdate:
+        ep_n = np.asarray(committed["plastic_strain"], float)
+        e_n = np.asarray(committed["alpha"], float)
+        f_n = np.asarray(committed["porosity"], float)
+        if np.any(~np.isfinite(f_n) | (f_n < 0.0) | (f_n >= self.f_lim)):
+            raise ValueError(f"GTN: committed porosity must lie in [0, f_lim = {self.f_lim:.6g})")
+        n = len(eps)
+        K, G = self.K, self.G
+        ee = eps - ep_n
+        tre = np.trace(ee, axis1=1, axis2=2)
+        s_t = 2.0 * G * (ee - (tre / 3.0)[:, None, None] * _EYE)
+        sm_t = K * tre
+        q_t = np.sqrt(1.5 * _ddot(s_t, s_t))
+        with np.errstate(over="ignore", invalid="ignore"):
+            phi_t = self.yield_value(sm_t, q_t, f_n, e_n)
+        if not np.all(np.isfinite(phi_t)):
+>           raise ReturnMappingFailure("GTN: non-finite trial yield value (cosh overflow: strain step too large)")
+E           toporlogy.core.constitutive.ReturnMappingFailure: GTN: non-finite trial yield value (cosh overflow: strain step too large)
+
+src\toporlogy\core\porous_plasticity.py:576: ReturnMappingFailure
+
+The above exception was the direct cause of the following exception:
+
+    def test_DX02_clamped_bar_equilibrium_porosity_field_and_global_tangent():
+        L = 3.0
+        mesh = box(6, 2, 2, L, 1.0, 1.0)
+        m = model()
+        hp = HistoryProblem(mesh, m)
+        P = mesh.points
+        clamp = dofs_where(P, np.isclose(P[:, 0], 0.0), [0, 1, 2])
+        rx = dofs_where(P, np.isclose(P[:, 0], L), [0])
+        dofs = np.array(clamp + rx, np.int64)
+        o = np.argsort(dofs)
+        ds = dofs[o]
+        iters = []
+        e_eq = 0.0
+        nsteps = 20
+        snap = None
+        u_mid = None
+        for k in range(nsteps):
+            vals = np.concatenate([np.zeros(len(clamp)), np.full(len(rx), L * 0.02 * (k + 1) / nsteps)])
+            if k == nsteps - 1:
+                snap = copy.deepcopy(hp)                     # committed at step k - 1
+>           r = hp.step(TimeStep(float(k), 1.0), prescribed=(ds, vals[o]), tol=1e-10)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\toporlogy\test_fea_gtn.py:93: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <toporlogy.fem.mesh.history.HistoryProblem object at 0x000001C29DCB1310>
+step = TimeStep(t=0.0, dt=1.0, temperature=None, temperature_prev=None)
+f_ext = None
+prescribed = (array([  0,   1,   2,   3,   4,   5,   6,   7,   8,   9,  10,  11,  12,
+        13,  14,  15,  16,  17,  18,  19,  20....   , 0.   , 0.   , 0.   , 0.   , 0.   , 0.   ,
+       0.003, 0.003, 0.003, 0.003, 0.003, 0.003, 0.003, 0.003, 0.003]))
+tol = 1e-10, max_iter = 25
+
+    def step(self, step: TimeStep, f_ext: np.ndarray | None = None,
+             prescribed: tuple[Sequence[int], Sequence[float]] | None = None, tol: float = 1e-10,
+             max_iter: int = 25) -> StepResult:
+        """One time step to t + dt with external nodal forces ``f_ext`` (ndof,) and prescribed displacements
+        ``prescribed = (dofs, values)`` at t + dt. Commits the material state on convergence; raises
+        :class:`StepRejected` (nothing committed, displacement restored) otherwise."""
+        f = np.zeros(self.ndof) if f_ext is None else np.asarray(f_ext, float).reshape(self.ndof)
+        pd = np.zeros(0, np.int64) if prescribed is None else np.asarray(prescribed[0], np.int64).reshape(-1)
+        pv = np.zeros(0) if prescribed is None else np.asarray(prescribed[1], float).reshape(-1)
+        if pd.shape != pv.shape or (len(pd) and (pd.min() < 0 or pd.max() >= self.ndof)):
+            raise ValueError(f"prescribed dofs must be within 0..{self.ndof - 1} and match the values")
+        used = np.unique(self.cell_dofs)
+        free = np.setdiff1d(used, pd)
+        u0 = self.u.copy()
+        u = u0.copy()
+        u[pd] = pv
+        scale_f = max(float(np.abs(f).max()), 1e-300)
+        try:
+            for it in range(max_iter + 1):
+                r = self._evaluate(u, step, energy=self.measure == "finite")
+                fint, Ke = self._internal(r, u)
+                res = fint - f
+                rmax = float(np.abs(res[free]).max()) if len(free) else 0.0
+                # force scale: the largest internal force of this step's iterates, not only the current one (an
+                # unloading step that ends stress-free has f_int \u2192 0, and a relative test on it alone cannot pass;
+                # ASM FE-A run 1, A03)
+                scale_f = max(scale_f, float(np.abs(fint).max()))
+                if rmax <= tol * scale_f:
+                    break
+                if it == max_iter:
+                    raise StepRejected(f"no convergence in {max_iter} Newton iterations (residual {rmax:.3e})")
+                K = self.pattern.assemble(Ke).tocsr()
+                du = Factorization(K[free][:, free], "general").solve(-res[free])
+                u[free] += du
+        except (StepRejected, ConstitutiveFailure) as e:
+            self.u = u0
+            self.n_rejected += 1
+>           raise StepRejected(f"step to t = {step.t_next}: {e}") from e
+E           toporlogy.fem.mesh.history.StepRejected: step to t = 1.0: GTN: non-finite trial yield value (cosh overflow: strain step too large)
+
+src\toporlogy\fem\mesh\history.py:202: StepRejected
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+=========================== short test summary info ===========================
+FAILED tests/toporlogy/test_fea_gtn.py::test_DX02_clamped_bar_equilibrium_porosity_field_and_global_tangent
+1 failed, 1 passed in 8.24s
+exit 1 end 18:06:20
