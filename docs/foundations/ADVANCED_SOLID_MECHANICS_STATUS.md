@@ -1,0 +1,75 @@
+# Advanced solid mechanics program (ASM) — audit, status and handoff
+
+Canonical ledger of the "Advanced Computational Solid Mechanics" execution package (19 files, dated 2026-12-02,
+received 2026-12-03 as `Toporlogy_Advanced_Solid_Mechanics_Agent_Package.zip`; the package itself is not committed).
+The package is a plan, not evidence: every status below is reconciled with the code at the stated SHA. Capability
+levels: L0 formula/source audited, L1 material point verified, L2 element/patch verified, L3 nonlinear component with
+refinement, L4 design gradients and optimization; V (experimental validation) is separate and is **none** for every
+row (no licensed measured data exist in the repository).
+
+## A0 — baseline audit (2026-12-03, base `e5daa52` = main after PR #27)
+
+Environment: Python 3.12.1, Windows 11 (10.0.26200), numpy 2.2.6 (scipy-openblas 0.3.29), scipy 1.14.1, torch
+2.5.1+cu121, 12 logical CPUs, 17.1 GB RAM of which 1.6 GB free at the audit, 284 GB disk free. `threadpoolctl` is not
+installed (BLAS thread count not recorded). Optional backends at the last full suite: pardiso NOT VERIFIED, gmsh NOT
+VERIFIED, cuda VERIFIED (3 tests). Last full fast suite: `db622ac` (tree of `b225b94`), 4203 passed / 87 xfailed / 5
+skipped / 1 failed (SD8, test order; fixed in `f0840eb`, `2dd2711`) — `logs/fast_suite_clean_db622ac.txt`. The
+package's own baseline numbers (4200 / 87 / 5 / 4 at `b225b94`) are the earlier run at `7395364`.
+
+Method: read of the named modules plus two read-only search passes (their file:line claims were spot-checked by
+reading `core/constitutive.py`, `core/viscoplastic.py`, `optimization/laminate_failure.py`,
+`src/aerokit/structures/fatigue.py`). "Tests" name existing test files that exercise the code.
+
+| Package item | Status at `e5daa52` | Evidence (path:line) | Tests |
+|---|---|---|---|
+| T0 kinematics F, J, C, B, E, Hencky, polar | VERIFIED_SCOPE | `core/tensor.py:596` `deformation_gradient`, `:648` `jacobian_minus_one`, `:688` `green_lagrange`, `:709` `polar_decomposition`, `:720` `hencky_strain` | test_tensor.py k1–k2, test_tensor_cofactor.py |
+| T0 stress measures P, S, σ, τ | VERIFIED_SCOPE | `core/tensor.py:739–763` (`pk1_from_pk2` … `pk2_from_cauchy`) | test_tensor.py s1, s1b (work conjugacy), s1c |
+| T0 contract types (Kinematics, TimeStep, MaterialRequest/Response, StateStore, HistoryUpdate) | VERIFIED_SCOPE | `core/constitutive.py:103, 144, 173, 201, 236, 770` | test_material_contract.py ct1–ct6, test_constitutive.py p3 |
+| T0 finite-strain output measure | PRESENT (S and ℂ = ∂S/∂E, Voigt) | `core/constitutive.py:8–12` | — P/A (9×9) flattening ABSENT; S, ℂ suffice for symmetric S, P = F S is derived |
+| T0 SPD log/exp/sqrt/power with derivatives | VERIFIED_SCOPE | `core/spectral.py:136, 156, 243` | test_spectral.py, test_spectral_second.py |
+| T0 energy oracle (torch autograd) | PRESENT | `core/constitutive.py:756` `energy_oracle` | test_constitutive.py p1 |
+| H1 neo-Hooke, SVK (normalized) | VERIFIED_SCOPE (unit modulus) | `core/constitutive.py:324, 363` | test_constitutive.py p1–p2 |
+| H1 Mooney–Rivlin, Ogden, Gent, Arruda–Boyce, fibre term | ABSENT | — | — |
+| H2 finite viscoelasticity | ABSENT (small-strain Prony, anisotropic and fractional only: `core/viscoelastic*.py`, `core/fractional.py`) | — | — |
+| F1/F2 finite-strain plasticity | ABSENT (small-strain J2 only, `core/viscoplastic.py:98`) | — | — |
+| C1 Chaboche / Armstrong–Frederick | ABSENT (isotropic hardening only) | `core/viscoplastic.py:127` `kappa(p)` | — |
+| C2 Hill48 | ABSENT (Hill only cited, `references/_composites.py:28`) | — | — |
+| Small-strain physical J2 / Perzyna / Drucker–Prager | VERIFIED_SCOPE | `core/viscoplastic.py:98, 256, 335` | test_viscoplastic.py R1–R7 |
+| D1/D2 damage, crack band, GTN | ABSENT (creep damage NOT_IMPLEMENTED, `core/creep.py:59`) | — | — |
+| K1a Hashin plane stress | VERIFIED_SCOPE (first-ply index = reciprocal strength ratio) | `optimization/laminate_failure.py:81` `failure_modes` | test_laminate.py l10c |
+| K1a Hashin 3-D | ABSENT | — | — |
+| K1b/K1c Puck, LaRC04/05 | ABSENT | — | — |
+| K2–K4 progressive damage, laminate FE | ABSENT (explicitly excluded, `laminate_failure.py:3–5`) | — | — |
+| Z1–Z3 cohesive, interface elements, contact | ABSENT (`fem/nonlinear.py:107` lists contact as not provided) | — | — |
+| P1–P3 phase field | ABSENT | — | — |
+| L1 rainflow, Basquin, Coffin–Manson, Miner | ABSENT in `toporlogy`; PRESENT in the separate package `aerokit` | `src/aerokit/structures/fatigue.py:183, 250, 647, 718` | aerokit tests (not audited) |
+| L2 Paris, K, J-integral | ABSENT (citations only, `references/_structures.py`) | — | — |
+| X1/X2 crystal plasticity | ABSENT | — | — |
+| M1 linear periodic homogenization | VERIFIED_SCOPE | `fem/homogenization.py:199`, `fem/mesh/homogenization.py:129` | test_homogenization.py h1–h17, test_mesh_homogenization.py |
+| M2/M3 FE² | ABSENT | — | — |
+| I1 identification (weighted LS, prior, SVD identifiability) | PARTIAL (Prony and Norton only; no history adjoint in identification) | `optimization/identification.py:68, 116`; `optimization/material_identification.py:262` | test_identification.py, test_material_identification.py |
+| N1/N2 neural constitutive | ABSENT | — | — |
+| FE-A physical small-strain history FE (general mesh) | VERIFIED_SCOPE (small strain, plane strain / 3-D) | `fem/mesh/history.py:49` `HistoryProblem` | test_history_fem.py, test_history_physical.py, test_history_more_models.py |
+| FE-A physical finite-strain FE | ABSENT (`fem/nonlinear.py` is the unit-modulus route) | — | — |
+| FE-C history adjoint / checkpoint | PRESENT for viscoelastic and Norton creep | `configuration/history_build.py`, `optimization/checkpoint.py` | test_checkpoint_adjoint.py |
+| Catalog / compatibility | PRESENT | `configuration/catalog.py:46` (statuses), `:943` RESPONSE_MATRIX, `:1054` RULES | test_catalog.py, test_compatibility.py |
+
+## Execution order chosen for this session (2026-12-03, deadline 22:00 +0300)
+
+ASM-1 tier first, smallest independently verifiable slices, each with its preregistration committed before its first
+test run (`docs/foundations/prereg/ASM_*.md`): H1 (with the applicable T0 checks), C1 + C2, D1, K1a (3-D Hashin), then
+Z1, L1/L2, F1 as time allows. Not attempted in this session (with reason): H2, F2, C3, D2 (depend on F1); K1b/K1c
+(Puck and LaRC need the full source texts, not available: BLOCKED); K2–K4, Z2–Z3, P1–P3, L3–L4, X1–X2, M2–M3, I2–I3,
+N1–N2 (later tiers or dependencies).
+
+## Task status
+
+| Task | Status | Level | Record |
+|---|---|---|---|
+| A0 | DONE (this file) | — | — |
+
+## Current handoff
+
+- Actual HEAD / branch / dirty state: branch `claude/asm-1` from `e5daa52`; untracked `docs/olcumler/r01.py` is
+  unrelated user work and is not touched.
+- Next executable task: H1 (dependency T0 present at VERIFIED_SCOPE for kinematics, measures and spectral tools).
