@@ -54,3 +54,31 @@ healing), not the correct energy for a changing mode mix.
 Run: `python -m pytest tests/toporlogy/test_cohesive.py -q -s -p no:randomly -p no:cacheprovider`; log
 `docs/olcumler/asm_z1_ilk_kosu.txt`. Not claimed: interface elements, DCB/ENF/MMB, contact, friction, distinct
 penalties per direction, variable-mode energy, experimental validity.
+
+## Result (written after the runs, 2026-12-03)
+
+**Run 1** (`docs/olcumler/asm_z1_ilk_kosu.txt`, commit `63b845a`): 8 passed, 1 failed. Z06 failed on bitwise symmetry:
+the loading tangent had |C − Cᵀ| = 1.2e-4 Pa/m on entries ~1e14. Cause (implementation): the correction
+`s[:, None, None] * dp[:, :, None] * dp[:, None, :]` evaluates left to right as (s·δ_i)·δ_j, which rounds differently
+from (s·δ_j)·δ_i. Fix in `core/cohesive.py`: the outer product δ⁺⊗δ⁺ is formed first, then scaled. **Run 2**
+(`asm_z1_kosu2.txt`): 9 passed. No threshold or test was changed.
+
+| ID | Measured | Threshold |
+|---|---|---|
+| Z01 | peak 0; work 7.2e-16 rel; traction beyond λ_f exactly 0 | 1e-12; 1e-10; exact 0 |
+| Z02 | secant and rejoin 2.6e-14; d, κ unchanged (bitwise) | 1e-12; bitwise |
+| Z03 | virgin 0; damaged (d₁ = 0.9761) 0; d bitwise | 1e-14 |
+| Z04 | initiation 4.4e-16; work 6.8e-15 rel; mode-I share 1.1e-16 | 1e-12; 1e-10; 1e-10 |
+| Z04n | 0.313 relative difference from the linear mix | > 1e-2 |
+| Z05 | min D = 0, d monotone; max mode-mix drift 0.998 (energy not verified) | D ≥ 0; monotone |
+| Z06 | FD: loading 1.1e-8, unloading 3.5e-12, compression + shear 1.5e-11; symmetric (bitwise, run 2); secant at κ (bitwise) | 1e-6; bitwise; bitwise |
+| Z07e | 4.3e-16 | 1e-10 |
+| Z08r | all refusals raised | exact |
+| Z09b | batch 0; units 5.0e-15 | 1e-13; 1e-12 |
+
+Reading. The law reproduces the pure-mode bilinear laws and, on proportional paths, the BK toughness and the energy
+split to round-off; the energy identity holds on opening paths with unload/reload. The Z05 drift of 0.998 shows that
+random paths change the mode mix almost completely after onset: the frozen-parameter rule keeps the law admissible
+there, but its dissipated energy is not compared with any variable-mode law. Level: L1 (interface material point).
+Not shown: interface element and its integration (Z2), DCB/ENF/MMB structural tests, contact/friction, the
+Camanho–Dávila text (not read). V: none.

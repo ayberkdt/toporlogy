@@ -1,0 +1,45 @@
+﻿Z01 peak 0.00e+00 work 7.20e-16 traction beyond lambda_f 0.0e+00
+.Z02 secant/rejoin 2.60e-14; unchanged True
+.Z03 virgin 0.00e+00 damaged (d1 = 0.9761) 0.00e+00
+.Z04 initiation 4.44e-16 work 6.84e-15 mode-I share 1.11e-16; Z04n 3.129e-01
+.Z05 min D 0.000e+00 monotone True max mode-mix drift 0.998 (declared, not verified)
+.Z06 loading 1.11e-08, unloading 3.46e-12, compression+shear 1.49e-11; symmetric False; secant at kappa True
+FZ07e 4.30e-16
+..Z09b batch 0.00e+00 units 4.98e-15
+.
+================================== FAILURES ===================================
+______________________________ test_z06_tangent _______________________________
+
+    def test_z06_tangent() -> None:
+        m = law()
+        c = np.array([0.6, 0.64, 0.48])
+        l0 = lam0(c)
+        lf = 2 * bk(c[1] ** 2 + c[2] ** 2) / (K0 * l0)
+        st1 = walk(m, [(0.4 * (l0 + lf) * c)[None]])[-1][0].trial_state
+        cases = {"loading": (0.5 * (l0 + lf) * c, st1), "unloading": (0.3 * (l0 + lf) * c, st1),
+                 "compression+shear": (np.array([-2e-6, 1e-6, -0.5e-6]), st1)}
+        worst, sym = {}, True
+        for k, (dl, st) in cases.items():
+            C = m.update(dl[None], st).tangent[0]
+            sym &= np.array_equal(C, C.T)
+            worst[k] = min(rel(_fd(m, dl, st, h), C) for h in (1e-11, 1e-12, 1e-13, 1e-14))
+        dl1 = 0.4 * (l0 + lf) * c
+        d1 = float(st1["damage"][0])
+        C1 = m.update(dl1[None], st1).tangent[0]
+        one_sided = np.array_equal(C1, np.diag([(1 - d1) * K0] * 3))
+        print(f"Z06 {', '.join(f'{k} {v:.2e}' for k, v in worst.items())}; symmetric {sym}; secant at kappa {one_sided}")
+>       assert max(worst.values()) <= 1e-6 and sym and one_sided
+E       AssertionError: assert (1.1071342477938908e-08 <= 1e-06 and False)
+E        +  where 1.1071342477938908e-08 = max(dict_values([1.1071342477938908e-08, 3.459406315577166e-12, 1.490109375e-11]))
+E        +    where dict_values([1.1071342477938908e-08, 3.459406315577166e-12, 1.490109375e-11]) = <built-in method values of dict object at 0x0000029127620340>()
+E        +      where <built-in method values of dict object at 0x0000029127620340> = {'compression+shear': 1.490109375e-11, 'loading': 1.1071342477938908e-08, 'unloading': 3.459406315577166e-12}.values
+
+tests\toporlogy\test_cohesive.py:190: AssertionError
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+=========================== short test summary info ===========================
+FAILED tests/toporlogy/test_cohesive.py::test_z06_tangent - AssertionError: a...
+1 failed, 8 passed in 13.95s

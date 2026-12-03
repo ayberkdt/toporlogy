@@ -166,7 +166,8 @@ class CohesiveLaw:
             C[:, 1, 1] = C[:, 2, 2] = (1.0 - d) * self.K
             if loading.any():
                 L = np.flatnonzero(loading)
-                C[L] -= (self.K * dd[L] / lam[L])[:, None, None] * dp[L][:, :, None] * dp[L][:, None, :]
+                outer = dp[L][:, :, None] * dp[L][:, None, :]         # formed first: bitwise symmetric
+                C[L] -= (self.K * dd[L] / lam[L])[:, None, None] * outer
         Y = 0.5 * self.K * lam ** 2
         energy = (1.0 - d) * Y + 0.5 * self.K * np.minimum(dl[:, 0], 0.0) ** 2 if want_E else None
         diss = Y * (d - d_n)
