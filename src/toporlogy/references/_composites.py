@@ -58,6 +58,10 @@ REFERENCES: tuple[Reference, ...] = (
     Reference("davila_camanho_2005", "C. G. Dávila, P. P. Camanho, C. A. Rose", 2005, "Failure criteria for FRP "
               "laminates", "J. Composite Materials 39(4):323-345", doi="10.1177/0021998305046452",
               note="archival journal version of LaRC03 (implementation follows the 2003 NASA TM)"),
+    Reference("pinho_davila_2005", "S. T. Pinho, C. G. Dávila, P. P. Camanho, L. Iannucci, P. Robinson", 2005,
+              "Failure Models and Criteria for FRP Under In-Plane or Three-Dimensional Stress States Including Shear "
+              "Non-Linearity", "NASA/TM-2005-213530",
+              note="LaRC04: Secs. 3.1-4.2 and Appendix (Table 6, Eqs. 132-166) read; linear-shear form implemented"),
     # --- plates, sandwich -------------------------------------------------------------------
     Reference("mil_hdbk_17_3f_2002", "U.S. Department of Defense", 2002,
               "MIL-HDBK-17-3F: Composite Materials Handbook, Volume 3 — Polymer Matrix Composites: Materials Usage, "
