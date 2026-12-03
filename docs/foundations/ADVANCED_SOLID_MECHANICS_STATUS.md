@@ -31,7 +31,7 @@ reading `core/constitutive.py`, `core/viscoplastic.py`, `optimization/laminate_f
 | H1 neo-Hooke, SVK (normalized) | VERIFIED_SCOPE (unit modulus) | `core/constitutive.py:324, 363` | test_constitutive.py p1–p2 |
 | H1 Mooney–Rivlin, Ogden, Gent, Arruda–Boyce, fibre term | ABSENT at `e5daa52`; added in this program, see Task status | — | — |
 | H2 finite viscoelasticity | ABSENT (small-strain Prony, anisotropic and fractional only: `core/viscoelastic*.py`, `core/fractional.py`) | — | — |
-| F1/F2 finite-strain plasticity | ABSENT (small-strain J2 only, `core/viscoplastic.py:98`) | — | — |
+| F1/F2 finite-strain plasticity | ABSENT at `e5daa52` (small-strain J2 only, `core/viscoplastic.py:98`); F1 added in this program (material point), see Task status; F2 not attempted | — | — |
 | C1 Chaboche / Armstrong–Frederick | ABSENT at `e5daa52` (isotropic hardening only); added in this program, see Task status | `core/viscoplastic.py:127` `kappa(p)` | — |
 | C2 Hill48 | ABSENT at `e5daa52` (Hill only cited, `references/_composites.py:28`); added in this program, see Task status | — | — |
 | Small-strain physical J2 / Perzyna / Drucker–Prager | VERIFIED_SCOPE | `core/viscoplastic.py:98, 256, 335` | test_viscoplastic.py R1–R7 |
@@ -73,6 +73,7 @@ N1–N2 (later tiers or dependencies).
 | Z1 bilinear mixed-mode cohesive law | VERIFIED_SCOPE (interface material point; proportional paths exact, non-proportional only admissible); no interface element (Z2) | L1 | `prereg/ASM_Z1_cohesive.md`, `core/cohesive.py`, `test_cohesive.py` (9 passed); run 1 found a bitwise tangent-symmetry defect (evaluation order), fixed in the implementation |
 | L1 uniaxial fatigue, L2 analytic Paris | VERIFIED_SCOPE (rainflow, Basquin, strain life, SWT, Goodman, Miner; Paris closed form with K_c / geometry events); not ASTM-labelled, no multiaxial, no J-integral | L1 | `prereg/ASM_L1_fatigue.md`, `core/fatigue.py`, `test_fatigue.py` (14 passed, run 1); oracle `aerokit.structures.fatigue` |
 | K1c LaRC04, linear in-plane shear | VERIFIED_SCOPE (six Table 6 expressions with the TM's equation map; fracture-plane and kink-plane handling; three printed inconsistencies of the TM recorded); no non-linear shear, no strength ratio; literal Table 6 not transversely isotropic (#1, σ22 branch test), measured | L1 | `prereg/ASM_K1c_larc04.md`, `core/larc04.py`, `test_larc04.py` (11 passed, run 1) |
+| F1 multiplicative finite J2, Hencky, exponential map | VERIFIED_SCOPE (material point; isotropic linear/Voce hardening; reduction to the small-strain return checked against the full update equations; consistent tangent); no FE element (F11, F12 need FE-A), no kinematic hardening | L1 | `prereg/ASM_F1_finite_j2.md`, `core/finite_plasticity.py`, `test_finite_plasticity.py` (11 passed, run 1) |
 | K1a 3-D Hashin | BLOCKED (no 3-D source read; the TM gives plane stress only) | — | — |
 
 ## Current handoff

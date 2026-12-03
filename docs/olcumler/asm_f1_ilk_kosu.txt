@@ -1,0 +1,45 @@
+
+F01a worst rel 1.46e-14
+.
+F01b worst rel 1.59e-07
+..
+F02 tau11(0.05) hand 298.5075 MPa, residual strain 0.048507, worst |tau11 - ref|/sy 2.23e-13, final tau11 0.000e+00 Pa, p 0.048507
+.
+F03 linear: plastic steps 50/50, tau12(1) 475.5272 MPa, p 0.57374, worst {'P': 1.0779351020887774e-12, 'Fp': 2.1635630913679706e-15, 'f': np.float64(1.964569091796875e-13), 'dp_elastic': 0.0, 'detFp': 2.3314683517128287e-15}, D_min 2.659e+06
+
+F03 voce: plastic steps 50/50, tau12(1) 590.4617 MPa, p 0.57287, worst {'P': 5.541610230932491e-13, 'Fp': 1.1551567863102236e-15, 'f': np.float64(3.376007080078125e-13), 'dp_elastic': 0.0, 'detFp': 3.774758283725532e-15}, D_min 2.801e+06
+.
+F04 linear: plastic steps 30/30, p_end 0.36250, P 6.19e-13, Fp 1.24e-15, p 1.09e-14
+
+F04 voce: plastic steps 30/30, p_end 0.34274, P 1.58e-12, Fp 1.57e-15, p 9.89e-15
+.
+F05/F06 shear/linear: plastic 50/50, max|det Fp - 1| 2.33e-15, worst {'P': 1.0779351020887774e-12, 'Fp': 2.1635630913679706e-15, 'f': np.float64(1.964569091796875e-13), 'dp_elastic': 0.0, 'detFp': 2.3314683517128287e-15}
+
+F05/F06 shear/voce: plastic 50/50, max|det Fp - 1| 3.77e-15, worst {'P': 5.541610230932491e-13, 'Fp': 1.1551567863102236e-15, 'f': np.float64(3.376007080078125e-13), 'dp_elastic': 0.0, 'detFp': 3.774758283725532e-15}
+
+F05/F06 random/linear: plastic 30/30, max|det Fp - 1| 1.40e-14, worst {'P': 7.999732261631525e-13, 'Fp': 7.228151863829574e-15, 'f': np.float64(5.905628204345704e-13), 'dp_elastic': 0.0, 'detFp': 1.3988810110276972e-14}
+
+F05/F06 random/voce: plastic 30/30, max|det Fp - 1| 6.66e-15, worst {'P': 7.195053319075527e-13, 'Fp': 4.2290873296351786e-15, 'f': np.float64(7.424354553222657e-13), 'dp_elastic': 0.0, 'detFp': 6.661338147750939e-15}
+
+F05/F06 isochoric/linear: plastic 50/50, max|det Fp - 1| 1.44e-15, worst {'P': 9.085819524407325e-13, 'Fp': 2.2199612646789028e-16, 'f': np.float64(2.2196769714355468e-13), 'dp_elastic': 0.0, 'detFp': 1.4432899320127035e-15}
+
+F05/F06 isochoric/voce: plastic 50/50, max|det Fp - 1| 8.88e-16, worst {'P': 8.159951641000981e-13, 'Fp': 2.709688777709012e-16, 'f': np.float64(2.585649490356445e-13), 'dp_elastic': 0.0, 'detFp': 8.881784197001252e-16}
+.
+F07 elastic (unloaded): worst rel 1.38e-10 (h 1e-05)
+F07 plastic linear: worst rel 1.16e-09 (h 1e-06)
+F07 plastic voce: worst rel 1.26e-09 (h 1e-06)
+F07 plastic repeated eigenvalues: worst rel 3.86e-09 (h 1e-06)
+F07 elastic identity: worst rel 1.27e-10 (h 1e-05)
+.
+F08 elastic tau rotation 3.85e-12; plastic start p 0.01866: |dp| 5.03e-16, |dFp| 1.89e-15
+.
+F09 e(N) {50: 0.003264528958304804, 100: 0.0016325960957569506, 200: 0.0008168433917898845, 400: 0.00040902031978629755}, ratios [1.999593755485009, 1.9986647528353891, 1.997072889231185], D_min 2.620e-08
+.
+F10 batch vs single worst rel 0.00e+00; plastic steps 20/20
+.
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+11 passed in 45.21s

@@ -40,3 +40,33 @@ Hand values: e_y = 1.25e-3, E_t = EH/(E + H) = 0.99502 GPa; uniaxial Kirchhoff s
 Run: `python -m pytest tests/toporlogy/test_finite_plasticity.py -q -s -p no:randomly -p no:cacheprovider`; log
 `docs/olcumler/asm_f1_ilk_kosu.txt`. Not claimed: FE use, plane stress, kinematic hardening, rate/temperature (F2),
 substepping, experimental validity, any comparison with a published finite-strain benchmark.
+
+## Result (written after the run, 2026-12-03)
+
+One test-design correction was made after this record was first written and **before** the commit (`3c0f401` holds
+the corrected text): the F09 row now fixes the grid (first step to the yield point, then N equal steps in ln λ), so
+that the nodal stresses are exact and the only first-order term is the derived ½H Σ Δp². **Run 1**
+(`docs/olcumler/asm_f1_ilk_kosu.txt`): 11 passed. No change to code, tests or thresholds after the run.
+
+| ID | Measured | Threshold |
+|---|---|---|
+| F01a | 1.5e-14 | 1e-11 |
+| F01b | 1.6e-7 (the geometric first-order term, ≈ ‖ε‖) | 1e-5 |
+| F01c | Fp, p bitwise unchanged | bitwise |
+| F02 | worst \|τ11 − closed form\|/σ_y 2.2e-13; τ11(0.05) = 298.5075 MPa (hand 298.51); τ11 = 0 Pa at the predicted residual 0.048507; p = 0.048507 | 1e-9 |
+| F03 | linear: τ12(γ = 1) = 475.53 MPa, p = 0.5737; Voce: 590.46 MPa, p = 0.5729; F06 residuals ≤ 1.1e-12 | 1e-10 |
+| F04 | P 1.6e-12, Fp 1.6e-15, p 1.1e-14 (30/30 plastic steps) | 1e-11 |
+| F05 | max \|det Fp − 1\| 1.4e-14 (six histories) | 1e-10 |
+| F06 | Fp 7.2e-15; \|q − κ\|/σ_y 7.4e-13; P 1.1e-12; no elastic step on these paths | 1e-10; 1e-9; 1e-10 |
+| F07 | elastic unloaded 1.4e-10, elastic identity 1.3e-10, plastic linear 1.2e-9, plastic Voce 1.3e-9, repeated eigenvalues 3.9e-9 | 1e-6 |
+| F08 | elastic: τ rotation 3.9e-12, p = 0 exactly; plastic start p = 0.01866: \|Δp\| 5.0e-16, ‖ΔFp‖ 1.9e-15 | 1e-11; 1e-14, 1e-12 |
+| F09 | e(N) = 3.26e-3, 1.63e-3, 8.17e-4, 4.09e-4; ratios 1.9996, 1.9987, 1.9971; D_min 2.6e-8 J/m³ (roundoff-sized plastic step at the yield node) | ratios ∈ [1.6, 2.4], D ≥ 0 |
+| F10 | restart bitwise; failed updates raise and leave the state bitwise; batch = single (0.0); refusals raised | as stated |
+
+Reading. The finite-strain update satisfies the full multiplicative equations (exponential map, Mandel stress in the
+intermediate configuration, yield consistency) to roundoff, which confirms the derived reduction to the small-strain
+radial return in (½ ln be_tr, τ). It is isochoric in Fp, objective, free of plasticity under rigid rotation, reproduces
+the closed-form uniaxial log-strain response, and its tangent matches finite differences, including at repeated
+eigenvalues. The energy balance error is the derived first-order term of the backward-Euler hardening update. Level:
+L1 (material point). Not shown: FE use (F11, F12; no finite-strain history element, task FE-A), agreement with a
+published finite-strain benchmark, experimental validity. V: none.
