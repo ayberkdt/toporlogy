@@ -1,0 +1,25 @@
+D01 stress 0.00e+00 tangent 0.00e+00
+.D02 d1=0.918919 secant 7.76e-17 sigma0; end 2.33e-16 sigma0; unchanged True
+.D03 5.92e-16 sigma0
+.xD08 post hoc nx=1: W=100.000115 J rel 1.15e-06; peak rel 0.00e+00; pre-peak 3.47e-16
+D08 post hoc nx=2: W=100.000184 J rel 1.84e-06; peak rel 3.45e-16; pre-peak 6.94e-16
+D08 post hoc nx=4: W=100.000321 J rel 3.21e-06; peak rel 0.00e+00; pre-peak 5.20e-16
+D08 post hoc nx=8: W=100.000596 J rel 5.96e-06; peak rel 3.45e-16; pre-peak 1.21e-15
+D04 post hoc residual stiffness: W(k=1e-4) - W(k=1e-6) at nx=4 = 2.7302e-02 J
+.D05a virgin 0.00e+00 damaged (d1 = 0.9189) 0.00e+00
+.D05b d below 0.000e+00 above 1.081e-09
+.D06a loading 1.89e-10 unloading 1.24e-12
+.D06b reload secant True; onset elastic True (eps~ == eps0: True)
+.D07a min D 0.000e+00; identity 4.49e-16; uniaxial min D 0.000e+00
+.D07b e1000=3.3699e-03 e2000=1.6826e-03 N*e2000=3.3651 ratio=2.0028 (predicted 3.3603)
+.D08b 4.44e-16
+..D11 batch 0.00e+00 plane strain 0.00e+00 units 2.00e-15 per-point bitwise True
+.
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+=========================== short test summary info ===========================
+XFAIL tests/toporlogy/test_damage.py::test_d04_d08a_bar_fracture_work_and_mesh - test design (ASM_D1 Result): with nu = 0.2 the softening element and its elastic neighbours contract differently, so the bar is not piecewise uniform; and HistoryProblem's first iterate puts the whole increment du on the end element (strain spike du/h = 2-4% of eps0), above the 1% strength margin, so a strong element damages inside an iterate and Newton oscillates; post hoc variant below
+13 passed, 1 xfailed in 125.36s (0:02:05)

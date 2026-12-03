@@ -35,7 +35,7 @@ reading `core/constitutive.py`, `core/viscoplastic.py`, `optimization/laminate_f
 | C1 Chaboche / Armstrong–Frederick | ABSENT at `e5daa52` (isotropic hardening only); added in this program, see Task status | `core/viscoplastic.py:127` `kappa(p)` | — |
 | C2 Hill48 | ABSENT at `e5daa52` (Hill only cited, `references/_composites.py:28`); added in this program, see Task status | — | — |
 | Small-strain physical J2 / Perzyna / Drucker–Prager | VERIFIED_SCOPE | `core/viscoplastic.py:98, 256, 335` | test_viscoplastic.py R1–R7 |
-| D1/D2 damage, crack band, GTN | ABSENT (creep damage NOT_IMPLEMENTED, `core/creep.py:59`) | — | — |
+| D1/D2 damage, crack band, GTN | ABSENT at `e5daa52` (creep damage NOT_IMPLEMENTED, `core/creep.py:59`); D1 added in this program, see Task status | — | — |
 | K1a Hashin plane stress | VERIFIED_SCOPE (first-ply index = reciprocal strength ratio) | `optimization/laminate_failure.py:81` `failure_modes` | test_laminate.py l10c |
 | K1a Hashin 3-D | ABSENT | — | — |
 | K1b/K1c Puck, LaRC04/05 | ABSENT | — | — |
@@ -69,6 +69,7 @@ N1–N2 (later tiers or dependencies).
 | A0 | DONE (this file) | — | — |
 | H1 | VERIFIED_SCOPE (material point; H09 not attempted) | L1 | `prereg/ASM_H1_hyperelastic.md`, `core/hyperelastic.py`, `test_hyperelastic.py` (71 passed, 1 strict xfail H10c test design) |
 | C1 Chaboche, C2 Hill48 | VERIFIED_SCOPE (small strain; material point + uniform-bar FE) | L1 (+ bar) | `prereg/ASM_C1C2_cyclic_hill.md`, `core/cyclic_plasticity.py`, `test_cyclic_plasticity.py` (26 passed, 1 strict xfail C11 test design); run 1 found an einsum bug (Hill) and a yield-tolerance robustness defect (Chaboche FE unload), both fixed in the implementation |
+| D1 isotropic damage, crack band | VERIFIED_SCOPE (material point; 1-D bar localization with ν = 0); NOT unilateral, no spectral split, D08 orientation/aspect and D09 not done | L1 (+ 1-D bar) | `prereg/ASM_D1_damage.md`, `core/damage.py`, `test_damage.py` (13 passed, 1 strict xfail D04 bar test design: ν = 0.2 compatibility and first-iterate spike) |
 
 ## Current handoff
 

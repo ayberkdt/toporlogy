@@ -1,0 +1,130 @@
+D01 stress 0.00e+00 tangent 0.00e+00
+.D02 d1=0.918919 secant 7.76e-17 sigma0; end 2.33e-16 sigma0; unchanged True
+.D03 5.92e-16 sigma0
+.xFD05a virgin 0.00e+00 damaged (d1 = 0.9189) 0.00e+00
+.D05b d below 0.000e+00 above 1.081e-09
+.D06a loading 1.89e-10 unloading 1.24e-12
+.D06b reload secant True; onset elastic True (eps~ == eps0: True)
+.D07a min D 0.000e+00; identity 4.49e-16; uniaxial min D 0.000e+00
+.D07b e1000=3.3699e-03 e2000=1.6826e-03 N*e2000=3.3651 ratio=2.0028 (predicted 3.3603)
+.D08b 4.44e-16
+..D11 batch 0.00e+00 plane strain 0.00e+00 units 2.00e-15 per-point bitwise True
+.
+================================== FAILURES ===================================
+_____________ test_d04_d08a_posthoc_zero_poisson_ten_percent_weak _____________
+
+self = <toporlogy.fem.mesh.history.HistoryProblem object at 0x000001B3F1154E30>
+step = TimeStep(t=740.0, dt=1.0, temperature=None, temperature_prev=None)
+f_ext = None
+prescribed = (array([ 0,  1,  2,  3,  4,  6,  8,  9, 13, 14, 16, 20, 25, 26, 28, 32, 37,
+       38, 40, 44, 48, 49, 50, 51, 52, 54,...00,
+       0.00e+00, 0.00e+00, 7.41e-05, 0.00e+00, 0.00e+00, 7.41e-05,
+       0.00e+00, 7.41e-05, 0.00e+00, 7.41e-05]))
+tol = 1e-10, max_iter = 25
+
+    def step(self, step: TimeStep, f_ext: np.ndarray | None = None,
+             prescribed: tuple[Sequence[int], Sequence[float]] | None = None, tol: float = 1e-10,
+             max_iter: int = 25) -> StepResult:
+        """One time step to t + dt with external nodal forces ``f_ext`` (ndof,) and prescribed displacements
+        ``prescribed = (dofs, values)`` at t + dt. Commits the material state on convergence; raises
+        :class:`StepRejected` (nothing committed, displacement restored) otherwise."""
+        f = np.zeros(self.ndof) if f_ext is None else np.asarray(f_ext, float).reshape(self.ndof)
+        pd = np.zeros(0, np.int64) if prescribed is None else np.asarray(prescribed[0], np.int64).reshape(-1)
+        pv = np.zeros(0) if prescribed is None else np.asarray(prescribed[1], float).reshape(-1)
+        if pd.shape != pv.shape or (len(pd) and (pd.min() < 0 or pd.max() >= self.ndof)):
+            raise ValueError(f"prescribed dofs must be within 0..{self.ndof - 1} and match the values")
+        used = np.unique(self.cell_dofs)
+        free = np.setdiff1d(used, pd)
+        u0 = self.u.copy()
+        u = u0.copy()
+        u[pd] = pv
+        scale_f = max(float(np.abs(f).max()), 1e-300)
+        try:
+            for it in range(max_iter + 1):
+                r = self._evaluate(u, step)
+                fint, Ke = self._internal(r)
+                res = fint - f
+                rmax = float(np.abs(res[free]).max()) if len(free) else 0.0
+                if rmax <= tol * max(scale_f, float(np.abs(fint).max()), 1e-300):
+                    break
+                if it == max_iter:
+>                   raise StepRejected(f"no convergence in {max_iter} Newton iterations (residual {rmax:.3e})")
+E                   toporlogy.fem.mesh.history.StepRejected: no convergence in 25 Newton iterations (residual 2.060e-09)
+
+src\toporlogy\fem\mesh\history.py:138: StepRejected
+
+The above exception was the direct cause of the following exception:
+
+    def test_d04_d08a_posthoc_zero_poisson_ten_percent_weak() -> None:
+        """Post hoc (written after the first run, ASM_D1 Result): nu = 0 (K = E/3, G = E/2: lateral strains vanish, the
+        bar is exactly piecewise uniform) and a weak element at 0.9 sigma0 (margin 10% > the first-iterate spike du/h <=
+        4% of eps0 for nx <= 8); u_end = 8e-5 > u_f = 2Gf/sigma0_w = 7.41e-5, 800 steps (du = 1e-7 as before).
+        Thresholds unchanged: work within 1e-2 of Gf A, peak 1e-6, pre-peak 1e-10."""
+        A, L, w = 1.0, 0.2, 0.9
+        out = {}
+        for nx in (1, 2, 4, 8):
+>           us, F, W = _bar_case(nx, nsteps=800, u_end=8e-5, weak=w, K=E0 / 3, G=E0 / 2)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\toporlogy\test_damage.py:222: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\toporlogy\test_damage.py:184: in _bar_case
+    r = hp.step(TimeStep(tp, 1.0), prescribed=(sd, vals), tol=1e-10)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <toporlogy.fem.mesh.history.HistoryProblem object at 0x000001B3F1154E30>
+step = TimeStep(t=740.0, dt=1.0, temperature=None, temperature_prev=None)
+f_ext = None
+prescribed = (array([ 0,  1,  2,  3,  4,  6,  8,  9, 13, 14, 16, 20, 25, 26, 28, 32, 37,
+       38, 40, 44, 48, 49, 50, 51, 52, 54,...00,
+       0.00e+00, 0.00e+00, 7.41e-05, 0.00e+00, 0.00e+00, 7.41e-05,
+       0.00e+00, 7.41e-05, 0.00e+00, 7.41e-05]))
+tol = 1e-10, max_iter = 25
+
+    def step(self, step: TimeStep, f_ext: np.ndarray | None = None,
+             prescribed: tuple[Sequence[int], Sequence[float]] | None = None, tol: float = 1e-10,
+             max_iter: int = 25) -> StepResult:
+        """One time step to t + dt with external nodal forces ``f_ext`` (ndof,) and prescribed displacements
+        ``prescribed = (dofs, values)`` at t + dt. Commits the material state on convergence; raises
+        :class:`StepRejected` (nothing committed, displacement restored) otherwise."""
+        f = np.zeros(self.ndof) if f_ext is None else np.asarray(f_ext, float).reshape(self.ndof)
+        pd = np.zeros(0, np.int64) if prescribed is None else np.asarray(prescribed[0], np.int64).reshape(-1)
+        pv = np.zeros(0) if prescribed is None else np.asarray(prescribed[1], float).reshape(-1)
+        if pd.shape != pv.shape or (len(pd) and (pd.min() < 0 or pd.max() >= self.ndof)):
+            raise ValueError(f"prescribed dofs must be within 0..{self.ndof - 1} and match the values")
+        used = np.unique(self.cell_dofs)
+        free = np.setdiff1d(used, pd)
+        u0 = self.u.copy()
+        u = u0.copy()
+        u[pd] = pv
+        scale_f = max(float(np.abs(f).max()), 1e-300)
+        try:
+            for it in range(max_iter + 1):
+                r = self._evaluate(u, step)
+                fint, Ke = self._internal(r)
+                res = fint - f
+                rmax = float(np.abs(res[free]).max()) if len(free) else 0.0
+                if rmax <= tol * max(scale_f, float(np.abs(fint).max()), 1e-300):
+                    break
+                if it == max_iter:
+                    raise StepRejected(f"no convergence in {max_iter} Newton iterations (residual {rmax:.3e})")
+                K = self.pattern.assemble(Ke).tocsr()
+                du = Factorization(K[free][:, free], "general").solve(-res[free])
+                u[free] += du
+        except (StepRejected, ConstitutiveFailure) as e:
+            self.u = u0
+            self.n_rejected += 1
+>           raise StepRejected(f"step to t = {step.t_next}: {e}") from e
+E           toporlogy.fem.mesh.history.StepRejected: step to t = 741.0: no convergence in 25 Newton iterations (residual 2.060e-09)
+
+src\toporlogy\fem\mesh\history.py:145: StepRejected
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+=========================== short test summary info ===========================
+XFAIL tests/toporlogy/test_damage.py::test_d04_d08a_bar_fracture_work_and_mesh - test design (ASM_D1 Result): with nu = 0.2 the softening element and its elastic neighbours contract differently, so the bar is not piecewise uniform; and HistoryProblem's first iterate puts the whole increment du on the end element (strain spike du/h = 2-4% of eps0), above the 1% strength margin, so a strong element damages inside an iterate and Newton oscillates; post hoc variant below
+FAILED tests/toporlogy/test_damage.py::test_d04_d08a_posthoc_zero_poisson_ten_percent_weak
+1 failed, 12 passed, 1 xfailed in 54.15s

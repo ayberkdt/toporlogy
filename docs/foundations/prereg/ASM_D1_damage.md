@@ -69,3 +69,45 @@ only: element aspect ratio and orientation sensitivity (package D08) and a notch
 Run: `python -m pytest tests/toporlogy/test_damage.py -q -s -p no:randomly -p no:cacheprovider`; log
 `docs/olcumler/asm_d1_ilk_kosu.txt`. Not claimed: unilateral (tension-only) behaviour, spectral split, mesh
 objectivity in 2-D/3-D, gradient or nonlocal regularization, ductile damage, experimental validity.
+
+## Result (2026-12-03)
+
+**Run 1** (`docs/olcumler/asm_d1_ilk_kosu.txt`, commit `8ff0606`): 12 passed, 1 failed (D04/D08a bar). Diagnosis with
+scratch scripts (iterate logs): n_x = 1 passes (W = 100.0001 J); n_x = 2, 4, 8 are rejected after the peak. Two
+**test-design errors**, no model error: (a) the record assumed a piecewise-uniform bar, but with ν = 0.2 the softening
+element and its elastic neighbours contract differently, so the shared interface nodes make the weak element
+non-uniform (damage 0.257–0.263 over its 8 points); (b) `HistoryProblem`'s first iterate applies the new end
+displacement to the boundary nodes only, so the end element sees a strain spike Δu/h = 2e-6 (n_x = 4) to 4e-6
+(n_x = 8), 2–4 % of ε₀, above the 1 % strength margin of the weak element: a strong element damages inside an
+iterate and Newton oscillates between localization candidates (even with ν = 0, n_x = 4, 8 failed this way before
+the elastic peak). The preregistered test is kept as a strict xfail (ledger entry in `docs/vv_kutugu.json`).
+
+**Post hoc** `test_d04_d08a_posthoc_zero_poisson_ten_percent_weak`: ν = 0 (K = E/3, G = E/2: exactly piecewise
+uniform), weak element 0.9σ₀ (margin 10 % > the 4 % spike), u_end = 8e-5 > u_f = 7.41e-5, 800 steps. Run 2
+(`asm_d1_kosu2.txt`) stopped at the full-separation step u = 7.41e-5 with residual 2.1e-9 N: there the internal
+force is at the residual-stiffness level (~20 N) and 1e-10 of it is below the round-off floor of the elastic force
+terms (~EA/h·u·eps ≈ 2e-8 N). Second post hoc change: Newton tolerance 1e-8 for this bar (a solver setting, not a
+check threshold). **Run 3** (`asm_d1_kosu3.txt`): 13 passed, 1 xfailed. No threshold was changed.
+
+| ID | Measured | Threshold |
+|---|---|---|
+| D01 | stress 0, tangent 0 (bitwise) | 1e-14 |
+| D02 | d₁ = 0.918919; secant 7.8e-17 σ₀; end of path 2.3e-16 σ₀; d, κ unchanged (bitwise) | 1e-10 σ₀ |
+| D03 | 5.9e-16 σ₀ | 1e-10 σ₀ |
+| D04/D08a post hoc | W − G_fA: 1.15e-6 (n_x = 1), 1.84e-6 (2), 3.21e-6 (4), 5.96e-6 (8) relative; peak ≤ 3.5e-16; pre-peak ≤ 1.2e-15; residual stiffness k = 1e-4 instead of 1e-6 adds 2.73e-2 J (2.7e-4 of G_fA) at n_x = 4 | 1e-2; 1e-6; 1e-10 |
+| D05a | virgin 0, damaged (d₁ = 0.9189) 0; d bitwise | 1e-14 |
+| D05b | d = 0 at (1 − 1e-9)·onset, 1.08e-9 at (1 + 1e-9)·onset | exact |
+| D06a | loading 1.9e-10, unloading 1.2e-12 | 1e-6 |
+| D06b | secant at ε̃ = κ_n, elastic at ε̃ = ε₀ (bitwise; ε̃ == ε₀ verified) | bitwise |
+| D07a | min D = 0 (≥ 0); identity 4.5e-16 | ≥ 0; 1e-10 |
+| D07b | e₁₀₀₀ = 3.3699e-3, e₂₀₀₀ = 1.6826e-3, N·e₂₀₀₀ = 3.3651 (predicted 3.3603), ratio 2.0028 | [3.2, 3.5]; [1.9, 2.1] |
+| D08b | 4.4e-16 | 1e-15 |
+| D10 | all refusals raised | exact |
+| D11 | batch 0, plane strain 0, units 2.0e-15, per-point arrays bitwise | 1e-13 / 1e-14 / 1e-12 / bitwise |
+
+Reading. The material law reproduces the crack-band envelope to round-off, and the energy bookkeeping matches the
+derived first-order error coefficient to 0.15 %. In the bar, the dissipated work is G_f A independent of the element
+size (1-D localization, ν = 0) to 6e-6; the work grows with n_x by the residual-stiffness term only. Not shown:
+ν > 0 multi-element localization (3-D compatibility makes it non-uniform; no reference solution), element aspect
+ratio and orientation (package D08), notched specimen (D09). Level: L1 material point, L2 for the 1-D bar
+localization in the stated scope. V: none.

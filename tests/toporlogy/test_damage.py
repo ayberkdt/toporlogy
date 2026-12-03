@@ -157,7 +157,8 @@ def test_d03_uniaxial_envelope() -> None:
     assert err <= 1e-10 * S0
 
 
-def _bar_case(nx: int, kres: float = KRES, nsteps: int = 700, u_end: float = 7e-5):
+def _bar_case(nx: int, kres: float = KRES, nsteps: int = 700, u_end: float = 7e-5, weak: float = 0.99,
+              K: float = K0, G: float = G0, tol: float = 1e-10):
     L = 0.2
     mesh = box(nx, 1, 1, L, 1.0, 1.0)
     P = mesh.points
@@ -165,11 +166,11 @@ def _bar_case(nx: int, kres: float = KRES, nsteps: int = 700, u_end: float = 7e-
     sup = sorted([3 * n for n in xs] + [3 * n + 1 for n in np.flatnonzero(np.isclose(P[:, 1], 0.0))]
                  + [3 * n + 2 for n in np.flatnonzero(np.isclose(P[:, 2], 0.0))])
     right = np.flatnonzero(np.isclose(P[:, 0], L))
-    hp0 = HistoryProblem(mesh, model(band_width=L / nx, residual_stiffness=kres))
+    hp0 = HistoryProblem(mesh, model(band_width=L / nx, residual_stiffness=kres, K=K, G=G))
     ne, nq = hp0.ne, hp0.nq
     s0 = np.full(ne * nq, S0)
-    s0[:nq] = 0.99 * S0
-    m = model(tensile_strength=s0, band_width=L / nx, residual_stiffness=kres)
+    s0[:nq] = weak * S0
+    m = model(tensile_strength=s0, band_width=L / nx, residual_stiffness=kres, K=K, G=G)
     hp = HistoryProblem(mesh, m)
     dofs = np.concatenate([np.array(sup), 3 * right])
     o = np.argsort(dofs)
@@ -180,13 +181,18 @@ def _bar_case(nx: int, kres: float = KRES, nsteps: int = 700, u_end: float = 7e-
     tp = 0.0
     for k, u in enumerate(us[1:], start=1):
         vals = np.concatenate([np.zeros(len(sup)), np.full(len(right), u)])[o]
-        r = hp.step(TimeStep(tp, 1.0), prescribed=(sd, vals), tol=1e-10)
+        r = hp.step(TimeStep(tp, 1.0), prescribed=(sd, vals), tol=tol)
         F.append(float(r.reactions[is_right].sum()))
         tp = float(k)
     F = np.array(F)
     return us, F, np.trapezoid(F, us)
 
 
+@pytest.mark.xfail(strict=True, reason="test design (ASM_D1 Result): with nu = 0.2 the softening element and its elastic "
+                   "neighbours contract differently, so the bar is not piecewise uniform; and HistoryProblem's first "
+                   "iterate puts the whole increment du on the end element (strain spike du/h = 2-4% of eps0), above the "
+                   "1% strength margin, so a strong element damages inside an iterate and Newton oscillates; post hoc "
+                   "variant below")
 def test_d04_d08a_bar_fracture_work_and_mesh() -> None:
     A, L = 1.0, 0.2
     out = {}
@@ -203,6 +209,31 @@ def test_d04_d08a_bar_fracture_work_and_mesh() -> None:
         assert abs(W - GF * A) <= 1e-2 * GF * A
         assert epre <= 1e-10
     assert abs(out[4][1] - 0.99 * S0 * A) <= 1e-6 * 0.99 * S0 * A
+
+
+def test_d04_d08a_posthoc_zero_poisson_ten_percent_weak() -> None:
+    """Post hoc (written after the first run, ASM_D1 Result): nu = 0 (K = E/3, G = E/2: lateral strains vanish, the
+    bar is exactly piecewise uniform) and a weak element at 0.9 sigma0 (margin 10% > the first-iterate spike du/h <=
+    4% of eps0 for nx <= 8); u_end = 8e-5 > u_f = 2Gf/sigma0_w = 7.41e-5, 800 steps (du = 1e-7 as before).
+    Thresholds unchanged: work within 1e-2 of Gf A, peak 1e-6, pre-peak 1e-10. Second post hoc change (after run 2):
+    Newton tolerance 1e-8 instead of 1e-10 (run 2 stopped at the full-separation step u = 7.41e-5 with residual
+    2.1e-9 N, at the round-off floor of the elastic force terms while the internal force is at the residual-stiffness
+    level ~20 N, so the relative criterion 1e-10 |f_int| was unattainable); a solver setting, not a check threshold."""
+    A, L, w = 1.0, 0.2, 0.9
+    out = {}
+    for nx in (1, 2, 4, 8):
+        us, F, W = _bar_case(nx, nsteps=800, u_end=8e-5, weak=w, K=E0 / 3, G=E0 / 2, tol=1e-8)
+        pre = us <= w * EPS0 * L * (1 - 1e-9)
+        out[nx] = (W, float(F.max()), rel(F[pre], E0 * A * us[pre] / L))
+    _, _, W4k = _bar_case(4, kres=1e-4, nsteps=800, u_end=8e-5, weak=w, K=E0 / 3, G=E0 / 2, tol=1e-8)
+    for nx, (W, Fmax, epre) in out.items():
+        print(f"D08 post hoc nx={nx}: W={W:.6f} J rel {abs(W - GF * A) / (GF * A):.2e}; peak rel "
+              f"{abs(Fmax - w * S0 * A) / (w * S0 * A):.2e}; pre-peak {epre:.2e}")
+    print(f"D04 post hoc residual stiffness: W(k=1e-4) - W(k=1e-6) at nx=4 = {W4k - out[4][0]:.4e} J")
+    for nx, (W, Fmax, epre) in out.items():
+        assert abs(W - GF * A) <= 1e-2 * GF * A
+        assert epre <= 1e-10
+    assert abs(out[4][1] - w * S0 * A) <= 1e-6 * w * S0 * A
 
 
 def test_d05a_compressive_principal_strains() -> None:
