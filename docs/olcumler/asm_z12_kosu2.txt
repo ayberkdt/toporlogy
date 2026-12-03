@@ -1,0 +1,25 @@
+command: PYTHONPATH=src python -m pytest tests/toporlogy/test_mmb.py -q -s -p no:randomly -p no:cacheprovider -m 'not slow'  -rxX (HEAD be3f502 + uncommitted strict xfails EM03, EM05, EM07), start 16:05:58
+
+EM01 lever C(a0) coarse 9.655385e-06, medium 9.674131e-06, fine 9.682614e-06 m/N; |f-m|/C_f 8.76e-04, |m-c|/C_f 1.94e-03; crack mesh J / G(compliance) - 1 2.43e-04; penalty-interface G / J - 1 +1.17e-03; min crack-face opening per N 4.579e-09 m; first-step secant vs 1/C_ref 5.1e-11
+EM01 B = G_II/G at a = 30, 35, 40, 45, 48 mm: 0.5305, 0.5321, 0.5333, 0.5342, 0.5335; K_I min 1.4570e+04; beam theory G_I/G_II 0.8533 -> B 0.5396; reference time 104.7 s; D_MAX 2.8035 mm
+.
+EM02 medium: rejected None; switch None; final lever displacement 2.8035 mm (D_MAX 2.8035) after 113 steps; snap-back amplitude 0.000 um, steps with decreasing displacement 0; crack monotone True; vertical equilibrium 8.2e-10; final g.u / Delta - 1 6.4e-14; path time 85.8 s
+.
+EM03 medium vs mixed-mode LEFM (19 steps, Delta >= 2.371 mm, LEFM curve monotone for a >= 38 mm True): max rel 5.37e-01; P_max 274.72 N; final P 274.72 N at 2.8035 mm; a_sep 35.000 mm, a_dam 37.250 mm
+x
+EM04 balance max 2.34e-06 (W 3.9416e-01 J, D_exact 9.0734e-03 J); bracket violations 0 low, 0 high
+.
+EM05 points damaged 14; onset mode mix min 0.5876, median 0.9796, max 1.0000; LEFM B(a0) 0.5321, B over a0..46 mm 0.5321..0.5342; |median - B(a0)| 0.448
+x
+EM06 from 2.8035 mm: unload secant 4.9e-10; dissipation unchanged while unloading True; reload |dD|/D 3.3e-12; a unchanged True; reload P 3.7e-11
+.
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+=========================== short test summary info ===========================
+XFAIL tests/toporlogy/test_mmb.py::test_EM03_propagation_against_mixed_mode_lefm - ASM_Z12 run 1 (finding): no point separated by D_MAX = 2.8035 mm (a_sep = a0, P still rising, 274.7 N, 5.37e-1 above LEFM); G at the end 616 J/m^2 against G_c(B = 0.532) = 445: the points ahead of the tip start damage in shear with delta_n <= 0 and the law freezes B0 = 1 (ASM_Z1 history rule, declared unverified for non-proportional paths)
+XFAIL tests/toporlogy/test_mmb.py::test_EM05_onset_mode_mix_against_lefm_partition - ASM_Z12 run 1 (finding): median onset B0 0.980 against the LEFM partition B(a0) 0.532 (|diff| 0.448); 9 of 14 damaged points start with B0 > 0.95, the onset mix of a point ahead of the tip is not the energy partition of the crack
+4 passed, 1 deselected, 2 xfailed in 193.15s (0:03:13)
+exit 0 end 16:09:27

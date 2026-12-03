@@ -64,3 +64,58 @@ Run: `python -m pytest tests/toporlogy/test_mmb.py -q -s -p no:randomly -p no:ca
 Not claimed: the lever's own geometry and weight (the lever is its force pattern; no lever correction), large
 deflection, crack-face contact (the faces are checked to stay open in the linear reference only), friction, a
 published MMB comparison, or ASTM D6671 conformity (not read).
+
+## Result
+
+**Run 1, fast** (2026-12-03 15:38, HEAD `be3f502`, log `docs/olcumler/asm_z12_ilk_kosu.txt`): **4 passed (EM01, EM02,
+EM04, EM06), 2 failed (EM03, EM05)**. The reference took 116 s and the medium path 143 s.
+
+| ID | Measured |
+|---|---|
+| EM01 | Lever C(a₀) = 9.6554e-6 (coarse), 9.6741e-6 (medium) and 9.6826e-6 (fine) m/N; \|f − m\|/C_f = 8.8e-4 ≤ \|m − c\|/C_f = 1.9e-3. Crack-mesh J/G(compliance) − 1 = 2.4e-4. Penalty-interface G/J − 1 = +1.2e-3. Smallest precrack opening 4.6e-9 m/N (open on every grid a, both references). First-step secant 5.1e-11. K_I min 1.46e4 > 0. B = G_II/G = 0.5305, 0.5321, 0.5333, 0.5342 and 0.5335 at a = 30, 35, 40, 45 and 48 mm; beam theory (from memory) 0.5396. D_MAX = 2.8035 mm |
+| EM02 | D_MAX reached after 113 lever-controlled steps, no switch, no snap-back. a_sep and a_dam monotone. Vertical equilibrium 8.2e-10. Final g·u/Δ − 1 = 6.4e-14 |
+| EM03 | **Failed.** 19 steps in the window (Δ ≥ 2.371 mm), max \|P − P_L\|/P_L = 0.537. No point separated by D_MAX: a_sep = a₀, a_dam = 37.25 mm, P still rising (P_max = final P = 274.7 N) |
+| EM04 | Balance 2.3e-6 (W = 0.394 J, D_exact = 9.07e-3 J). Bracket holds |
+| EM05 | **Failed.** 14 points damaged. Onset B₀ min 0.588, median 0.980, max 1.000, against the LEFM B(a₀) = 0.532 (\|diff\| 0.448 > 0.1) |
+| EM06 | Unload secant 4.9e-10. Dissipation bitwise unchanged while unloading. Reload \|ΔD\|/D = 3.3e-12. a unchanged. Reload P 3.7e-11. Refusals raise |
+
+**Diagnosis**, disclosed and post hoc. The scripts are outside the repository: `mmb_diag.py` replays the medium path
+to D_MAX, and `mmb_pc.py` evaluates the reference at 34, 35 and 36 mm.
+
+- The first onset is at Δ = 1.025 mm (P = 104.5 N), on the four points nearest the tip. Their B₀ is 0.59–0.79, with
+  δ_n > 0.
+- The points from x = 36.4 mm on start damage with δ_n ≤ 0 under the bending compression ahead of the tip, so the
+  law freezes B₀ = 1 (9 of 14 points have B₀ > 0.95). Their λ_f is that of G_IIc = 900 J/m². Opening reaches them
+  later (δ_n ≈ 1e-6 m at the end), but the history rule of ASM_Z1 keeps λ₀, λ_f and B₀ from onset.
+- At D_MAX the tip point has d = 0.9995 (λ = 1.88e-5 m against λ_f ≈ 2.4e-5 m computed here from its B₀ and the law; not printed by the script). No point is separated.
+- The LEFM critical load at a₀ (G per P² = 8.16e-3 from the medium compliance) is 233.5 N with G_c(B = 0.532) =
+  445 J/m², 332.1 N with G_IIc and 191.7 N with G_Ic. The cohesive P = 274.7 N at D_MAX corresponds to G = 616 J/m²
+  with no separation yet, so the interface acts tougher than G_c(B_LEFM).
+
+This is a property of the law's history rule for a mode mix that changes during the process: ASM_Z1 declared
+non-proportional paths admissible but not verified against a published variable-mode law. It is not a coding slip,
+since the reference, equilibrium, kinematics and energy checks pass. EM03 and EM05 are findings: strict xfails with
+ledger entries. Thresholds are unchanged.
+
+**Run 1, slow** (15:51, HEAD `be3f502`, log `docs/olcumler/asm_z12_slow_kosu.txt`): **EM07 failed** on its fine-LEFM
+clause only: 5.36e-1 on 19 steps, the same finding as EM03.
+
+| Mesh | P_max | Damaged length at the end | Path |
+|---|---|---|---|
+| coarse | 274.921 N | 2.1 elements | 113 steps, no switch, no separation by D_MAX |
+| medium | 274.719 N | 4.5 elements | same |
+| fine | 274.517 N | 9.1 elements | same |
+
+The P_max clauses pass: \|f − m\|/P_f = 7.34e-4 ≤ \|m − c\|/P_f = 7.36e-4 and ≤ 1e-2. The damaged length a_dam − a_sep
+is ≥ 3 elements on medium and fine; with a_sep = a₀ it is the damaged length, not a process zone behind a separated
+crack. EM07 is a strict xfail with a ledger entry.
+
+**Run 2** (16:06, HEAD `be3f502` plus the uncommitted strict xfails). Fast: **4 passed, 2 xfailed** (EM03, EM05), log
+`docs/olcumler/asm_z12_kosu2.txt`. Slow: **1 xfailed** (EM07, same values), log `docs/olcumler/asm_z12_slow_kosu2.txt`.
+
+Status: **PARTIAL**.
+- Verified: the MMB elastic reference and its partition, lever control, equilibrium, energy, unload/reload, and P_max
+  mesh ordering.
+- Not verified: mixed-mode propagation against LEFM, because the cohesive law's toughness does not follow the mode
+  mix of the crack. The next step is a variable-mode cohesive law from a read source; the frozen-onset rule of
+  ASM_Z1 stays as it is.

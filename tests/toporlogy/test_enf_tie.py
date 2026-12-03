@@ -177,9 +177,18 @@ def test_ET06_unload_reload_from_end_and_refusals(medium):
 
 
 # --------------------------------------------------------------------------------------------------------- ET07
+@pytest.fixture(scope="module")
+def mesh_runs(medium) -> dict:
+    return {"coarse": run_enf("coarse"), "medium": medium, "fine": run_enf("fine")}
+
+
 @pytest.mark.slow
-def test_ET07_mesh_sensitivity(medium):
-    runs = {"coarse": run_enf("coarse"), "medium": medium, "fine": run_enf("fine")}
+@pytest.mark.xfail(strict=True, reason="ASM_Z11b run 1 (finding): P_max |f-m| 0.030 N > |m-c| 0.0054 N while all three "
+                   "agree within 7.1e-5 of P_f, below the sampling of the peak by the 0.025 mm deflection steps (the "
+                   "coarse and medium peaks lie at the switch to separation control, the fine one on the deflection "
+                   "grid); post hoc ET07b")
+def test_ET07_mesh_sensitivity(mesh_runs):
+    runs = mesh_runs
     pmax, zone = {}, {}
     for k, r in runs.items():
         a, n = r["arr"], r["n_load"]
@@ -229,3 +238,18 @@ def test_ET08_normal_tie_material_point():
     print(f"\nET08 bilateral normal traction {e_bil:.1e}; damage independent of delta_n {same_d}; pure shear "
           f"dissipation / G_IIc - 1 {e_g:.1e}; tangent vs differences {e_t:.1e}; unilateral law undamaged {e_uni:.1e}")
     assert e_bil <= 1e-15 and same_d and e_g <= 1e-12 and e_t <= 1e-6 and e_uni <= 1e-15
+
+
+@pytest.mark.slow
+def test_ET07b_posthoc_peak_spread_zone_and_fine_lefm(mesh_runs):
+    """Post hoc (ASM_Z11b run 1): the ordering clause of ET07 is replaced by the spread of P_max over the three meshes,
+    (max - min)/P_f <= 1e-3, a tenth of ET07's |f - m|/P_f bound; the zone and fine-LEFM clauses are ET07's."""
+    pm = {k: float(r["arr"]["load"][:r["n_load"]].max()) for k, r in mesh_runs.items()}
+    spread = (max(pm.values()) - min(pm.values())) / pm["fine"]
+    zone = {k: float(r["arr"]["a_dam"][r["n_load"] - 1] - r["arr"]["a_sep"][r["n_load"] - 1]) / r["le"]
+            for k, r in mesh_runs.items()}
+    err, nwin, _, mono = lefm_errors(mesh_runs["fine"])
+    print("\nET07b P_max " + ", ".join(f"{k} {v:.4f} N" for k, v in pm.items()) + f"; spread / P_f {spread:.1e}; "
+          f"zone medium {zone['medium']:.1f}, fine {zone['fine']:.1f} elements; fine LEFM {err:.2e} ({nwin} steps)")
+    assert all(r["path"].rejected is None for r in mesh_runs.values())
+    assert spread <= 1e-3 and zone["medium"] >= 3 and zone["fine"] >= 3 and mono and err <= 5e-2

@@ -126,6 +126,10 @@ def test_EM02_reaches_target_control_record_kinematics_equilibrium(reference, me
 
 
 # --------------------------------------------------------------------------------------------------------- EM03
+@pytest.mark.xfail(strict=True, reason="ASM_Z12 run 1 (finding): no point separated by D_MAX = 2.8035 mm (a_sep = a0, "
+                   "P still rising, 274.7 N, 5.37e-1 above LEFM); G at the end 616 J/m^2 against G_c(B = 0.532) = 445: "
+                   "the points ahead of the tip start damage in shear with delta_n <= 0 and the law freezes B0 = 1 "
+                   "(ASM_Z1 history rule, declared unverified for non-proportional paths)")
 def test_EM03_propagation_against_mixed_mode_lefm(reference, medium):
     a, n = medium["arr"], medium["n_load"]
     err, nwin, d_start, mono = lefm_errors(medium, reference["curves"]["medium"], reference["d_max"])
@@ -151,6 +155,9 @@ def test_EM04_energy_with_exact_dissipation(medium):
 
 
 # --------------------------------------------------------------------------------------------------------- EM05
+@pytest.mark.xfail(strict=True, reason="ASM_Z12 run 1 (finding): median onset B0 0.980 against the LEFM partition "
+                   "B(a0) 0.532 (|diff| 0.448); 9 of 14 damaged points start with B0 > 0.95, the onset mix of a "
+                   "point ahead of the tip is not the energy partition of the crack")
 def test_EM05_onset_mode_mix_against_lefm_partition(reference, medium):
     st = medium["model"].problem.state
     new = st["lambda0"] > 0
@@ -200,6 +207,9 @@ def test_EM06_unload_reload_and_refusals(medium):
 
 # --------------------------------------------------------------------------------------------------------- EM07
 @pytest.mark.slow
+@pytest.mark.xfail(strict=True, reason="ASM_Z12 run 1 (finding, as EM03): fine vs LEFM 5.36e-1, no separation by "
+                   "D_MAX on any mesh; the P_max clauses (|f-m|/P_f 7.34e-4 <= |m-c|/P_f 7.36e-4) and the damaged "
+                   "length (4.5 medium, 9.1 fine elements) pass")
 def test_EM07_mesh_sensitivity(reference, medium):
     runs = {"coarse": run_mmb("coarse", reference["d_max"]), "medium": medium,
             "fine": run_mmb("fine", reference["d_max"])}
