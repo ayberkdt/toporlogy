@@ -89,3 +89,42 @@ rule the error is O(Δ²), so the threshold is the stated 1e-6 ψ_max at 2¹⁰ 
 Run: `python -m pytest tests/toporlogy/test_hyperelastic.py -q -p no:randomly`; log
 `docs/olcumler/asm_h1_ilk_kosu.txt`. Not claimed: polyconvexity, exact incompressibility, plane stress, FE use,
 experimental validity of any parameter.
+
+## Result (2026-12-03)
+
+**First run** (`docs/olcumler/asm_h1_ilk_kosu.txt`, test file as committed in `e6d5123`): 69 passed, 2 failed.
+
+1. `test_h01_small_strain_tangent[fiber]` — implementation (precision): I₄ was formed as a₀·C a₀ with C = I + 2E and
+   a normalised a₀ = (1, 1, 0)/√2, so at H = 0 the computed I₄ was 1 + 1 ulp and the tension-only switch added the
+   fibre tangent at the reference state. Fixed in the code: I₄ − 1 = a₀·(C − I)a₀ (no a₀·a₀ term), the repository's
+   rule of forming strain measures without subtracting I. Threshold unchanged.
+2. `test_h10c_fiber_inactive_in_compression_equals_base` — test design: its third case (fibre stretch 1.0) is on
+   the switch I₄ = 1, not in compression as the check states; after fix 1 the computed I₄ − 1 there is still a
+   round-off positive value, so the stress equals the base law but the one-sided tangent from above applies (second
+   run `asm_h1_kosu2.txt`: 70 passed, 1 failed, same test). Kept as a strict xfail with a ledger entry
+   (`docs/vv_kutugu.json`); post hoc check `test_h10c_posthoc_strict_compression_and_the_switch_point`: strictly
+   compressive states (stretch 0.9, 0.97, 0.999) equal the base law exactly; at the switch the stress equals the base
+   law to 1e-12 rel and the tangent is one of the two one-sided tangents.
+
+Third run (`asm_h1_kosu3.txt`): 71 passed, 1 xfailed. No threshold was changed.
+
+Measured maxima (`docs/olcumler/asm_h1_olcum.txt`, same seeds): oracle S ≤ 2.7e-14, ψ ≤ 2.9e-14, ℂ ≤ 4.7e-15 (all
+five laws; thresholds 1e-10 / 1e-10 / 1e-9); central-difference tangent ≤ 5.4e-9 (threshold 1e-6).
+
+| ID | Result |
+|---|---|
+| H01, H02 | pass (fibre after fix 1) |
+| H03a–c | pass |
+| H04 | pass |
+| H05 | pass (refused at (Ī₁ − 3)/J_m = 1.01, finite at 0.99) |
+| H06a–c | pass |
+| H07 | pass |
+| H08, T08 | pass |
+| H09 | not in this slice |
+| H10a, b, d | pass; H10c strict xfail (test design), post hoc pass |
+| H11a, b | pass (both negative controls detect the defect) |
+| T02, T04, T06, T07, T12, PS | pass |
+
+Capability level: **L1** (material point) for MooneyRivlin, Ogden, Gent, ArrudaBoyce, FiberTension in 3-D and plane
+strain. Not L2: no physical finite-strain FE exists (FE-A finite is ABSENT), so no element or patch evidence.
+Experimental validation: none.

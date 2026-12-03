@@ -2,7 +2,7 @@
 
 `tests/toporlogy/test_catalog_ledger.py` bu kütüğü toplanan testlerle karşılaştırır: her xfail strict (XPASS koşuyu kırar), kütük toplanan strict xfail listesiyle ve test kaynaklarındaki atlama noktalarıyla birebir aynı. Beklenen başarısızlık PASS sayılmaz; atlanan bir arka ucun testi NOT VERIFIED'dır. Yeniden üretim: `python tests/toporlogy/test_catalog_ledger.py --write`.
 
-Toplam 114 strict xfail (27 tanesi yavaş pakette), 26 atlama noktası.
+Toplam 115 strict xfail (27 tanesi yavaş pakette), 26 atlama noktası.
 
 Risk düzeyleri: **low** ölçüt ya da kontrolün kendisi; kod sonucu başka testle doğrulanmış; **medium** açıklanmamış sayısal fark ya da referans yeniden üretilemiyor; **high** kullanıcıya görünen sessiz kabul (yanlış sonuç üretebilir).
 
@@ -124,6 +124,7 @@ Risk düzeyleri: **low** ölçüt ya da kontrolün kendisi; kod sonucu başka te
 | `test_transient_checkpoint.py::test_ck5_invalid_checkpoint_every_is_refused[4]` | pre-registered check failed | configuration registry (YAML int coercion) + TransientHeatPhysics / NewmarkPhysics | YAML kayıt sistemi her int seçeneğinde sayısal dizeyi tamsayıya çeviriyor: checkpoint_every: '4' m = 4 ile kuruluyor; fizik kurucuları dizeyi reddediyor. Ön kayıtlı beklenti deponun dönüştürme kuralıyla çelişiyordu | low | POST HOC: test_ck5_posthoc_numeric_string_follows_the_registry_rule ('4' → 4, n_steps '12' → 12 ile aynı kural) | docs/olcumler/gecici_checkpoint_onkayit.md | — |
 | `test_follower.py::test_fl7_design_gradient_against_central_differences` | pre-registered check failed | fem.follower.FollowerPressure + NonlinearElasticity (sparse LU, CPU) | ön kayıtlı p = 0,05'te Newton yük katsayısı 0,18'de duruyor; aynı basınç ölü yük olarak da 0,57'de duruyor (p = 0,02: 0,45 / 0,65; takipci_yuk_tani.txt). Yük bu 12 x 4 konsol için çok büyük seçilmiş (doğrusal uç sehimi boyun ~2,7 katı); FL7/FL7b değerlendirilemedi | low | POST HOC: p = 0,005'te aynı eşiklerle adjoint 7,2e-10, transpozesiz 8,6e-2 (test_fl7_posthoc_design_gradient_at_a_load_the_solver_reaches) | docs/olcumler/takipci_yuk_onkayit.md | — |
 | `test_angle3d.py::test_fa7_direction_only_design_aligns_with_the_bending_stress` | pre-registered check failed | design.orientation (3-D) + TensorPhases + TensorElasticity + MMA (CPU) | ortalama P_xx 0,869 < 0,9 (40 MMA iterasyonu, 12 x 3 x 3 konsol, yalnız yön); uyum 93,95, bütün lifleri x boyunca olan tasarımın (113,8) %17 altında: uyum optimumu lifleri mesnet ve yük yakınında x'ten çeviriyor; eğilmenin lifleri x'e hizalayacağı öngörüsü yanlıştı | low | uyum yan tümcesi ayrı testte geçiyor (test_fa7_direction_only_design_beats_fibres_along_x) | docs/olcumler/aci3d_onkayit.md | — |
+| `test_hyperelastic.py::test_h10c_fiber_inactive_in_compression_equals_base` | pre-registered check failed (test design) | core.hyperelastic.FiberTension (CPU) | the third case (fibre stretch 1.0) is on the I4 = 1 switch, not in compression; computed I4 - 1 is round-off positive, so the one-sided fibre tangent from above applies (stress equal to the base law, tangent not) | low | post hoc test_h10c_posthoc_strict_compression_and_the_switch_point: strict compression exact, switch point stress 1e-12 and one of the two one-sided tangents | docs/foundations/prereg/ASM_H1_hyperelastic.md | — |
 
 ## 2. Atlama noktaları
 

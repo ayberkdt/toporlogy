@@ -326,17 +326,20 @@ class FiberTension:
                  ) -> tuple[np.ndarray, np.ndarray | None, np.ndarray, dict[str, np.ndarray]]:
         S, CC, psi, diag = self.base.response(C, J, tangent)
         a = self.a0
-        I4 = np.einsum("i,nij,j->n", a, C, a)
-        x = np.maximum(I4 - 1.0, 0.0)
+        # I₄ − 1 = a₀·(C − I)a₀ = 2 a₀·E a₀: formed without a₀·a₀ (= 1 only to round-off for a normalised a₀),
+        # so the reference state gives exactly 0 and the switch is not triggered by rounding (ASM_H1 first run)
+        I4m1 = np.einsum("i,nij,j->n", a, C - _EYE, a)
+        I4 = 1.0 + I4m1
+        x = np.maximum(I4m1, 0.0)
         ex = np.exp(self.k2 * x ** 2)
         A = np.broadcast_to(np.outer(a, a), C.shape)
         psi = psi + self.k1 / (2.0 * self.k2) * (ex - 1.0)
         d1 = self.k1 * x * ex                                    # ∂ψ_f/∂I₄ (0 for I₄ ≤ 1)
-        d2 = np.where(I4 > 1.0, self.k1 * ex * (1.0 + 2.0 * self.k2 * x ** 2), 0.0)
+        d2 = np.where(I4m1 > 0.0, self.k1 * ex * (1.0 + 2.0 * self.k2 * x ** 2), 0.0)
         S = S + 2.0 * d1[:, None, None] * A
         if CC is not None:
             CC = CC + 4.0 * d2[:, None, None, None, None] * _outer(A, A)
-        return S, CC, psi, dict(diag, I4=I4, fiber_active=(I4 > 1.0).astype(float))
+        return S, CC, psi, dict(diag, I4=I4, fiber_active=(I4m1 > 0.0).astype(float))
 
     def evaluate(self, kin: Kinematics, params: Mapping[str, Any] | None = None,
                  committed: Mapping[str, np.ndarray] | None = None,

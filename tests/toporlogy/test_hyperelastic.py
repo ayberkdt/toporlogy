@@ -338,6 +338,10 @@ def test_h10ab_fiber_material_symmetry():
         assert abs(psi3 - psi) <= 1e-10 * abs(psi) and rel(S3, Qa @ S @ Qa.T) <= 1e-10
 
 
+@pytest.mark.xfail(strict=True, reason="H10c FAILED on the first run (ASM_H1_hyperelastic.md, Result): the third case "
+                   "(fibre stretch 1.0) lies on the I4 = 1 switch, not in compression; the computed I4 - 1 is a "
+                   "round-off positive value, so the one-sided tangent from above (fibre term) applies. Test-design "
+                   "error; post hoc test below")
 def test_h10c_fiber_inactive_in_compression_equals_base():
     law, base = build("fiber"), build("mr")
     A = np.outer(FIB_DIR, FIB_DIR)
@@ -346,6 +350,25 @@ def test_h10c_fiber_inactive_in_compression_equals_base():
         S, C6, psi = ev(law, F)
         Sb, Cb, pb = ev(base, F)
         assert np.array_equal(S, Sb) and np.array_equal(C6, Cb) and psi == pb
+
+
+def test_h10c_posthoc_strict_compression_and_the_switch_point():
+    """Post hoc (after the H10c failure): strictly compressive fibre states equal the base law exactly; at the switch
+    (fibre stretch 1.0) the stress equals the base law to 1e-12 rel (the fibre stress k1 x e^(k2 x^2) is of the
+    order of the round-off in I4 - 1) and the tangent is one of the two one-sided tangents."""
+    law, base = build("fiber"), build("mr")
+    A = np.outer(FIB_DIR, FIB_DIR)
+    for lam_f, lam_t in ((0.9, 1.05), (0.97, 0.9), (0.999, 1.2)):
+        F = rand_rot() @ (lam_f * A + lam_t * (np.eye(3) - A))
+        S, C6, psi = ev(law, F)
+        Sb, Cb, pb = ev(base, F)
+        assert np.array_equal(S, Sb) and np.array_equal(C6, Cb) and psi == pb
+    F = rand_rot() @ (A + 1.2 * (np.eye(3) - A))
+    S, C6, _ = ev(law, F)
+    Sb, Cb, _ = ev(base, F)
+    assert rel(S, Sb) <= 1e-12
+    Aup = 4.0 * 2.0 * MPA * np.outer(T.stress_to_voigt(A), T.stress_to_voigt(A))   # 4 d2 a0a0 x a0a0 at x = 0
+    assert rel(C6, Cb) <= 1e-12 or rel(C6, Cb + Aup) <= 1e-12
 
 
 def test_h10d_fiber_active_vs_oracle():

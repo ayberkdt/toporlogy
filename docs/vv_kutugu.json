@@ -1146,6 +1146,16 @@
    "nodeid": "tests/toporlogy/test_angle3d.py::test_fa7_direction_only_design_aligns_with_the_bending_stress",
    "reason": "ortalama P_xx 0,869 < 0,9 (40 MMA iterasyonu, 12 x 3 x 3 konsol, yalnız yön); uyum 93,95, bütün lifleri x boyunca olan tasarımın (113,8) %17 altında: uyum optimumu lifleri mesnet ve yük yakınında x'ten çeviriyor; eğilmenin lifleri x'e hizalayacağı öngörüsü yanlıştı",
    "resolution": "uyum yan tümcesi ayrı testte geçiyor (test_fa7_direction_only_design_beats_fibres_along_x)"
+  },
+  {
+   "kind": "pre-registered check failed (test design)",
+   "model_backend": "core.hyperelastic.FiberTension (CPU)",
+   "risk": "low",
+   "record": "docs/foundations/prereg/ASM_H1_hyperelastic.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_hyperelastic.py::test_h10c_fiber_inactive_in_compression_equals_base",
+   "reason": "the third case (fibre stretch 1.0) is on the I4 = 1 switch, not in compression; computed I4 - 1 is round-off positive, so the one-sided fibre tangent from above applies (stress equal to the base law, tangent not)",
+   "resolution": "post hoc test_h10c_posthoc_strict_compression_and_the_switch_point: strict compression exact, switch point stress 1e-12 and one of the two one-sided tangents"
   }
  ],
  "skips": [

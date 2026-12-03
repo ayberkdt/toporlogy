@@ -78,6 +78,7 @@ FILE_LAYERS: dict[str, tuple[str, ...]] = {
     "test_follower.py": ("U", "AN", "OG", "IC"),
     "test_angle3d.py": ("U", "MP", "AN", "OG", "IC"),
     "test_step_export.py": ("U", "IS", "E2E", "IC"),
+    "test_hyperelastic.py": ("U", "MP", "AN", "IS"),
     "test_vtu.py": ("U", "IC"),
     "test_units.py": ("U", "IC"),
     "test_material_catalog.py": ("MP", "IC"),

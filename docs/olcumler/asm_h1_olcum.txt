@@ -1,0 +1,25 @@
+# ASM H1 measured maxima (same seeds as the tests), 2026-12-03 09:55 +0300, HEAD e6d5123 + working tree
+mr     H03 S 7.18e-15 psi 1.55e-14 C 4.66e-15 | T04 FD 2.57e-09
+ogden  H03 S 3.81e-15 psi 8.14e-15 C 1.63e-15 | T04 FD 1.36e-09
+gent   H03 S 1.21e-14 psi 1.26e-14 C 3.16e-15 | T04 FD 1.42e-09
+ab     H03 S 2.71e-14 psi 2.94e-14 C 2.77e-15 | T04 FD 5.36e-09
+fiber  H03 S 8.90e-15 psi 1.14e-14 C 4.17e-15 | T04 FD 1.54e-09
+# script:
+#   import sys, zlib, numpy as np
+#   sys.path[:0] = ["src", "tests/toporlogy"]
+#   import test_hyperelastic as M
+#   from toporlogy.core.constitutive import energy_oracle
+#   from toporlogy.core import tensor as T
+#   def seed(n): M.RNG.bit_generator.state = np.random.default_rng(zlib.crc32(f"20261203:{n}".encode())).bit_generator.state
+#   for name in M.LAWS:
+#       seed(f"test_h03ab_stress_energy_tangent_vs_autograd_oracle[{name}]")
+#       law = M.build(name); w = [0, 0, 0]
+#       for _ in range(12):
+#           F = M.rand_F(); S, C6, psi = M.ev(law, F); v, g, Hs = energy_oracle(M.oracle_energy(name), M.green_voigt(F))
+#           w = [max(w[0], M.rel(T.stress_to_voigt(S), g)), max(w[1], abs(psi - v) / abs(v)), max(w[2], M.rel(C6, Hs))]
+#       seed(f"test_t04_tangent_vs_central_differences[{name}]"); fd = 0.0
+#       for _ in range(4):
+#           F = M.rand_F(); C0 = F.T @ F
+#           if name == "fiber" and abs(M.FIB_DIR @ C0 @ M.FIB_DIR - 1.0) < 1e-2: continue
+#           _, C6, _ = M.ev(law, F); fd = max(fd, M._fd_tangent_error(law, C0, C6))
+#       print(f"{name:6s} H03 S {w[0]:.2e} psi {w[1]:.2e} C {w[2]:.2e} | T04 FD {fd:.2e}")

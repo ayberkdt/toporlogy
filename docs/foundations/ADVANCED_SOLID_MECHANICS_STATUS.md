@@ -67,6 +67,7 @@ N1–N2 (later tiers or dependencies).
 | Task | Status | Level | Record |
 |---|---|---|---|
 | A0 | DONE (this file) | — | — |
+| H1 | VERIFIED_SCOPE (material point; H09 not attempted) | L1 | `prereg/ASM_H1_hyperelastic.md`, `core/hyperelastic.py`, `test_hyperelastic.py` (71 passed, 1 strict xfail H10c test design) |
 
 ## Current handoff
 
