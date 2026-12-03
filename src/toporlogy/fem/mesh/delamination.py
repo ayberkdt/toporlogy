@@ -30,6 +30,19 @@ decrease along the path (snap-back); it is recorded, not hidden. :func:`propagat
 until the first opening it cannot reach and then separation control. ASM Z3b (dissipation control) failed and was
 removed.
 
+ENF (ASM Z11; ``docs/foundations/prereg/ASM_Z11_enf.md``). Three-point bending of the same two-arm specimen: span 2L
+= ``spec.length`` between the supports at the lower corners (u_y = 0), load u_y = −Δ at the top mid-span node with
+u_x = 0 there (rigid translation), precrack 0 ≤ x < a₀ < L. The interface covers every face; the precrack points
+start fully damaged (pure mode II λ₀ = S/K, λ_f = 2G_IIc/(Kλ₀), κ = λ_f), so the law leaves only its frictionless
+compression closure there (no tension, no shear). Their exact dissipation (G_IIc each) is the model's
+``dissipation_offset`` and is subtracted from the path's ``dissipation_exact``. P is the downward load (the
+recorded load is sign(m₀) × reaction). :func:`enf_compliance` is the LEFM reference on the same discretisation with
+the precrack faces closed (normal stiffness K, no shear), so G_II = P²/(2b) dC/da, P = √(2 b G_IIc / C′), Δ = C P
+(:func:`lefm_curve`). Simple beam theory (:func:`enf_beam_compliance`, Euler–Bernoulli, arms sliding without
+friction over the crack, no shear deformation): C = (2L³ + 3a³)/(8 E′ b h³), from memory, comparison only.
+Separation control with ``component=1`` prescribes the shear separation of the leading point (largest |δ_s| with
+damage < 1) in its current sign.
+
 Crack metrics per accepted step from the interface quadrature points: a_sep = largest x with damage 1 (a₀ if none),
 a_dam = largest x with damage > 0 (a₀ if none), separated and damaged interface areas Σ dA, cumulative dissipation
 (sum of the step dissipations) and external work by the trapezoidal rule over the prescribed DOFs.
@@ -55,7 +68,8 @@ from toporlogy.fem.mesh.linear import Factorization
 from toporlogy.fem.mesh.mesh import rectangle
 from toporlogy.fem.mesh.problem import ElasticProblem
 
-__all__ = ["DCB", "DCBModel", "DCBPath", "beam_theory_compliance", "dcb_model", "lefm_compliance",
+__all__ = ["DCB", "DCBModel", "DCBPath", "beam_theory_compliance", "dcb_model", "enf_beam_compliance",
+           "enf_compliance", "enf_model", "lefm_compliance",
            "lefm_curve", "opening_control", "propagate_delamination", "separation_control"]
 
 
@@ -75,9 +89,9 @@ class DCB:
 
 @dataclass
 class DCBModel:
-    """A meshed DCB: split mesh, interface (faces with x ≥ crack), cohesive problem, prescribed DOFs
-    [upper u_y, lower u_y, lower u_x, far-end u_y] and their multipliers of Δ [½, −½, 0, 0], interface point x
-    (nf·nq,)."""
+    """A meshed DCB (or ENF, :func:`enf_model`): split mesh, interface, cohesive problem, prescribed DOFs and
+    their multipliers of Δ (DCB: [upper u_y, lower u_y, lower u_x, far-end u_y], [½, −½, 0, 0]), interface point x
+    (nf·nq,), and the exact dissipation of the initial state (precrack faces of the ENF), subtracted in the path."""
 
     spec: DCB
     crack: float
@@ -87,6 +101,7 @@ class DCBModel:
     dofs: np.ndarray
     factors: np.ndarray
     point_x: np.ndarray
+    dissipation_offset: float = 0.0
 
     def prescribed(self, opening: float) -> tuple[np.ndarray, np.ndarray]:
         return self.dofs, self.factors * float(opening)
@@ -185,9 +200,10 @@ def _record(path: DCBPath, model: DCBModel, r: CohesiveStep, opening: float, pre
     path.work.append(w0 + 0.5 * float((react + prev_r) @ (g - prev_g)))
     d0 = path.dissipation[-1] if path.dissipation else 0.0
     path.dissipation.append(d0 + r.dissipation)
-    path.dissipation_exact.append(float(model.problem.law.cumulative_dissipation(model.problem.state) @ dA))
+    path.dissipation_exact.append(float(model.problem.law.cumulative_dissipation(model.problem.state) @ dA)
+                                  - model.dissipation_offset)
     path.opening.append(float(opening))
-    path.load.append(float(react[0]))
+    path.load.append(float(np.sign(model.factors[0]) * react[0]))
     path.bulk_energy.append(r.bulk_energy)
     path.interface_energy.append(r.interface_energy)
     sep = r.damage >= 1.0
@@ -234,14 +250,15 @@ def opening_control(model: DCBModel, openings, tol: float = 1e-9, max_iter: int 
 
 
 def _separation_step(model: DCBModel, free: np.ndarray, d0: float, j: int, target: float, tol: float,
-                     max_iter: int) -> tuple[CohesiveStep, float] | None:
-    """One step with the normal separation of interface point ``j`` prescribed (= ``target``) and Δ unknown (module
-    notes); commits and returns (step, Δ), or returns None with nothing committed."""
+                     max_iter: int, component: int = 0) -> tuple[CohesiveStep, float] | None:
+    """One step with the separation component ``component`` (0 normal, 1 shear) of interface point ``j`` prescribed
+    (= ``target``) and Δ unknown (module notes); commits and returns (step, Δ), or returns None with nothing
+    committed."""
     cp, f, dofs = model.problem, model.factors, model.dofs
     it = cp.interface
     fj, qj = divmod(j, it.nq)
     brow = np.zeros(cp.ndof)
-    np.add.at(brow, it.dofs[fj], it.B[fj, qj, 0])
+    np.add.at(brow, it.dofs[fj], it.B[fj, qj, component])
     bf = sp.csr_matrix(brow[free].reshape(1, -1))
     bp = float(brow[dofs] @ f)
     fixed = np.zeros(cp.ndof, bool)
@@ -285,14 +302,19 @@ def _separation_step(model: DCBModel, free: np.ndarray, d0: float, j: int, targe
 
 
 def separation_control(model: DCBModel, opening_max: float, increment: float, tol: float = 1e-9, max_iter: int = 30,
-                       max_cuts: int = 8, max_steps: int = 5000, path: DCBPath | None = None) -> DCBPath:
+                       max_cuts: int = 8, max_steps: int = 5000, path: DCBPath | None = None,
+                       component: int = 0) -> DCBPath:
     """Continue from the model's current state with the normal separation of the leading interface point prescribed
     per step (module notes) until the opening reaches ``opening_max`` or ``max_steps`` steps were taken. A failed
     step is retried with the increment halved, at most ``max_cuts`` times; the next step starts again from
     ``increment``. Records ``rejected`` (the opening where it stopped) on failure or when no point with damage < 1 is
-    left, and every accepted step in ``path`` like :func:`opening_control`, plus ``control``."""
+    left, and every accepted step in ``path`` like :func:`opening_control`, plus ``control``. ``component`` 0
+    (default, ASM Z3c) prescribes the normal separation of the point with the largest normal separation; 1 (ASM Z11,
+    ENF) the shear separation of the point with the largest |shear separation|, advanced in its current sign."""
     if not increment > 0.0:
         raise ValueError("separation_control: increment must be positive")
+    if component not in (0, 1):
+        raise ValueError("separation_control: component must be 0 (normal) or 1 (shear)")
     path = DCBPath() if path is None else path
     f = model.factors
     it = model.interface
@@ -307,14 +329,19 @@ def separation_control(model: DCBModel, opening_max: float, increment: float, to
         if cand.size == 0:
             path.rejected = d0
             return path
-        sep = it.separations(model.problem.u)[:, 0]
-        j = int(cand[np.argmax(sep[cand])])
+        sep = it.separations(model.problem.u)[:, component]
+        if component == 0:
+            j = int(cand[np.argmax(sep[cand])])
+            sgn = 1.0
+        else:
+            j = int(cand[np.argmax(np.abs(sep[cand]))])
+            sgn = 1.0 if sep[j] >= 0.0 else -1.0
         h = float(increment)
         out = None
         cuts = 0
         while out is None:
-            target = float(sep[j]) + h
-            out = _separation_step(model, free, d0, j, target, tol, max_iter)
+            target = float(sep[j]) + sgn * h
+            out = _separation_step(model, free, d0, j, target, tol, max_iter, component)
             if out is None:
                 cuts += 1
                 if cuts > max_cuts:
@@ -333,7 +360,7 @@ def separation_control(model: DCBModel, opening_max: float, increment: float, to
 
 def propagate_delamination(model: DCBModel, openings, opening_max: float, increment: float, tol: float = 1e-9,
                            max_iter: int = 30, max_cuts: int = 10, sep_cuts: int = 8,
-                           max_steps: int = 5000) -> DCBPath:
+                           max_steps: int = 5000, component: int = 0) -> DCBPath:
     """Opening control through ``openings`` (``max_cuts`` halvings) until the first opening that cannot be reached,
     then separation control (``sep_cuts`` halvings) to ``opening_max`` (module notes); ``path.switch`` is the number
     of accepted steps before the switch (None if opening control reached every opening)."""
@@ -343,7 +370,7 @@ def propagate_delamination(model: DCBModel, openings, opening_max: float, increm
     path.rejected = None
     path.switch = len(path.opening)
     return separation_control(model, opening_max, increment, tol=tol, max_iter=max_iter, max_cuts=sep_cuts,
-                              max_steps=max_steps, path=path)
+                              max_steps=max_steps, path=path, component=component)
 
 
 def lefm_compliance(spec: DCB, D: np.ndarray, law: CohesiveLaw, nx: int, ny_arm: int, cracks,
@@ -372,6 +399,93 @@ def lefm_compliance(spec: DCB, D: np.ndarray, law: CohesiveLaw, nx: int, ny_arm:
         P = float((K @ u)[dofs[0]])
         out.append(1.0 / P)
     return np.asarray(out)
+
+
+ENF_FACTORS = np.array([-1.0, 0.0, 0.0, 0.0])                         # load u_y = −Δ; u_x, supports fixed
+
+
+def _enf_dofs(sm: SplitMesh, spec: DCB, tol: float) -> np.ndarray:
+    P = sm.mesh.points
+    L2, h = spec.length, spec.arm
+
+    def unique(x: float, y: float) -> int:
+        hit = np.flatnonzero((np.abs(P[:, 0] - x) <= tol * L2) & (np.abs(P[:, 1] - y) <= tol * L2))
+        if len(hit) != 1:
+            raise ValueError(f"ENF: no unique mesh node at ({x}, {y}); use an even nx")
+        return int(hit[0])
+
+    load, left, right = unique(0.5 * L2, 2.0 * h), unique(0.0, 0.0), unique(L2, 0.0)
+    return np.array([2 * load + 1, 2 * load, 2 * left + 1, 2 * right + 1], np.int64)
+
+
+def _precrack_state(law: CohesiveLaw, n: int, pre: np.ndarray) -> dict[str, np.ndarray]:
+    st = law.initial_state(n)
+    l0 = law.S / law.K
+    lf = 2.0 * law.GIIc / (law.K * l0)
+    st["damage"][pre] = 1.0 - law.k
+    st["lambda0"][pre] = l0
+    st["lambdaf"][pre] = lf
+    st["kappa"][pre] = lf
+    st["mode_mix0"][pre] = 1.0
+    return st
+
+
+def enf_model(spec: DCB, D: np.ndarray, law: CohesiveLaw, nx: int, ny_arm: int, element: str = "Q9",
+              tol: float = 1e-9) -> DCBModel:
+    """End-notched flexure (ASM Z11, module notes): span ``spec.length`` (2L) between the supports at (0, 0) and
+    (2L, 0), load u_y = −Δ at (L, 2h) with u_x = 0 there, interface on every face; the precrack faces (quadrature
+    points with x < a₀) start fully damaged (pure mode II λ₀, λ_f, κ = λ_f), so they carry only the law's frictionless
+    compression closure. Raises ValueError unless a₀ < L."""
+    if not spec.a0 < 0.5 * spec.length:
+        raise ValueError("ENF: need a0 < L (half the span)")
+    sm = _split(spec, nx, ny_arm, element)
+    keep = _bonded(sm, spec, 0.0, tol)
+    it = InterfaceElements(sm.mesh, sm.minus_faces[keep], sm.plus_faces[keep], sm.minus_centroids[keep],
+                           sm.plus_centroids[keep], thickness=spec.width)
+    cp = CohesiveProblem(sm.mesh, D, it, law, thickness=spec.width)
+    x = it.x[..., 0].reshape(-1).copy()
+    cp.state = _precrack_state(law, it.nf * it.nq, x < spec.a0)
+    offset = float(law.cumulative_dissipation(cp.state) @ it.dA.reshape(-1))
+    return DCBModel(spec, spec.a0, sm, it, cp, _enf_dofs(sm, spec, tol), ENF_FACTORS.copy(), x, offset)
+
+
+def enf_compliance(spec: DCB, D: np.ndarray, law: CohesiveLaw, nx: int, ny_arm: int, cracks,
+                   element: str = "Q9", tol: float = 1e-9) -> np.ndarray:
+    """ENF C(a) = Δ/P (m/N) from one linear solve per crack length: interface on every face, tangent at zero
+    separation with the precrack points (x < a) fully damaged (normal closure stiffness K, no shear) and the others
+    undamaged; assumes closed precrack faces (module notes)."""
+    sm = _split(spec, nx, ny_arm, element)
+    Kb = ElasticProblem(sm.mesh, D, thickness=spec.width).K
+    dofs = _enf_dofs(sm, spec, tol)
+    keep = _bonded(sm, spec, 0.0, tol)
+    it = InterfaceElements(sm.mesh, sm.minus_faces[keep], sm.plus_faces[keep], sm.minus_centroids[keep],
+                           sm.plus_centroids[keep], thickness=spec.width)
+    x = it.x[..., 0].reshape(-1)
+    ndof = sm.mesh.n_nodes * 2
+    fixed = np.zeros(ndof, bool)
+    fixed[dofs] = True
+    free = np.flatnonzero(~fixed)
+    out = []
+    for a in np.asarray(cracks, float):
+        if not 0.0 < a < 0.5 * spec.length:
+            raise ValueError("ENF: crack lengths must lie in (0, L)")
+        _, Ki, _ = it.assemble(law, np.zeros(ndof), _precrack_state(law, it.nf * it.nq, x < a))
+        assert Ki is not None
+        K = (Kb + Ki).tocsr()
+        u = np.zeros(ndof)
+        u[dofs] = ENF_FACTORS
+        u[free] = Factorization(K[free][:, free], "symmetric_indefinite").solve(-(K[:, dofs] @ ENF_FACTORS)[free])
+        P = -float((K @ u)[dofs[0]])
+        out.append(1.0 / P)
+    return np.asarray(out)
+
+
+def enf_beam_compliance(spec: DCB, cracks, E_prime: float) -> np.ndarray:
+    """Simple beam theory ENF compliance C = (2L³ + 3a³)/(8 E′ b h³), L = half span (comparison only; module
+    notes)."""
+    a = np.asarray(cracks, float)
+    L = 0.5 * spec.length
+    return (2.0 * L ** 3 + 3.0 * a ** 3) / (8.0 * E_prime * spec.width * spec.arm ** 3)
 
 
 def lefm_curve(cracks, compliance, G_c: float, width: float) -> dict[str, np.ndarray]:
