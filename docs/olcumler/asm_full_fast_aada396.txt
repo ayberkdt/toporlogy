@@ -1,0 +1,127 @@
+toporlogy from C:\Users\ayber\AppData\Local\Temp\claude\36963b246ed5d401\f463d9e2-057e-403f-8be2-d2ce0d3066c1\scratchpad\suite_aada396\src\toporlogy\__init__.py
+command: PYTHONPATH=src python -m pytest tests/toporlogy -m 'not slow' -q -rfEX -p no:cacheprovider (clean worktree at aada396), start 18:27:56
+......x...x........................x.................................... [  1%]
+..............................x.xx.........x........x.....x............. [  3%]
+...............x..x.........x...............................x..x........ [  4%]
+........................................................................ [  6%]
+........................................................................ [  7%]
+.s.....x................................................................ [  9%]
+.....................x..............................................s... [ 10%]
+.x............................xx.x.x............x....................... [ 12%]
+.............................................................x.......... [ 14%]
+....x..........................x...x.................................... [ 15%]
+...........................x.....................xx..................... [ 17%]
+.......................................s................................ [ 18%]
+........................................................................ [ 20%]
+........................................................................ [ 21%]
+.....x...................................x.............................. [ 23%]
+.......x................................................................ [ 25%]
+........................................................................ [ 26%]
+......x...x..x.......................................................... [ 28%]
+.........................................................x.............. [ 29%]
+........................................................................ [ 31%]
+........................................................................ [ 32%]
+.............x.......................x.................................. [ 34%]
+......................x.x............................................... [ 35%]
+........................................................................ [ 37%]
+......................................................x........x.....x.. [ 39%]
+......x.........................................................x....... [ 40%]
+........x............................................................... [ 42%]
+........................................................................ [ 43%]
+...................................................................x.... [ 45%]
+.x.....................x....x..x...xx.xx....x........................... [ 46%]
+......................x................................................. [ 48%]
+........................x........................xx..................... [ 50%]
+.....x..x..........xx........x............................x..x.......... [ 51%]
+.............................x.......................................... [ 53%]
+...........................xxx....x..................................... [ 54%]
+....................................s................................... [ 56%]
+......x................................................................. [ 57%]
+........................................................................ [ 59%]
+........................................................................ [ 61%]
+........................................................................ [ 62%]
+........................................................................ [ 64%]
+........................................................................ [ 65%]
+........................................................................ [ 67%]
+......x........x..............x......x.x................................ [ 68%]
+........................................................................ [ 70%]
+........................................................................ [ 71%]
+.........................x.....................x...x........x........... [ 73%]
+.....x.....x............................................................ [ 75%]
+........................................................................ [ 76%]
+........................................................................ [ 78%]
+................x.........................s.s..s...ss............x...... [ 79%]
+.........xx..................x.......................................... [ 81%]
+........................................................................ [ 82%]
+...........x............................................................ [ 84%]
+....s................................................................... [ 86%]
+x..x.........................................x...................xx..... [ 87%]
+..................................................x..................... [ 89%]
+......x.............x..............................x.................... [ 90%]
+..................x...............x.....x............................... [ 92%]
+........................................................................ [ 93%]
+............x.................................x..x...................... [ 95%]
+..............................................x.............x........... [ 96%]
+...x...................x................................................ [ 98%]
+.....................................................s.............      [100%]
+============================== warnings summary ===============================
+tests/toporlogy/test_fem_assembly_constraints.py::test_fa6c_constant_traction_on_a_curved_facet_high_rule[T6]
+tests/toporlogy/test_fem_assembly_constraints.py::test_fa6c_constant_traction_on_a_curved_facet_high_rule[Q9]
+  C:\Users\ayber\AppData\Local\Temp\claude\36963b246ed5d401\f463d9e2-057e-403f-8be2-d2ce0d3066c1\scratchpad\suite_aada396\tests\toporlogy\test_fem_assembly_constraints.py:381: IntegrationWarning: The occurrence of roundoff error is detected, which prevents 
+    the requested tolerance from being achieved.  The error may be 
+    underestimated.
+    Ls = quad(ds, 0, 1, epsabs=1e-14, epsrel=1e-14)[0]
+
+tests/toporlogy/test_fem_assembly_constraints.py::test_fa6c_constant_traction_on_a_curved_facet_high_rule[T6]
+tests/toporlogy/test_fem_assembly_constraints.py::test_fa6c_constant_traction_on_a_curved_facet_high_rule[Q9]
+  C:\Users\ayber\AppData\Local\Temp\claude\36963b246ed5d401\f463d9e2-057e-403f-8be2-d2ce0d3066c1\scratchpad\suite_aada396\tests\toporlogy\test_fem_assembly_constraints.py:382: IntegrationWarning: The occurrence of roundoff error is detected, which prevents 
+    the requested tolerance from being achieved.  The error may be 
+    underestimated.
+    cx = quad(lambda s: (xs(s) - p0[0]) * ds(s), 0, 1, epsabs=1e-14, epsrel=1e-14)[0]
+
+tests/toporlogy/test_constitutive.py: 40 warnings
+  C:\Users\ayber\AppData\Local\Temp\claude\36963b246ed5d401\f463d9e2-057e-403f-8be2-d2ce0d3066c1\scratchpad\suite_aada396\tests\toporlogy\test_constitutive.py:282: DeprecationWarning: Conversion of an array with ndim > 0 to a scalar is deprecated, and will error in future. Ensure you extract a single element from your array before performing this operation. (Deprecated NumPy 1.25.)
+    f_tr = math.sqrt(1.5) * np.linalg.norm(s_tr) - float(m.kappa(st["alpha"]))
+
+tests/toporlogy/test_nonlinear_heat.py::test_nh7_steady_one_dimensional_kirchhoff[dirichlet]
+tests/toporlogy/test_nonlinear_heat.py::test_nh7_steady_one_dimensional_kirchhoff[flux]
+  C:\Users\ayber\AppData\Local\Temp\claude\36963b246ed5d401\f463d9e2-057e-403f-8be2-d2ce0d3066c1\scratchpad\suite_aada396\tests\toporlogy\test_nonlinear_heat.py:95: RuntimeWarning: divide by zero encountered in log
+    return float(np.polyfit(np.log(h), np.log(e), 1)[0])
+
+tests/toporlogy/test_mesh_verification.py: 286 warnings
+  C:\Users\ayber\AppData\Local\Programs\Python\Python312\Lib\site-packages\skfem\element\discrete_field.py:77: DeprecationWarning: Writing 'u.value' is unnecessary and can be replaced by 'u'.
+    warn("Writing 'u.value' is unnecessary "
+
+tests/toporlogy/test_adaptivity.py::test_a2f_test_quadrature_and_exact_gradient
+  C:\Users\ayber\AppData\Local\Temp\claude\36963b246ed5d401\f463d9e2-057e-403f-8be2-d2ce0d3066c1\scratchpad\suite_aada396\tests\toporlogy\test_adaptivity.py:270: IntegrationWarning: The occurrence of roundoff error is detected, which prevents 
+    the requested tolerance from being achieved.  The error may be 
+    underestimated.
+    ref = 2 * quad(lambda t: math.cos(t) ** (-4 / 3), 0, PI / 4, epsabs=1e-14, epsrel=1e-14)[0]
+
+tests/toporlogy/test_angle3d.py::test_fa7_direction_only_design_beats_fibres_along_x
+tests/toporlogy/test_angle3d.py::test_fa7_direction_only_design_aligns_with_the_bending_stress
+  C:\Users\ayber\AppData\Local\Temp\claude\36963b246ed5d401\f463d9e2-057e-403f-8be2-d2ce0d3066c1\scratchpad\suite_aada396\src\toporlogy\optimization\study.py:507: MMASubproblemWarning: MMA step 2: the subproblem dual did not converge (ABNORMAL_TERMINATION_IN_LNSRCH, 4 L-BFGS-B iterations, residual 6.16e-05 > 1.0e-06); the step uses the last multipliers
+    xnew = self.optimizer.step(x, ev.f0, ev.df0, ev.g, ev.dg, cfn)
+
+tests/toporlogy/test_angle3d.py::test_fa7_direction_only_design_beats_fibres_along_x
+tests/toporlogy/test_angle3d.py::test_fa7_direction_only_design_aligns_with_the_bending_stress
+  C:\Users\ayber\AppData\Local\Temp\claude\36963b246ed5d401\f463d9e2-057e-403f-8be2-d2ce0d3066c1\scratchpad\suite_aada396\src\toporlogy\optimization\study.py:507: MMASubproblemWarning: MMA step 4: the subproblem dual did not converge (ABNORMAL_TERMINATION_IN_LNSRCH, 5 L-BFGS-B iterations, residual 4.89e-05 > 1.0e-06); the step uses the last multipliers
+    xnew = self.optimizer.step(x, ev.f0, ev.df0, ev.g, ev.dg, cfn)
+
+tests/toporlogy/test_angle3d.py::test_fa7_direction_only_design_beats_fibres_along_x
+tests/toporlogy/test_angle3d.py::test_fa7_direction_only_design_aligns_with_the_bending_stress
+  C:\Users\ayber\AppData\Local\Temp\claude\36963b246ed5d401\f463d9e2-057e-403f-8be2-d2ce0d3066c1\scratchpad\suite_aada396\src\toporlogy\optimization\study.py:507: MMASubproblemWarning: MMA step 8: the subproblem dual did not converge (ABNORMAL_TERMINATION_IN_LNSRCH, 11 L-BFGS-B iterations, residual 1.20e-05 > 1.0e-06); the step uses the last multipliers
+    xnew = self.optimizer.step(x, ev.f0, ev.df0, ev.g, ev.dg, cfn)
+
+tests/toporlogy/test_angle3d.py::test_fa7_direction_only_design_beats_fibres_along_x
+tests/toporlogy/test_angle3d.py::test_fa7_direction_only_design_aligns_with_the_bending_stress
+  C:\Users\ayber\AppData\Local\Temp\claude\36963b246ed5d401\f463d9e2-057e-403f-8be2-d2ce0d3066c1\scratchpad\suite_aada396\src\toporlogy\optimization\study.py:507: MMASubproblemWarning: MMA step 11: the subproblem dual did not converge (ABNORMAL_TERMINATION_IN_LNSRCH, 13 L-BFGS-B iterations, residual 1.34e-06 > 1.0e-06); the step uses the last multipliers
+    xnew = self.optimizer.step(x, ev.f0, ev.df0, ev.g, ev.dg, cfn)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  pypardiso not installed (ModuleNotFoundError: No module named 'pypardiso'); set TOPORLOGY_PYLIB to test it
+gmsh     NOT VERIFIED  could not import 'gmsh': No module named 'gmsh'
+cuda     VERIFIED      3 passed
+4483 passed, 11 skipped, 173 deselected, 109 xfailed, 341 warnings in 4321.13s (1:12:01)
+exit 0 end 19:40:12

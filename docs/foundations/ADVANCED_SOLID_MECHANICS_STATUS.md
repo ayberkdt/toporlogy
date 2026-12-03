@@ -100,7 +100,7 @@ N1–N2 (later tiers or dependencies).
 
 Written 2026-12-03 at the end of the session (deadline 22:00 +0300), template of package file 18.
 
-- Actual HEAD / branch / dirty state: tested code at CODE_HEAD on `claude/asm-1` (N_COMMITS commits on `e5daa52` = `main`;
+- Actual HEAD / branch / dirty state: tested code at `aada396` on `claude/asm-1` (62 commits on `e5daa52` = `main`;
   local only, not pushed, no PR); the handoff commit on top changes documentation and logs only. Untracked
   `docs/olcumler/r01.py` is unrelated user work and was not touched.
 - Task ID and status (Task status table above): VERIFIED_SCOPE within the scope stated in each row: H1, C1, C2, D1,
@@ -124,8 +124,8 @@ Written 2026-12-03 at the end of the session (deadline 22:00 +0300), template of
   Z13b `4ec4634`. Sources not read are named in each record (Gurson, Tvergaard–Needleman, Chu–Needleman, Lemaitre,
   the 3-D Hashin text, Puck, LaRC05 among them).
 - Run outputs: `docs/olcumler/asm_*` (first and latest run of each task; the exact command and HEAD are the first line
-  of each log, the exit code its last line). Final fast suite in a clean worktree at CODE_HEAD:
-  SUITE_LINE (log SUITE_LOG).
+  of each log, the exit code its last line). Final fast suite in a clean worktree at `aada396`:
+  4483 passed, 11 skipped, 173 deselected, 109 xfailed, 0 failed, exit 0 (1:12:01, ended 19:40:12) (log `docs/olcumler/asm_full_fast_aada396.txt`).
 - Failures: 26 strict xfails with ledger entries in `docs/vv_kutugu.json` point at ASM records (140 entries in all; 4
   of the 26 are slow). Open in the GTN line: D2b DF07b (test design: the fixed bracket asks for a 5 % lateral jump,
   where the local solve still fails), D2e DX02 (`HistoryProblem` Newton without line search diverges at a 1e-3
