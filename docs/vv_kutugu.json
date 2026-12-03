@@ -1156,6 +1156,16 @@
    "nodeid": "tests/toporlogy/test_hyperelastic.py::test_h10c_fiber_inactive_in_compression_equals_base",
    "reason": "the third case (fibre stretch 1.0) is on the I4 = 1 switch, not in compression; computed I4 - 1 is round-off positive, so the one-sided fibre tangent from above applies (stress equal to the base law, tangent not)",
    "resolution": "post hoc test_h10c_posthoc_strict_compression_and_the_switch_point: strict compression exact, switch point stress 1e-12 and one of the two one-sided tangents"
+  },
+  {
+   "kind": "pre-registered check failed (test design)",
+   "model_backend": "core.cyclic_plasticity.Chaboche, Hill48 + fem.mesh.history.HistoryProblem (CPU)",
+   "risk": "low",
+   "record": "docs/foundations/prereg/ASM_C1C2_cyclic_hill.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_cyclic_plasticity.py::test_c11_fe_bar_chaboche_and_hill",
+   "reason": "the preregistered times t = 0.25k include the zero-load levels t = 1, 2, 3, 4 (applied force ~3e-8 N from sin(pi t)); HistoryProblem's residual criterion is relative to the applied force, so the step at t = 1.0 cannot converge for any model",
+   "resolution": "post hoc test_c11_posthoc_fe_bar_load_levels_away_from_zero: times t = 0.125 + 0.25k (no zero load level), threshold unchanged; Chaboche 6.7e-15, Hill48 2.7e-15"
   }
  ],
  "skips": [

@@ -136,3 +136,60 @@ Run: `python -m pytest tests/toporlogy/test_cyclic_plasticity.py -q -p no:random
 `docs/olcumler/asm_c1c2_ilk_kosu.txt`. Not claimed: finite strain, rate or temperature dependence, Ohno–Wang,
 multi-surface or Barlat models, kinematic hardening with Hill48, experimental validity of any parameter, FE use beyond
 the uniform bar.
+
+## Result (2026-12-03)
+
+**Run 1** (`docs/olcumler/asm_c1c2_ilk_kosu.txt`, commit `52a9bea`): 16 passed, 10 failed.
+
+1. Nine Hill48 tests (C12[hill], C13[hill], H20–H27): implementation error, `ValueError` from `np.einsum` in the local
+   solve: the specs `"ni,i,ni->n"` in `q_of` and in g' were written for a (6,) middle operand that is (n, 6).
+   Corrected to `"ni,ni,ni->n"`.
+2. C11 (Chaboche bar): `StepRejected` at t = 0.75 (unloading 280 → 198 MPa). Diagnosed with a scratch script
+   (iterate log): at the first global iteration the strain equals the committed one, so f* is round-off positive,
+   the point is flagged plastic (Δp = 1.7e-16), and the elastoplastic tangent sends the first iterate 3e-3 past the
+   elastic unload into reverse yielding; Newton then diverges on the saturating branch (deviatoric stiffness → 0) up
+   to strains of 1e3. Implementation change in both models: **plastic iff f* > `local_tol`·σ_y** (the tolerance the
+   local solve already accepts); the diagnostic `yield_residual` reports f* at elastic points (was min(f*, 0)).
+3. With 1–2 corrected, C11 fails at t = 1.0 with residual 3.4e-8: the preregistered times t = 0.25k include the
+   zero-load levels t = 1, 2, 3, 4 (applied force ~3e-8 N from sin(πt)); `HistoryProblem`'s criterion is relative to
+   the applied force, so no model can converge there. **Test design error**: C11 is kept as a strict xfail (ledger
+   entry in `docs/vv_kutugu.json`), with the post hoc `test_c11_posthoc_fe_bar_load_levels_away_from_zero` at t =
+   0.125 + 0.25k (no zero level, peak 258.7 MPa, plastic both ways), threshold unchanged. The xfail was re-run with
+   `--runxfail`: it fails with exactly that `StepRejected` at t = 1.0.
+
+**Run 2** (`docs/olcumler/asm_c1c2_kosu2.txt`): 26 passed, 1 xfailed (C11). No threshold was changed.
+
+| ID | Measured | Threshold |
+|---|---|---|
+| C01 | 2.3e-16 | 1e-10 |
+| C02 | e₃₂₀ = 3.1144e-3, e₆₄₀ = 1.5553e-3, N·e₆₄₀ = 0.99538 (predicted 0.99539), ratio 2.0025 | [0.98, 1.01], [1.9, 2.1] |
+| C02b | stress 5.7e-16, ε_p 1.6e-15, p 1.2e-15, tangent 1.0e-15 | 1e-11 / 1e-10 |
+| C02c | stress 4.7e-16, ε_p 1.9e-16 | 1e-11 |
+| C03 | elastic step bitwise; reverse increment 3.2e-14 | exact / 1e-9 |
+| C04 / C05 | e₁₀₀₀ = 1.884e-4, e₂₀₀₀ = 9.42e-5, ratio 1.999; asymmetry 2.1e-11 | 2e-3, [1.5, 2.5]; 1e-6 |
+| C06 / C06n | δ = 1.157453e-2; e₄₈₀ = 1.63e-2, e₉₆₀ = 8.12e-3, ratio 2.010; linear kinematic 0 | 2e-2, [1.7, 2.3]; 1e-12 |
+| C07 / C07n | 36 plastic points; flow 1.8e-15, backstress 3.6e-16, yield 1.7e-13, elastic law 2.8e-16; trial-vs-end direction gap 6.1e-2 | 1e-10 / 1e-12; > 1e-3 |
+| C07r | 2.3e-16 | 1e-11 |
+| C08 / C08s | FD 1.5e-11 (γ > 0), 3.5e-11 (γ = 0); asymmetry 9.8e-3 (γ > 0), 4.3e-17 (γ = 0) | 1e-6; > 1e-8 / 1e-12 |
+| C09 | raises, committed bitwise unchanged | exact |
+| C10 | min(D − σ_yΔp) = 0 (attained at elastic steps, D = 0 exactly); identity 4.4e-16 | ≥ 0; 1e-10 |
+| C11 post hoc | Chaboche 6.7e-15, Hill48 2.7e-15 | 1e-8 |
+| C12 | batch 3.1e-16 (Chaboche), 2.6e-13 (Hill48); plane strain 0 | 1e-12 / 1e-14 |
+| C13 | 7.0e-16, 9.8e-16 | 1e-12 |
+| C14 | all refusals raised | exact |
+| H20 | stress 1.7e-14, state 5.9e-14, tangent 3.7e-14 | 1e-11 / 1e-10 |
+| H21 / H22 | yield 9.5e-16; r = 1.857142857143 (H/G = 13/7), error 3.6e-16 | 1e-10 |
+| H22n | 5.4e-2 (F↔G swap), 0.71 (G↔H swap of r) | > 1e-2 |
+| H23 | Δp 5.3e-14, ε_p 1.5e-14, stress 4.7e-16 | 1e-10 / 1e-12 |
+| H24 | 33 plastic points; elastic law 8.3e-16, flow 3.5e-15, yield 9.2e-13 | 1e-12 / 1e-10 |
+| H25 | 1.0e-15 | 1e-11 |
+| H26 | FD 9.8e-11, asymmetry 3.6e-16 | 1e-6 / 1e-12 |
+| H27 | min(D − σ_yΔp) = 0 (elastic steps); identity 1.0e-15 | ≥ 0; 1e-10 |
+
+Reading. C02, C04 and C06 converge at first order with the predicted ratio 2; C02 matches the Euler–Maclaurin
+coefficient to 1e-5, so the stress-controlled backward-Euler update is exactly the right-endpoint rectangle rule of
+the AF branch integral. C07n shows the residual check (i) separates end-of-step from trial-direction flow by a factor
+~1e13 on these paths. Not measured: the C10/H27 margin at plastic steps separately (the minimum over all steps is
+the elastic 0). Level reached: L1 (material point) for both models, plus the uniform-bar FE comparison (L2 in the
+sense of `HistoryProblem` agreeing with the material point on a uniform state; no non-uniform patch or mesh
+refinement). V: none.

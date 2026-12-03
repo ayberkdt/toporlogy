@@ -6,6 +6,10 @@ Units are physical (Pa, no Young-modulus scaling, ``physical = True``); both imp
 contract of :mod:`toporlogy.core.constitutive` (``update(eps (n, 3, 3), committed, request) -> HistoryUpdate``,
 ``evaluate`` = the shared helper; 3-D and plane strain, plane stress refused). Tension-positive Cauchy stress, Voigt
 order [xx, yy, zz, yz, xz, xy] with engineering-shear strain. Rate independent: a time step in the request is ignored.
+Yield tolerance: a point is plastic only if the trial yield value f* exceeds ``local_tol`` σ_y (the tolerance of the
+local solve); a rounding-level f*, e.g. at the start of a global iteration from the converged state of a plastic step,
+is elastic, so an unloading iteration starts from the elastic, not the elastoplastic, tangent (ASM_C1C2 Result). The
+diagnostic ``yield_residual`` is q − σ_y − R at plastic points and f* (≤ ``local_tol`` σ_y) at elastic ones.
 Not provided: finite strain, temperature dependence, rate dependence, Ohno–Wang, Barlat, kinematic hardening with
 Hill48.
 
@@ -153,7 +157,7 @@ class Chaboche(_Base):
         s_tr = 2.0 * self.G * (ee - (tre / 3.0)[:, None, None] * _EYE)
         xi_tr = s_tr - Xn.sum(axis=1)
         f_tr = _SQ32 * np.sqrt(_ddot(xi_tr, xi_tr)) - self.sy - self.R(p_n)
-        plastic = f_tr > 0.0
+        plastic = f_tr > self.local_tol * self.sy                  # rounding-level f* is elastic (module notes)
         dp = np.zeros(n)
         its = np.zeros(n)
         nhat = np.zeros((n, 3, 3))
@@ -213,7 +217,7 @@ class Chaboche(_Base):
         psi_h = self.hardening_energy(p_new, X)
         energy = 0.5 * _ddot(sig, eps - ep) + psi_h if request.energy else None
         diss = _ddot(sig, dep) - (psi_h - psi_h_n)
-        diag = {"yield_residual": np.where(plastic, q - self.sy - self.R(p_new), np.minimum(f_tr, 0.0)),
+        diag = {"yield_residual": np.where(plastic, q - self.sy - self.R(p_new), f_tr),
                 "plastic": plastic.astype(float), "local_iterations": its, "delta_p": dp,
                 "plastic_work": _ddot(sig, dep), "isotropic_hardening": self.R(p_new)}
         return HistoryUpdate(sig, C6, {"plastic_strain": ep, "alpha": p_new, "backstress": X}, diag, energy, diss)
@@ -311,12 +315,12 @@ class Hill48(_Base):
         ct = st @ self.MV                                                   # components in the 𝕄 eigenbasis
         q_tr = np.sqrt(np.einsum("ni,i,ni->n", ct, self.Mw, ct))
         f_tr = q_tr - self.kappa(p_n)
-        plastic = f_tr > 0.0
+        plastic = f_tr > self.local_tol * self.sy                  # rounding-level f* is elastic (module notes)
         lam = np.zeros(n)
         its = np.zeros(n)
 
         def q_of(lm: np.ndarray, c: np.ndarray) -> np.ndarray:
-            return np.sqrt(np.einsum("ni,i,ni->n", c, self.Mw / (1.0 + lm[:, None] * self.Mw) ** 2, c))
+            return np.sqrt(np.einsum("ni,ni,ni->n", c, self.Mw / (1.0 + lm[:, None] * self.Mw) ** 2, c))
 
         if plastic.any():
             P = np.flatnonzero(plastic)
@@ -331,7 +335,7 @@ class Hill48(_Base):
             x: np.ndarray = np.zeros(len(P))
             for k in range(self.local_max_iter + 1):
                 q = q_of(x, c)
-                dq = -np.einsum("ni,i,ni->n", c, self.Mw ** 2 / (1.0 + x[:, None] * self.Mw) ** 3, c) / q
+                dq = -np.einsum("ni,ni,ni->n", c, self.Mw ** 2 / (1.0 + x[:, None] * self.Mw) ** 3, c) / q
                 pnew = pp + x * q / (2.0 * self.G)
                 g = q - self.kappa(pnew)
                 if np.all(np.abs(g) <= self.local_tol * self.sy):
@@ -378,7 +382,7 @@ class Hill48(_Base):
             C6 = T.tensor_to_stiffness(C4)
         energy = 0.5 * _ddot(sig, eps - ep) + self.hardening_energy(p_new) if request.energy else None
         diss = _ddot(sig, dep) - (self.hardening_energy(p_new) - self.hardening_energy(p_n))
-        diag = {"yield_residual": np.where(plastic, q - self.kappa(p_new), np.minimum(f_tr, 0.0)),
+        diag = {"yield_residual": np.where(plastic, q - self.kappa(p_new), f_tr),
                 "plastic": plastic.astype(float), "local_iterations": its, "delta_p": dp,
                 "plastic_work": _ddot(sig, dep)}
         return HistoryUpdate(sig, C6, {"plastic_strain": ep, "alpha": p_new}, diag, energy, diss)

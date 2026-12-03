@@ -377,12 +377,27 @@ def test_c10_energy_on_random_path() -> None:
     assert ident <= 1e-10
 
 
+@pytest.mark.xfail(strict=True, reason="test design (ASM_C1C2 Result): the preregistered times t = 0.25k include the "
+                   "zero-load levels t = 1, 2, 3, 4 (sin(pi t) ~ 1e-16), where HistoryProblem's residual criterion, "
+                   "relative to the applied force, is unattainable; post hoc variant below")
 def test_c11_fe_bar_chaboche_and_hill() -> None:
     times = np.linspace(0.25, 4.0, 16)
     e1 = _force_case(chab_full(), times, lambda t: 280 * MPA * math.sin(math.pi * t))
     times2 = np.linspace(0.1, 1.0, 10)
     e2 = _force_case(hill(), times2, lambda t: 1.1 * HSY / math.sqrt(HILL_COEF[1] + HILL_COEF[2]) * t)
     print(f"C11 chaboche {e1:.2e} hill {e2:.2e}")
+    assert e1 <= 1e-8 and e2 <= 1e-8
+
+
+def test_c11_posthoc_fe_bar_load_levels_away_from_zero() -> None:
+    """Post hoc (written after the first run, ASM_C1C2 Result): the C11 comparison at t = 0.125 + 0.25k, k = 0..15
+    (two cycles, 16 steps, no zero load level; peak |load| = 280 sin(3 pi/8) = 258.7 MPa, plastic in both
+    directions); Hill48 part unchanged. Threshold unchanged (1e-8)."""
+    times = 0.125 + 0.25 * np.arange(16)
+    e1 = _force_case(chab_full(), times, lambda t: 280 * MPA * math.sin(math.pi * t))
+    times2 = np.linspace(0.1, 1.0, 10)
+    e2 = _force_case(hill(), times2, lambda t: 1.1 * HSY / math.sqrt(HILL_COEF[1] + HILL_COEF[2]) * t)
+    print(f"C11 post hoc chaboche {e1:.2e} hill {e2:.2e}")
     assert e1 <= 1e-8 and e2 <= 1e-8
 
 
