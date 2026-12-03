@@ -377,9 +377,6 @@ def test_c10_energy_on_random_path() -> None:
     assert ident <= 1e-10
 
 
-@pytest.mark.xfail(strict=True, reason="test design (ASM_C1C2 Result): the preregistered times t = 0.25k include the "
-                   "zero-load levels t = 1, 2, 3, 4 (sin(pi t) ~ 1e-16), where HistoryProblem's residual criterion, "
-                   "relative to the applied force, is unattainable; post hoc variant below")
 def test_c11_fe_bar_chaboche_and_hill() -> None:
     times = np.linspace(0.25, 4.0, 16)
     e1 = _force_case(chab_full(), times, lambda t: 280 * MPA * math.sin(math.pi * t))

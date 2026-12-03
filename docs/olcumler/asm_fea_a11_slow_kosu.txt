@@ -1,0 +1,17 @@
+H7a errors [5.17148055e-08 2.57074368e-08 1.26629510e-08 6.13045015e-09
+ 2.86162798e-09], orders [1.0083916  1.02157212 1.04654873 1.09915688]
+.H7b errors [1.94926098e-06 7.33652235e-07 2.24710158e-07 5.99253166e-08
+ 1.50796259e-08], orders [1.40975899 1.70703102 1.90682781 1.99056498]
+.
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+============================= slowest 4 durations =============================
+13.21s call     tests/toporlogy/test_history_time_convergence.py::test_h7a_norton_first_order
+12.68s call     tests/toporlogy/test_history_time_convergence.py::test_h7b_generalized_maxwell_second_order
+
+(2 durations < 0.005s hidden.  Use -vv to show these durations.)
+2 passed in 27.80s
+exit 0

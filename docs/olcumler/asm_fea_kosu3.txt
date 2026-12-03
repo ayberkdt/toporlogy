@@ -1,0 +1,63 @@
+
+A01 H8: f_int max 0.0e+00, tangent diff 1.61e-16
+
+A01 Q4: f_int max 0.0e+00, tangent diff 0.00e+00
+.
+A02 H8 F1: max|S|/scale 8.31e-13, max|f|/(scale L^2) 1.10e-13
+
+A02 H8 MR: max|S|/scale 1.63e-14, max|f|/(scale L^2) 6.90e-15
+
+A02 T4 F1: max|S|/scale 4.58e-13, max|f|/(scale L^2) 3.95e-13
+
+A02 T4 MR: max|S|/scale 5.08e-16, max|f|/(scale L^2) 3.52e-16
+A02 rotated plastic state: S 6.69e-13, |dp| 3.99e-16
+.
+A03 F1 plain: worst 3.41e-12 (tau11 vs closed form and |S_other| / sy)
+
+A03 F1 perturbed: worst 1.74e-10 (tau11 vs closed form and |S_other| / sy)
+x
+A03b F1 plain: worst 3.41e-12
+
+A03b F1 perturbed: worst 1.74e-10
+A03b MR perturbed (50 steps): worst rel 2.74e-12; S11(1.5) 0.465687 MPa
+.
+A04 Q4 F1: interior u 4.26e-13, S 2.53e-12, p 0.0207
+
+A04 Q4 MR: interior u 6.83e-16, S 9.63e-15
+
+A04 T3 F1: interior u 2.44e-13, S 2.92e-12, p 0.0330
+
+A04 T3 MR: interior u 5.59e-16, S 1.02e-14
+
+A04 H8 F1: interior u 6.57e-15, S 1.74e-13, p 0.0306
+
+A04 H8 MR: interior u 5.32e-16, S 1.13e-14
+
+A04 T4 F1: interior u 7.24e-15, S 1.29e-13, p 0.0372
+
+A04 T4 MR: interior u 1.23e-15, S 9.28e-15
+.
+A05 H8 F1 voce: worst rel 2.48e-09
+A05 H8 MR: worst rel 3.41e-11
+A05 Q4 F1 voce: worst rel 9.92e-10
+A05 Q4 MR: worst rel 6.00e-11
+.
+A06 F1 linear plastic: residuals ['6.49e+08', '9.69e+07', '4.17e+06', '1.84e+04', '5.54e-01', '7.08e-06', '7.71e-06', '5.06e-06'], orders ['1.65', '1.72', '1.92']
+A06 MR: residuals ['2.64e+06', '1.19e+06', '1.98e+05', '4.43e+04', '2.67e+03', '2.99e+01', '3.52e-03', '8.78e-10'], orders ['2.26', '0.83', '1.88', '1.60', '2.01']
+.
+A07 reaction vs P11 A0 worst rel 1.85e-13; e(N) {25: np.float64(0.0034891903647586487), 50: np.float64(0.0017475042968567733), 100: np.float64(0.0008771862087007177)}; ratios [np.float64(1.9966705495572383), np.float64(1.9921702821173681)]
+.
+A08 rejected 2; continued path bitwise equal
+.
+A09 u 6.34e-15, S 3.21e-13, reactions 4.36e-14, p 3.22e-14
+.
+A10 refusals raised
+.
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+=========================== short test summary info ===========================
+XFAIL tests/toporlogy/test_fea_finite_history.py::test_A03_homogeneous_uniaxial_vs_material_point - test design (ASM_FEA Result): the Mooney-Rivlin part steps lambda by 0.05 on 0.5 m elements; the first Newton iterate of HistoryProblem.step (previous interior nodes, new end displacement) inverts an element of the nearly incompressible law (kappa/mu0 = 71) at lambda = 1.1, and the step is rejected by design (the caller retries with a smaller step), which the test did not do; post hoc variant below
+10 passed, 1 xfailed in 82.19s (0:01:22)

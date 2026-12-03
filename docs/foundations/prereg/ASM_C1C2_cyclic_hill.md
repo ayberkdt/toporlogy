@@ -193,3 +193,14 @@ the AF branch integral. C07n shows the residual check (i) separates end-of-step 
 the elastic 0). Level reached: L1 (material point) for both models, plus the uniform-bar FE comparison (L2 in the
 sense of `HistoryProblem` agreeing with the material point on a uniform state; no non-uniform patch or mesh
 refinement). V: none.
+
+## Later status (2026-12-03, ASM FE-A run 1)
+
+The C11 failure at the zero-load levels was not only a property of the preregistered times. It exposed a defect of
+`HistoryProblem.step`: the convergence test was relative to the current internal force and the applied force,
+which both vanish at a zero-load level, so no model could converge there. ASM FE-A run 1 (A03, a displacement-driven
+unloading to the stress-free residual strain) hit the same defect. It was fixed in the implementation
+(`fem/mesh/history.py`: the force scale is the largest internal force over the step's iterates). With the fix, the
+original `test_c11_fe_bar_chaboche_and_hill` passes (XPASS of the strict xfail), so its xfail marker and ledger entry
+were removed. Its thresholds did not change; the post hoc test stays. Record: `docs/foundations/prereg/ASM_FEA_finite_history.md`,
+logs `docs/olcumler/asm_fea_ilk_kosu.txt` and `docs/olcumler/asm_fea_a11_kosu.txt`.

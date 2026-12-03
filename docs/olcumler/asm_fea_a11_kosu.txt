@@ -1,0 +1,22 @@
+..x............................................x........................ [ 97%]
+x.                                                                       [100%]
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+============================= slowest 8 durations =============================
+98.10s call     tests/toporlogy/test_damage.py::test_d04_d08a_posthoc_zero_poisson_ten_percent_weak
+35.55s call     tests/toporlogy/test_cyclic_plasticity.py::test_c04_c05_stabilized_shear_loop
+28.24s call     tests/toporlogy/test_history_more_models.py::test_h8c_adiabatic_perzyna_displacement_control
+18.63s call     tests/toporlogy/test_damage.py::test_d04_d08a_bar_fracture_work_and_mesh
+13.71s call     tests/toporlogy/test_cyclic_plasticity.py::test_c06_ratcheting_closed_form_and_negative_control
+6.83s call     tests/toporlogy/test_cyclic_plasticity.py::test_c02_monotonic_af_rectangle_rule_order
+5.03s call     tests/toporlogy/test_creep_constraint.py::test_cc2_pnorm_gradient_fd
+3.80s call     tests/toporlogy/test_damage.py::test_d07b_cumulative_balance_first_order
+=========================== short test summary info ===========================
+XFAIL tests/toporlogy/test_history_fem.py::test_h2_series_bar_two_materials - pre-registered H2 FAILED on the first run: end displacement 2.777e-3 vs the sum of uniaxial-stress material points 4.200e-3 at F = 1.1e-3; the hypothesis is wrong for a 3-D bar: the two cells contract laterally differently and the shared interface nodes constrain it, so the stress is not uniaxial
+XFAIL tests/toporlogy/test_damage.py::test_d04_d08a_bar_fracture_work_and_mesh - test design (ASM_D1 Result): with nu = 0.2 the softening element and its elastic neighbours contract differently, so the bar is not piecewise uniform; and HistoryProblem's first iterate puts the whole increment du on the end element (strain spike du/h = 2-4% of eps0), above the 1% strength margin, so a strong element damages inside an iterate and Newton oscillates; post hoc variant below
+XFAIL tests/toporlogy/test_creep_topology.py::test_co4_detached_history_changes_gradient - pre-registered CO4 FAILED on the first run: detaching the creep history changes the gradient by only 6.29e-4 (< 1e-3) at this load (2e5 N tip load, weak creep): the negative control is not sensitive in this set-up; post hoc CO4b at 5x the load
+71 passed, 4 deselected, 3 xfailed in 232.55s (0:03:52)
+exit 0

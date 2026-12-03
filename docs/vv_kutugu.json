@@ -1159,16 +1159,6 @@
   },
   {
    "kind": "pre-registered check failed (test design)",
-   "model_backend": "core.cyclic_plasticity.Chaboche, Hill48 + fem.mesh.history.HistoryProblem (CPU)",
-   "risk": "low",
-   "record": "docs/foundations/prereg/ASM_C1C2_cyclic_hill.md",
-   "slow": false,
-   "nodeid": "tests/toporlogy/test_cyclic_plasticity.py::test_c11_fe_bar_chaboche_and_hill",
-   "reason": "the preregistered times t = 0.25k include the zero-load levels t = 1, 2, 3, 4 (applied force ~3e-8 N from sin(pi t)); HistoryProblem's residual criterion is relative to the applied force, so the step at t = 1.0 cannot converge for any model",
-   "resolution": "post hoc test_c11_posthoc_fe_bar_load_levels_away_from_zero: times t = 0.125 + 0.25k (no zero load level), threshold unchanged; Chaboche 6.7e-15, Hill48 2.7e-15"
-  },
-  {
-   "kind": "pre-registered check failed (test design)",
    "model_backend": "core.damage.IsotropicDamage + fem.mesh.history.HistoryProblem (CPU)",
    "risk": "low",
    "record": "docs/foundations/prereg/ASM_D1_damage.md",
@@ -1176,6 +1166,16 @@
    "nodeid": "tests/toporlogy/test_damage.py::test_d04_d08a_bar_fracture_work_and_mesh",
    "reason": "two design errors of the bar: with nu = 0.2 the softening element and its elastic neighbours contract differently (non-uniform damage inside the weak element, 0.257-0.263), so the bar is not piecewise uniform; and HistoryProblem's first iterate puts the whole end increment on the end element (strain spike du/h = 2-4% of eps0), above the 1% strength margin of the weak element, so a strong element damages inside an iterate and Newton oscillates (nx = 2, 4, 8 rejected; nx = 1 passes, W = 100.0001 J)",
    "resolution": "post hoc test_d04_d08a_posthoc_zero_poisson_ten_percent_weak: nu = 0, weak element 0.9 sigma0, Newton tolerance 1e-8 at the full-separation step (round-off floor at the residual-stiffness force level); thresholds unchanged; W within 6e-6 of Gf A for nx = 1, 2, 4, 8"
+  },
+  {
+   "kind": "pre-registered check failed (test design)",
+   "model_backend": "core.hyperelastic.MooneyRivlin + fem.mesh.history.HistoryProblem finite branch (CPU)",
+   "risk": "low",
+   "record": "docs/foundations/prereg/ASM_FEA_finite_history.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_fea_finite_history.py::test_A03_homogeneous_uniaxial_vs_material_point",
+   "reason": "the Mooney-Rivlin part steps lambda by 0.05 on 0.5 m elements; HistoryProblem.step's first iterate (previous interior nodes, new end displacement) inverts an element of the nearly incompressible law (kappa/mu0 = 71) at lambda = 1.1 and the step is rejected by design (the caller retries with a smaller step), which the test did not do; the MR material-point oracle also passed an invalid brentq rtol (4e-16 < 4 eps), never reached in the run",
+   "resolution": "post hoc test_A03b_posthoc_homogeneous_uniaxial_mr_fifty_steps: F1 part unchanged, MR with 50 equal steps to lambda = 1.5, oracle rtol 1e-15; thresholds unchanged; MR worst 2.7e-12 rel"
   }
  ],
  "skips": [

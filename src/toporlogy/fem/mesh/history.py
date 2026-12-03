@@ -185,7 +185,11 @@ class HistoryProblem:
                 fint, Ke = self._internal(r, u)
                 res = fint - f
                 rmax = float(np.abs(res[free]).max()) if len(free) else 0.0
-                if rmax <= tol * max(scale_f, float(np.abs(fint).max()), 1e-300):
+                # force scale: the largest internal force of this step's iterates, not only the current one (an
+                # unloading step that ends stress-free has f_int → 0, and a relative test on it alone cannot pass;
+                # ASM FE-A run 1, A03)
+                scale_f = max(scale_f, float(np.abs(fint).max()))
+                if rmax <= tol * scale_f:
                     break
                 if it == max_iter:
                     raise StepRejected(f"no convergence in {max_iter} Newton iterations (residual {rmax:.3e})")

@@ -42,3 +42,51 @@ Run: `python -m pytest tests/toporlogy/test_fea_finite_history.py -q -s -p no:ra
 `docs/olcumler/asm_fea_ilk_kosu.txt`; A11 log `docs/olcumler/asm_fea_a11_kosu.txt`. Not claimed: mixed u–p or
 near-incompressible locking behaviour (FE08), follower loads, plane stress, design sensitivities (FE10+), contact,
 localization (ASM_F1 F12), mesh convergence of a non-homogeneous finite-strain problem against an external code.
+
+## Result (written after the runs, 2026-12-03)
+
+Before the commit (`b7af50c` holds the corrected text) the A06 row was made explicit: initial guess as `step`, orders
+over all pairs above 1e-11 r_0, maximum ≥ 1.8.
+
+**Run 1** (`docs/olcumler/asm_fea_ilk_kosu.txt`): 9 passed, 1 failed. A03 failed at the last unloading step
+(t = 30, the stress-free residual strain): `StepRejected`, residual stuck at 1.1e-5 N. **Implementation defect** in
+`HistoryProblem.step`, which predates this task and is shared with the small-strain path. The convergence test was
+relative to the current internal force (and the applied force); at a stress-free state both are ~0 and the test asks
+for ~1e-16 N below a 1e-5 N roundoff floor. Fix: the force scale is the largest internal force over the step's
+iterates. The same defect was the cause of the earlier strict xfail `test_c11_fe_bar_chaboche_and_hill` (ASM_C1C2,
+recorded there as test design). With the fix that test passes, so its xfail marker and ledger entry were removed and
+a dated note was added to ASM_C1C2.
+
+**Run 2** (`docs/olcumler/asm_fea_kosu2.txt`, after the fix): the F1 part of A03 passed (plain 3.4e-12, perturbed
+1.7e-10). The Mooney–Rivlin part then failed: at λ = 1.1 the first Newton iterate inverted an element of the nearly
+incompressible law (κ/μ₀ = 71), and the step was rejected by design (the caller retries with a smaller step), which
+the test did not do. **Test design error**: A03 is a strict xfail (ledger entry). Post hoc
+`test_A03b_posthoc_homogeneous_uniaxial_mr_fifty_steps`: the F1 part unchanged, MR with 50 steps. The MR oracle also
+had an invalid `brentq` rtol (4e-16 < 4 eps) that run 2 never reached; it was corrected to 1e-15 in the shared helper.
+
+**Run 3** (`docs/olcumler/asm_fea_kosu3.txt`): 10 passed, 1 xfailed (A03). No threshold was changed.
+
+| ID | Measured (run 3) | Threshold |
+|---|---|---|
+| A01 | f_int(0) = 0 exactly; tangent vs small strain: H8 1.6e-16, Q4 0 | 0; 1e-12 |
+| A02 | \|S\|/σ_y ≤ 8.3e-13 (F1), \|S\|/μ₀ ≤ 1.6e-14 (MR); \|f\| ≤ 3.9e-13 σ_y L²; rotated plastic state: S 6.7e-13, \|Δp\| 4.0e-16 | 1e-10; 1e-10; 1e-10, 1e-14 |
+| A03 (xfail) / A03b | F1: plain 3.4e-12, perturbed 1.7e-10; MR (50 steps) 2.7e-12, S11(λ = 1.5) = 0.465687 MPa | 1e-8 |
+| A04 | interior u ≤ 4.3e-13, S ≤ 2.9e-12 (Q4, T3, H8, T4; F1 plastic p = 0.021–0.037, MR) | 1e-10; 1e-9 |
+| A05 | F1 Voce H8 2.5e-9, Q4 9.9e-10; MR H8 3.4e-11, Q4 6.0e-11 | 1e-6 |
+| A06 | max order: F1 1.92 (1.65, 1.72, 1.92), MR 2.26 (2.26, 0.83, 1.88, 1.60, 2.01) | ≥ 1.8 |
+| A07 | reaction vs P11 A₀ 1.9e-13; e(N) = 3.49e-3, 1.75e-3, 8.77e-4; ratios 1.997, 1.992 | 1e-10; [1.6, 2.4] |
+| A08 | two rejections, u and state bitwise unchanged, continued path bitwise equal to a fresh problem | bitwise |
+| A09 | u 6.3e-15, S 3.2e-13, reactions 4.4e-14, p 3.2e-14 | 1e-10 |
+| A10 | all refusals raised | raises |
+| A11 | nine files, `-m "not slow"`: 71 passed, 3 xfailed (the existing strict xfails H2 series bar, D04, CO4), C11 now passes; slow `test_h7a`/`test_h7b` (HistoryProblem): 2 passed (last orders H7a 1.05, 1.10; H7b 1.91, 1.99) | all pass |
+
+A11 (`docs/olcumler/asm_fea_a11_kosu.txt`, `asm_fea_a11_slow_kosu.txt`). The first A11 attempt (`asm_fea_a11_kosu1_timeout.txt`) was stopped by the 900 s pytest timeout inside the slow `test_cc3` (creep-constrained topology optimisation, its own Newton solver in `optimization/creep_topology.py`, not `HistoryProblem`; a strict xfail) while about a dozen unrelated jobs shared the machine: environment, not a result. A11 was then run without the `slow` marker, and the two slow tests that use `HistoryProblem` were run separately without a timeout. `test_cc3` and `test_co6` (topology optimisation, slow) were not rerun here.
+
+Reading. `HistoryProblem` now solves physical finite-strain history laws
+in the Total Lagrangian form (F1 and the physical hyperelastic laws were checked here). The FE response reproduces the material point on homogeneous states (uniaxial with
+rollers, affine patches on distorted Q4/T3/H8/T4 meshes) to 1e-10 or better. The tangent is consistent (FD 2.5e-9) and
+Newton reaches the quadratic regime. Reactions and work close (first-order balance as derived). Rejection and rollback
+are exact, and the SI and mm–MPa results agree. These checks also discharge ASM_F1 F11 (homogeneous 3-D FE patch,
+quadratic Newton regime). Level: L2 (FE agreement on homogeneous and patch states; no non-homogeneous mesh-convergence
+study against an external code). Not shown: FE08 (mixed u–p), follower loads, plane stress, design sensitivities.
+V: none.

@@ -85,6 +85,7 @@ FILE_LAYERS: dict[str, tuple[str, ...]] = {
     "test_fatigue.py": ("U", "AN", "IS"),
     "test_larc04.py": ("U", "MP", "AN", "IS"),
     "test_finite_plasticity.py": ("U", "MP", "AN", "IS"),
+    "test_fea_finite_history.py": ("MP", "EL", "AS", "AN"),
     "test_vtu.py": ("U", "IC"),
     "test_units.py": ("U", "IC"),
     "test_material_catalog.py": ("MP", "IC"),
