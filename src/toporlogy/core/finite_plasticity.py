@@ -50,10 +50,11 @@ import numpy as np
 
 from toporlogy.core import tensor as T
 from toporlogy.core.constitutive import InadmissibleState, Kinematics, MaterialRequest, MaterialResponse
+from toporlogy.core.porous_plasticity import GTN
 from toporlogy.core.spectral import spectral_frechet, spectral_function
 from toporlogy.core.viscoplastic import Perzyna, PhysicalJ2
 
-__all__ = ["FiniteJ2Hencky", "FinitePerzynaHencky", "FiniteHistoryUpdate", "finite_history_evaluate",
+__all__ = ["FiniteGTNHencky", "FiniteJ2Hencky", "FinitePerzynaHencky", "FiniteHistoryUpdate", "finite_history_evaluate",
            "log_frechet_tensor"]
 
 _EYE = np.eye(3)
@@ -92,18 +93,24 @@ def log_frechet_tensor(A: np.ndarray) -> np.ndarray:
 
 class _HenckyExponentialMap:
     """Shared update of the isotropic Hencky / exponential-map laws (module notes): ``small`` is a small-strain
-    radial-return model (``update(eps, {"plastic_strain", "alpha"}, request)``) whose plastic strain increment is
-    deviatoric and coaxial with the trial deviator, so that εe_{n+1} = εe_tr − Δεp holds exactly in the log strain."""
+    model with isotropic elasticity (``update(eps, {"plastic_strain", "alpha", *extra_state}, request)``) whose plastic
+    strain increment is coaxial with the trial strain (deviatoric for J2 and Perzyna; with a volumetric part for GTN),
+    so that the increment commutes with be_tr and εe_{n+1} = εe_tr − Δεp holds exactly in the log strain. Further
+    state fields of ``small`` (``extra_state``, e.g. the porosity of GTN) are passed through unchanged in form."""
 
     name = "hencky_exponential_map"
     kinematics = "finite"
     conservative = False
     physical = True
     state_fields: tuple[str, ...] = ("Fp", "p")
+    extra_state: tuple[str, ...] = ()
     small: Any
 
     def initial_state(self, n: int) -> dict[str, np.ndarray]:
-        return {"Fp": np.broadcast_to(_EYE, (n, 3, 3)).copy(), "p": np.zeros(n)}
+        st = {"Fp": np.broadcast_to(_EYE, (n, 3, 3)).copy(), "p": np.zeros(n)}
+        inner = self.small.initial_state(n) if self.extra_state else {}
+        st.update({k: inner[k] for k in self.extra_state})
+        return st
 
     def evaluate(self, kin: Kinematics, params: Any = None, committed: dict[str, np.ndarray] | None = None,
                  request: MaterialRequest | None = None) -> MaterialResponse:
@@ -134,10 +141,11 @@ class _HenckyExponentialMap:
         be_tr = 0.5 * (be_tr + np.swapaxes(be_tr, 1, 2))
         eps_tr = 0.5 * spectral_function(be_tr, "log")
         zero = {"plastic_strain": np.zeros((n, 3, 3)), "alpha": p_n}
+        zero.update({k: np.asarray(committed[k], float).reshape(n) for k in self.extra_state})
         ss = self.small.update(eps_tr, zero, MaterialRequest(energy=bool(req.energy), tangent=bool(req.tangent),
                                                              step=req.step))
         tau = ss.stress
-        dep = ss.trial_state["plastic_strain"]                       # Δγ n̂ (spatial, deviatoric, = √(3/2)Δp n̂/…)
+        dep = ss.trial_state["plastic_strain"]                       # spatial plastic increment, coaxial with εe_tr
         p_new = ss.trial_state["alpha"]
         exp_dep = spectral_function(0.5 * (dep + np.swapaxes(dep, 1, 2)), "exp")
         Fp_new = np.linalg.solve(Fe_tr, exp_dep @ F)                 # Fe_tr⁻¹ exp(Δγ n̂) F
@@ -163,7 +171,9 @@ class _HenckyExponentialMap:
         diag = {k: v for k, v in ss.diagnostics.items() if np.ndim(v) == 1}     # plastic, yield_residual, …
         diag.update({"kirchhoff": tau, "cauchy": tau / J[:, None, None], "equivalent_stress": q, "delta_p": dp,
                      "det_Fp": np.linalg.det(Fp_new), "log_strain_elastic": eps_tr - dep})
-        return FiniteHistoryUpdate(P, A, {"Fp": Fp_new, "p": p_new}, diag, ss.energy, ss.dissipation)
+        trial = {"Fp": Fp_new, "p": p_new}
+        trial.update({k: ss.trial_state[k] for k in self.extra_state})
+        return FiniteHistoryUpdate(P, A, trial, diag, ss.energy, ss.dissipation)
 
 
 class FiniteJ2Hencky(_HenckyExponentialMap):
@@ -195,6 +205,27 @@ class FinitePerzynaHencky(_HenckyExponentialMap):
     def __init__(self, K: float, G: float, yield_stress: float, hardening: float, tau0: float, sigma_ref: float,
                  m: float, local_tol: float = 1e-14, local_max_iter: int = 200) -> None:
         self.small = Perzyna(K, G, yield_stress, hardening, tau0, sigma_ref, m, local_tol, local_max_iter)
+        self.K, self.G = self.small.K, self.small.G
+
+
+class FiniteGTNHencky(_HenckyExponentialMap):
+    """Finite-strain porous plasticity (ASM D2b slice; ``docs/foundations/prereg/ASM_D2b_finite_gtn.md``): Hencky
+    elasticity, multiplicative F = Fe Fp with the exponential update Fp_{n+1} = Fe_tr⁻¹ exp(Δεp) F, and the return of
+    :class:`toporlogy.core.porous_plasticity.GTN` (same parameters, growth only) in (½ ln be_tr, τ), the Kirchhoff
+    stress taking the place of σ in Φ. The GTN increment Δεp = Δε_v 1/3 + Δε_q N is coaxial with εe_tr (N ∥ dev εe_tr
+    by isotropy), so the reduction of the module notes holds; tr Δεp ≠ 0, so det Fp_{n+1} = det Fp_n exp(Δε_v) (plastic
+    volume change of the voided aggregate, not det Fp = 1). The porosity follows the backward Euler growth of GTN in
+    the log strain, 1 − f = (1 − f_n)/(1 + Δε_v), which differs from det Fp = (1 − f₀)/(1 − f) at first order in the
+    step. State: ``Fp`` (n, 3, 3), ``p`` = ε̄ (n,), ``porosity`` (n,). Not provided: nucleation, coalescence,
+    temperature, rate, regularisation; energy and dissipation only for H = 0 (as GTN)."""
+
+    name = "finite_gtn_hencky"
+    state_fields: tuple[str, ...] = ("Fp", "p", "porosity")
+    extra_state: tuple[str, ...] = ("porosity",)
+
+    def __init__(self, K: float, G: float, yield_stress: float, q1: float, q2: float, q3: float, porosity: float,
+                 hardening: float = 0.0, local_tol: float = 1e-12, local_max_iter: int = 60) -> None:
+        self.small = GTN(K, G, yield_stress, q1, q2, q3, porosity, hardening, local_tol, local_max_iter)
         self.K, self.G = self.small.K, self.small.G
 
 
