@@ -1,0 +1,71 @@
+command: PYTHONPATH=src python -m pytest tests/toporlogy/test_gtn_nucleation_coalescence.py tests/toporlogy/test_gtn.py tests/toporlogy/test_finite_gtn.py -q -s -rfEX -p no:randomly -p no:cacheprovider (HEAD f9b2565), start 17:45:11
+
+DN01 coalescence_above_path: 120 steps, 91 plastic, max f 0.02941; stress, tangent and state bitwise equal to the growth-only model: True, True, True; f_lim 0.6
+.
+DN01 nucleation_far_beyond_path: 120 steps, 91 plastic, max f 0.02941; stress, tangent and state bitwise equal to the growth-only model: True, True, True; f_lim 0.6666666666666666
+.
+DN02 f0 = 0.01: gamma 0 -> 0.03 in N = 100, 200, 400: ebar end 0.01577, f end 0.04907; max |sigma_m| / sigma_0 0.0e+00; max |f - f0 - nucleated(ebar)| 6.2e-17; max |Phi| 8.9e-16; eps_q against the quadrature 1.140e-04, 5.702e-05, 2.851e-05, orders 0.999, 1.000
+.
+DN02 f0 = 0.0: gamma 0 -> 0.03 in N = 100, 200, 400: ebar end 0.01583, f end 0.03907; max |sigma_m| / sigma_0 0.0e+00; max |f - f0 - nucleated(ebar)| 9.7e-17; max |Phi| 8.9e-16; eps_q against the quadrature 1.112e-04, 5.565e-05, 2.783e-05, orders 0.999, 1.000
+.
+DN03 f0 = 0.04 > f_c = 0.03 (kappa 3.7451), f*(f0) 0.06745: onset Sigma_m,y 458.178 MPa, plastic below 0, above 1, error 6.8e-11; ODE f(eps_v,y + 0.02) 0.05984777; errors in f - f0 5.327e-05, 2.664e-05, 1.332e-05, orders 1.000, 1.000; max |sigma_m - S(f*)| / sigma_m 7.5e-16; max |dev sigma| / sigma_0 2.0e-16
+.
+DN03b f0 = 0.02 crossing f_c = 0.03 at eps_v 1.39778e-02 (ODE): N = 400, f end 0.050887, ODE 0.050888, error 4.10e-05 of f - f0; max |sigma_m - S(f*)| / sigma_m 4.4e-16; max |dev sigma| / sigma_0 2.0e-16
+.
+DN04 120 steps, 105 plastic: max |Phi(f*)| 2.2e-15; normality 7.1e-16; mass identity with nucleation 8.7e-18; work identity 4.7e-18; negative delta ebar or plastic work 0; elastic steps with a changed state 0; f range [0.020000, 0.070146], 108 states above f_c; ebar end 0.04012
+.
+DN05 nucleation: plastic 1, f 0.055176, ebar 0.01675; |C - C_fd| / max|C| 1.3e-09
+.
+DN05 coalescence: plastic 1, f 0.048547, ebar 0.01425; |C - C_fd| / max|C| 1.5e-09
+.x
+DN05 coalescence_hydrostatic: plastic 1, f 0.049946, ebar 0.01484; |C - C_fd| / max|C| 7.4e-09
+.
+DN05b nucleation from f0 = 0, DN06 path step 60: plastic 1, f 0.011775, ebar 0.00304; |C - C_fd| / max|C| 4.5e-10
+.
+DN06 f0 = 0 with nucleation, 120 steps, 95 plastic (first at step 16): max f before 0.0e+00, f after the first plastic step 3.654e-05, f range [0.000000, 0.039158]; max |Phi| 5.8e-15; normality 8.7e-15; mass 7.7e-18; work 8.7e-18; violations 0; changed elastic steps 0
+.
+DN07 f*(0, 0.01, f_c, 0.1, f_F) = [0.       0.01     0.03     0.292157 0.666667]; |f*(f_F) - f_lim*| 0.0e+00; kappa 3.745098; f_lim 0.2; nucleated(-inf -> eps_N) 0.020000, (eps_N -> inf) 0.020000; committed state unchanged True
+.
+DG01 f0 = 0 against Hill48 (von Mises coefficients), 120 steps, 94 plastic: stress 1.7e-13, plastic strain 1.9e-13, alpha 7.9e-14, tangent 1.5e-13; max f 0.0e+00, max |delta e_v| 0.0e+00
+.
+DG02 onset Sigma_m,y 839.941 MPa (eps_v 5.0396e-03): plastic below 0, above 1, |sigma_m - Sigma_y| / Sigma_y 1.3e-10; ODE f(eps_v,y + 0.02) 0.03091678; errors in f - f0 (N 200, 400, 800) 5.491e-05, 2.746e-05, 1.373e-05, orders 1.000, 1.000; sigma_m - S(f) at N = 800 1.9e-16; max |dev sigma| / sigma_0 4.0e-16
+.
+DG03 shear onset gamma_y 2.0828e-03 (q_y / sigma_0 = 0.9250): plastic just below 0; 50 steps to gamma 1e-2: q 4.3e-16, sigma_xy 3.2e-16, ebar 9.1e-15 against the closed form; max |sigma_m| / sigma_0 0.0e+00; max |f - f0| 0.0e+00
+.
+DG04 120 steps, 91 plastic: max |Phi| 1.3e-15; normality (max component of delta eps_p normal to dPhi/dsigma / max |delta eps_p|) 1.5e-15; mass identity 1.1e-16; work identity 5.8e-18; negative delta ebar or plastic work 0; elastic steps with a changed state 0; f range [0.013673, 0.029415] (f0 0.02)
+.
+DG05 triaxial_shear_f0.01: plastic 1, f 0.016585; |C - C_fd| / max|C| 1.3e-09; asymmetry 6.2e-06
+.
+DG05 triaxial_shear_f0.05: plastic 1, f 0.057851; |C - C_fd| / max|C| 1.3e-09; asymmetry 2.0e-05
+.
+DG05 hydrostatic_f0.01: plastic 1, f 0.020313; |C - C_fd| / max|C| 6.0e-09; asymmetry 0.0e+00
+.
+DG05 elastic: plastic 0, f 0.010000; |C - C_fd| / max|C| 3.7e-14; asymmetry 0.0e+00
+.
+DG06 committed state unchanged by update True; f_lim (q1, q3) = (1.5, 0) 0.333333, (1.5, 2.25) 0.666667, (1, 2) 1.000000, (1, 1) 1.000000; H = 0 dissipation 5.2593e+06 J/m^3 = plastic work 5.2593e+06; H > 0 energy/dissipation None, None
+.
+DF01 f0 = 0 against FiniteJ2Hencky, 90 steps, 90 plastic: P 1.1e-13, Fp 3.6e-15, p 5.8e-15, tangent 2.7e-14; max f 0.0e+00; max |det Fp - 1| 5.1e-15
+.
+DF02 F = lambda I to ln J = eps_v,y + 0.1 (100 steps): Kirchhoff vs small-strain GTN in log strain 1.9e-13; porosity 1.2e-13; det Fp vs prod exp(delta e_v) 3.8e-15; f end 0.106703; recorded: (1 - f0)/(1 - f) - det Fp = -6.142e-05 (backward Euler growth against the exponential map)
+.
+DF03 coaxial log-strain path, 90 steps, 88 plastic: Kirchhoff vs small-strain sigma 7.8e-14; porosity 3.2e-15; ebar 1.4e-14; f range [0.018167, 0.092044]
+.
+DF04 superposed rotation (up to 2.7 rad): P - Q P 6.7e-14; Fp and porosity 1.8e-15; p 9.5e-15
+.
+DF05 plastic_f0.02: plastic 1, f 0.035567; |A - A_fd| / max|A| 9.0e-10
+.
+DF05 plastic_f0.05: plastic 1, f 0.065115; |A - A_fd| / max|A| 9.6e-10
+.
+DF05 elastic: plastic 0, f 0.020000; |A - A_fd| / max|A| 2.9e-09
+.
+DF06 max |Phi(tau)| 5.1e-15; det Fp_n+1 / det Fp_n vs exp(delta e_v) 1.6e-15; negative delta ebar or plastic work 0; committed state unchanged True; det Fp end 0.980118
+.xx
+DF07c FE bar (H8 2 x 1 x 1, rollers), 25 steps to ln lambda = 0.05: tau11 and |S_other| vs stress-controlled material point 2.6e-11 sigma_0; lateral stretch 8.2e-14; porosity 1.2e-14 (f end 0.021130, tau11 end 335.259 MPa)
+.
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+31 passed, 3 xfailed in 62.82s (0:01:02)
+exit 0 end 17:46:40

@@ -59,3 +59,44 @@ for any material; stress-controlled nucleation; a smoothed f*; finite-strain nuc
 (`FiniteGTNHencky` stays growth only); behaviour at f → f_F (the collapse itself is not tested); robustness of the
 local solve for large increments; localisation regularisation, FE use or a structural failure claim; D12
 (triaxiality against data) stays NOT VALIDATED.
+
+## Result
+
+Three runs (each together with `test_gtn.py` and `test_finite_gtn.py` for DN08), thresholds unchanged.
+
+**Run 1** (HEAD `e4d2429`, log `docs/olcumler/asm_d2c_ilk_kosu.txt`): 28 passed, 2 xfailed (the D2b strict xfails),
+3 failed: DN04 and DN05 (nucleation, nucleation_from_zero) raised `ReturnMappingFailure`. Implementation defect: with
+strong nucleation (A ≈ 8 near ε_N) the primary Newton from (0, 0, f_n, ε̄_n) approached a fold where the Jacobian is
+singular with R ≠ 0, and with coalescence it chattered at the kink f = f_c; in both diagnosed cases a solution exists
+(continuation in f_N with `scipy.optimize.root` reaches it, condition number about 1.6e4). Fix `5f5b7bc`: a homotopy
+in the nucleation scale and κ (λ = 0 growth only → λ = 1 exactly, adaptive λ step) when the primary solve fails with
+nucleation (or both solves with coalescence), diagnostic `fallback_solve` = 2, and a kink-consistent Newton step.
+
+**Run 2** (HEAD `5f5b7bc`, log `docs/olcumler/asm_d2c_kosu2.txt`): 30 passed, 2 xfailed, 1 failed: DN05
+nucleation_from_zero. Finding: at the first plastic step from f = 0 on the triaxial path (σ_m*/q* = 4.33, where
+cosh(1.5σ_m/σ_f) ≈ 45) the local solve still raises; the homotopy folds at λ = 0.443, and a multi-start search
+finds a solution far from the start (f 0 → 0.0224, ε̄ 0 → 9.0e-3 in one step). Strict xfail (ledger kind
+"pre-registered check failed", open); post hoc DN05b (tangent for nucleation from zero at step 60 of the DN06 path)
+committed in `f9b2565` before its first run.
+
+**Run 3** (HEAD `f9b2565`, log `docs/olcumler/asm_d2c_kosu3.txt`): **31 passed, 3 xfailed** (DN05 nucleation_from_zero
+and the two D2b xfails).
+
+| ID | Measured (run 3) |
+|---|---|
+| DN01 | Both inactive cases: 120 steps, 91 plastic; stress, tangent and state bitwise equal to the growth-only model; `f_lim` 0.6 with coalescence |
+| DN02 | f₀ = 0.01: ε̄ at the end 0.01577, f 0.04907; f₀ = 0: ε̄ 0.01583, f 0.03907. σ_m exactly 0; f − f₀ − nucleated ≤ 9.7e-17; \|Φ\| ≤ 8.9e-16; ε_q against the quadrature 1.14e-4, 5.70e-5, 2.85e-5 (f₀ = 0.01) and 1.11e-4, 5.57e-5, 2.78e-5 (f₀ = 0), orders 0.999, 1.000 |
+| DN03 | f*(f₀) = 0.06745, onset 458.178 MPa, flags exact, error 6.8e-11; ODE f = 0.05984777; errors 5.33e-5, 2.66e-5, 1.33e-5, orders 1.000, 1.000; σ_m − S(f*) 7.5e-16; dev σ 2.0e-16 σ₀ |
+| DN03b | f_c crossed at ε_v = 1.398e-2 (ODE); f at the end 0.050887 against 0.050888, error 4.1e-5 of f − f₀; σ_m − S(f*) 4.4e-16; dev σ 2.0e-16 σ₀ |
+| DN04 | 120 steps, 105 plastic, 108 states above f_c, f from 0.020 to 0.0701: \|Φ(f*)\| 2.2e-15; normality 7.1e-16; mass identity with nucleation 8.7e-18; work identity 4.7e-18; no sign violations; elastic steps unchanged |
+| DN05 | nucleation 1.3e-9 (f 0.0552); coalescence 1.5e-9 (f 0.0485 > f_c); coalescence hydrostatic 7.4e-9 (f 0.0499); nucleation_from_zero strict xfail (finding, run 2) |
+| DN05b | post hoc: plastic, f 0.011775, ε̄ 0.00304; \|ℂ − ℂ_fd\|/max\|ℂ\| 4.5e-10 |
+| DN06 | 95 of 120 steps plastic, first at step 16; f exactly 0 before, 3.65e-5 after the first plastic step, at most 0.0392; \|Φ\| 5.8e-15; normality 8.7e-15; mass 7.7e-18; work 8.7e-18; no violations |
+| DN07 | f* values as stated (f*(f_F) − f_lim* = 0); κ 3.745098; `f_lim` 0.2; both nucleated halves 0.02; committed state unchanged; all refusals raise |
+| DN08 | `test_gtn.py` 9 passed and `test_finite_gtn.py` 9 passed, 2 xfailed, with the ASM_D2 and ASM_D2b numbers unchanged |
+
+Scope: small-strain GTN material point with strain-controlled nucleation (exact erf increment) and the bilinear f*,
+model forms not checked against their sources. The local solve does not reach a solution that lies far from the
+start at very high triaxiality from zero porosity (DN05 finding; with the D2b DF07b finding, large or unstable steps
+need a more robust local solve or substepping). Finite-strain nucleation and coalescence, the collapse at f → f_F,
+regularisation, FE use and D12 remain open.
