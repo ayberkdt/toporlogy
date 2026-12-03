@@ -1,0 +1,310 @@
+"""Porous (Gurson–Tvergaard–Needleman type) small-strain plasticity in physical units (ASM D2 slice; preregistration
+``docs/foundations/prereg/ASM_D2_gtn.md``): :class:`GTN`, a material point with porosity growth and no nucleation or
+coalescence (f* = f).
+
+Units are physical (Pa, ``physical = True``); the model implements the small-strain history contract of
+:mod:`toporlogy.core.constitutive` (``update(eps (n, 3, 3), committed, request) -> HistoryUpdate``, ``evaluate`` =
+the shared helper; 3-D and plane strain, plane stress refused). Tension-positive Cauchy stress, Voigt order
+[xx, yy, zz, yz, xz, xy] with engineering-shear strain. Rate independent.
+
+**Yield function** (the form stated in ASM package file 06; the Gurson 1977 and Tvergaard–Needleman texts were not
+read): σ_m = tr σ/3, s = dev σ, q = √(3/2 s:s), σ_f(ε̄) = σ₀ + H ε̄ (matrix flow stress, linear hardening),
+
+    Φ = (q/σ_f)² + 2 q₁ f cosh(3 q₂ σ_m / (2 σ_f)) − (1 + q₃ f²).
+
+With f = 0, Φ = (q/σ_f)² − 1 (von Mises). The surface is non-empty while 1 + q₃f² − 2q₁f > 0: f must stay below
+f_lim, the smallest positive root of q₃f² − 2q₁f + 1 (1/(2q₁) if q₃ = 0; 1 if there is no root in (0, 1)).
+
+**Evolution** (derived here). Associated flow Δε_p = Δλ ∂Φ/∂σ = Δε_v 1/3 + Δε_q N, N = (3/2) s/q, with
+Δε_v = Δλ Φ_m, Δε_q = Δλ Φ_q, so Δε_v Φ_q − Δε_q Φ_m = 0. Porosity growth from plastic incompressibility of the matrix,
+ḟ = (1 − f) tr ε̇_p, backward Euler: f − f_n = (1 − f) Δε_v, i.e. 1 − f = (1 − f_n)/(1 + Δε_v). Matrix equivalent
+plastic strain from the equality of macroscopic and matrix plastic work: (1 − f) σ_f Δε̄ = σ:Δε_p = σ_m Δε_v + q Δε_q.
+
+**Return mapping** (backward Euler; the two-scalar elimination is the classical one for isotropic pressure-dependent
+models, here derived and not quoted). Isotropic elasticity keeps s ∥ s* (trial deviator), so N = (3/2) s*/q* is
+known and σ_m = σ_m* − K Δε_v, q = q* − 3G Δε_q. Unknowns x = (Δε_v, Δε_q, f, ε̄), residuals
+
+    R₁ = σ₀ (Δε_v Φ_q − Δε_q Φ_m),   R₂ = Φ,   R₃ = f − f_n − (1 − f) Δε_v,
+    R₄ = ((1 − f) σ_f (ε̄ − ε̄_n) − σ_m Δε_v − q Δε_q)/σ₀,
+
+solved by Newton with an analytic Jacobian, backtracking on ‖R‖ and the bounds 0 ≤ f < f_lim, q ≥ 0, ε̄ ≥ ε̄_n. At a
+hydrostatic trial state (q* ≤ 1e-14 σ₀) R₁ is replaced by Δε_q = 0. A point is plastic if Φ* > ``local_tol``.
+
+**Algorithmic tangent** (derived here). With c = −J⁻¹ [∂R/∂σ_m*, ∂R/∂q*] (4 × 2), dσ_m* = K 1:dε, dq* = 2G N:dε and
+dN = (2G/q*)((3/2) I_dev − N⊗N):dε,
+
+    ℂ = K(1 − K c₀₀) 1⊗1 − 2GK c₀₁ 1⊗N − 2GK c₁₀ N⊗1 + ((4G/3)(1 − q/q*) − 4G² c₁₁) N⊗N + 2G (q/q*) I_dev,
+
+not symmetric in general. At a hydrostatic point ℂ = K(1 − K c₀₀) 1⊗1 + 2G r I_dev, r = 1/(1 + 6GΔλ/σ_f²),
+Δλ = Δε_v/Φ_m (the response to an infinitesimal shear).
+
+**Energy.** ``energy`` = ½ ε_e:σ and ``dissipation`` = σ:Δε_p when H = 0 (perfectly plastic matrix); with H > 0 the
+split of the plastic work into stored and dissipated parts is not derived here, so both are None and the plastic work
+is in the diagnostics (``plastic_work``).
+
+Not provided: void nucleation, coalescence (f* ≠ f), finite strain, temperature or rate dependence, kinematic
+hardening, Lemaitre damage, and any localisation regularisation; a structural failure claim needs the latter
+(package file 06). Triaxiality dependence is not validated against data.
+"""
+from __future__ import annotations
+
+import math
+from collections.abc import Mapping
+from typing import Any
+
+import numpy as np
+
+from toporlogy.core import tensor as T
+from toporlogy.core.constitutive import (HistoryUpdate, Kinematics, MaterialRequest, MaterialResponse,
+                                         ReturnMappingFailure, small_strain_history_evaluate)
+
+__all__ = ["GTN", "porosity_limit"]
+
+_DEFAULT_REQUEST = MaterialRequest()
+_EYE = np.eye(3)
+_ONE6 = np.array([1.0, 1.0, 1.0, 0.0, 0.0, 0.0])
+_I6 = np.diag([1.0, 1.0, 1.0, 0.5, 0.5, 0.5])
+_IDEV6 = _I6 - np.outer(_ONE6, _ONE6) / 3.0
+_ISYM4 = 0.5 * (np.einsum("ik,jl->ijkl", _EYE, _EYE) + np.einsum("il,jk->ijkl", _EYE, _EYE))
+_IDEV4 = _ISYM4 - np.einsum("ij,kl->ijkl", _EYE, _EYE) / 3.0
+_ONE4 = np.einsum("ij,kl->ijkl", _EYE, _EYE)
+_HYD = 1e-14
+
+
+def _num(name: str, v: float, lower: float, strict: bool) -> float:
+    x = float(v)
+    if not (math.isfinite(x) and (x > lower if strict else x >= lower)):
+        raise ValueError(f"{name} must be finite and {'>' if strict else '>='} {lower}, got {v!r}")
+    return x
+
+
+def _ddot(A: np.ndarray, B: np.ndarray) -> np.ndarray:
+    return np.einsum("...ij,...ij->...", A, B)
+
+
+def porosity_limit(q1: float, q3: float) -> float:
+    """Smallest f in (0, 1] at which 1 + q₃f² − 2q₁f reaches 0 (the yield surface collapses), 1 if none below 1."""
+    if q3 == 0.0:
+        return min(1.0, 1.0 / (2.0 * q1))
+    disc = q1 * q1 - q3
+    if disc < 0.0:
+        return 1.0
+    return min(1.0, (q1 - math.sqrt(disc)) / q3)
+
+
+class GTN:
+    """Porous plasticity with the GTN yield function, porosity growth and linear matrix hardening (module notes).
+
+    ``K``, ``G`` [Pa]; ``yield_stress`` σ₀ > 0 [Pa]; ``hardening`` H ≥ 0 [Pa]; ``q1``, ``q2`` > 0, ``q3`` ≥ 0 [-];
+    ``porosity`` f₀ in [0, f_lim) [-]. State: ``plastic_strain`` (n, 3, 3), ``alpha`` = ε̄ (n,), ``porosity`` f (n,)."""
+
+    name = "gtn"
+    kinematics = "small"
+    conservative = False
+    physical = True
+    state_fields: tuple[str, ...] = ("plastic_strain", "alpha", "porosity")
+
+    def __init__(self, K: float, G: float, yield_stress: float, q1: float, q2: float, q3: float, porosity: float,
+                 hardening: float = 0.0, local_tol: float = 1e-12, local_max_iter: int = 60) -> None:
+        self.K = _num("K", K, 0.0, True)
+        self.G = _num("G", G, 0.0, True)
+        self.s0 = _num("yield_stress", yield_stress, 0.0, True)
+        self.H = _num("hardening", hardening, 0.0, False)
+        self.q1 = _num("q1", q1, 0.0, True)
+        self.q2 = _num("q2", q2, 0.0, True)
+        self.q3 = _num("q3", q3, 0.0, False)
+        self.f_lim = porosity_limit(self.q1, self.q3)
+        self.f0 = _num("porosity", porosity, 0.0, False)
+        if not self.f0 < self.f_lim:
+            raise ValueError(f"GTN: porosity {porosity!r} must be below f_lim = {self.f_lim:.6g} (the yield surface "
+                             "is empty at and beyond it)")
+        self.local_tol, self.local_max_iter = float(local_tol), int(local_max_iter)
+        self.Ce6 = self.K * np.outer(_ONE6, _ONE6) + 2.0 * self.G * _IDEV6
+
+    # ------------------------------------------------------------------------------------------------ yield function
+    def flow_stress(self, ebar: np.ndarray) -> np.ndarray:
+        return self.s0 + self.H * np.asarray(ebar, float)
+
+    def yield_value(self, sm: np.ndarray, q: np.ndarray, f: np.ndarray, ebar: np.ndarray) -> np.ndarray:
+        """Φ(σ_m, q, f, ε̄)."""
+        sf = self.flow_stress(ebar)
+        return (q / sf) ** 2 + 2.0 * self.q1 * f * np.cosh(1.5 * self.q2 * sm / sf) - (1.0 + self.q3 * f * f)
+
+    def _derivs(self, sm: np.ndarray, q: np.ndarray, f: np.ndarray, sf: np.ndarray) -> dict[str, np.ndarray]:
+        q1, q2, q3 = self.q1, self.q2, self.q3
+        b = 1.5 * q2 * sm / sf
+        ch, sh = np.cosh(b), np.sinh(b)
+        return {
+            "phi": (q / sf) ** 2 + 2.0 * q1 * f * ch - (1.0 + q3 * f * f),
+            "q": 2.0 * q / sf ** 2,
+            "m": 3.0 * q1 * q2 * f * sh / sf,
+            "f": 2.0 * q1 * ch - 2.0 * q3 * f,
+            "s": -2.0 * q ** 2 / sf ** 3 - 2.0 * q1 * f * b * sh / sf,
+            "qq": 2.0 / sf ** 2 + 0.0 * q,
+            "qs": -4.0 * q / sf ** 3,
+            "mm": 4.5 * q1 * q2 ** 2 * f * ch / sf ** 2,
+            "mf": 3.0 * q1 * q2 * sh / sf,
+            "ms": -3.0 * q1 * q2 * f * (b * ch + sh) / sf ** 2,
+        }
+
+    def initial_state(self, n: int) -> dict[str, np.ndarray]:
+        return {"plastic_strain": np.zeros((n, 3, 3)), "alpha": np.zeros(n), "porosity": np.full(n, self.f0)}
+
+    def evaluate(self, kin: Kinematics, params: Mapping[str, Any] | None, committed: Mapping[str, np.ndarray],
+                 request: MaterialRequest = _DEFAULT_REQUEST) -> MaterialResponse:
+        return small_strain_history_evaluate(self, kin, committed, request)
+
+    # ------------------------------------------------------------------------------------------------ local system
+    def _system(self, x: np.ndarray, sm_t: np.ndarray, q_t: np.ndarray, f_n: np.ndarray, e_n: np.ndarray,
+                hyd: np.ndarray, jac: bool = True) -> tuple[np.ndarray, np.ndarray | None, np.ndarray | None]:
+        """Residual (n, 4), Jacobian (n, 4, 4) and ∂R/∂(σ_m*, q*) (n, 4, 2) at x = (Δε_v, Δε_q, f, ε̄)."""
+        a, b, f, e = x[:, 0], x[:, 1], x[:, 2], x[:, 3]
+        K, G, H, s0 = self.K, self.G, self.H, self.s0
+        sm = sm_t - K * a
+        q = q_t - 3.0 * G * b
+        sf = self.s0 + H * e
+        d = self._derivs(sm, q, f, sf)
+        R = np.empty((len(a), 4))
+        R[:, 0] = np.where(hyd, b, s0 * (a * d["q"] - b * d["m"]))
+        R[:, 1] = d["phi"]
+        R[:, 2] = f - f_n - (1.0 - f) * a
+        R[:, 3] = ((1.0 - f) * sf * (e - e_n) - sm * a - q * b) / s0
+        if not jac:
+            return R, None, None
+        J = np.zeros((len(a), 4, 4))
+        J[:, 0, 0] = np.where(hyd, 0.0, s0 * (d["q"] + b * K * d["mm"]))
+        J[:, 0, 1] = np.where(hyd, 1.0, s0 * (-3.0 * G * a * d["qq"] - d["m"]))
+        J[:, 0, 2] = np.where(hyd, 0.0, -s0 * b * d["mf"])
+        J[:, 0, 3] = np.where(hyd, 0.0, s0 * H * (a * d["qs"] - b * d["ms"]))
+        J[:, 1, 0] = -K * d["m"]
+        J[:, 1, 1] = -3.0 * G * d["q"]
+        J[:, 1, 2] = d["f"]
+        J[:, 1, 3] = H * d["s"]
+        J[:, 2, 0] = -(1.0 - f)
+        J[:, 2, 2] = 1.0 + a
+        J[:, 3, 0] = (-sm + K * a) / s0
+        J[:, 3, 1] = (-q + 3.0 * G * b) / s0
+        J[:, 3, 2] = -sf * (e - e_n) / s0
+        J[:, 3, 3] = (1.0 - f) * (sf + H * (e - e_n)) / s0
+        D = np.zeros((len(a), 4, 2))
+        D[:, 0, 0] = np.where(hyd, 0.0, -s0 * b * d["mm"])
+        D[:, 0, 1] = np.where(hyd, 0.0, s0 * a * d["qq"])
+        D[:, 1, 0] = d["m"]
+        D[:, 1, 1] = d["q"]
+        D[:, 3, 0] = -a / s0
+        D[:, 3, 1] = -b / s0
+        return R, J, D
+
+    def _admissible(self, x: np.ndarray, q_t: np.ndarray, e_n: np.ndarray) -> np.ndarray:
+        return (np.all(np.isfinite(x), axis=1) & (x[:, 2] >= 0.0) & (x[:, 2] < self.f_lim)
+                & (q_t - 3.0 * self.G * x[:, 1] >= 0.0) & (x[:, 3] >= e_n))
+
+    def _solve(self, sm_t: np.ndarray, q_t: np.ndarray, f_n: np.ndarray, e_n: np.ndarray, hyd: np.ndarray
+               ) -> tuple[np.ndarray, np.ndarray]:
+        n = len(sm_t)
+        x = np.column_stack([np.zeros(n), np.zeros(n), f_n, e_n])
+        its = np.zeros(n)
+        with np.errstate(over="ignore", invalid="ignore"):
+            for k in range(self.local_max_iter + 1):
+                R, J, _ = self._system(x, sm_t, q_t, f_n, e_n, hyd)
+                r = np.abs(R).max(axis=1)
+                if not np.all(np.isfinite(r)):
+                    raise ReturnMappingFailure("GTN return mapping: non-finite residual (cosh overflow or invalid "
+                                               "state)")
+                act = r > self.local_tol
+                if not act.any():
+                    return x, its
+                if k == self.local_max_iter:
+                    raise ReturnMappingFailure(f"GTN return mapping not converged in {self.local_max_iter} local "
+                                               f"iterations (max residual {r.max():.3e})")
+                assert J is not None
+                A = np.flatnonzero(act)
+                dx = -np.linalg.solve(J[A], R[A][:, :, None])[:, :, 0]
+                t: np.ndarray = np.ones(len(A))
+                for _ in range(40):
+                    xt = x[A] + t[:, None] * dx
+                    ok = self._admissible(xt, q_t[A], e_n[A])
+                    Rt = self._system(xt, sm_t[A], q_t[A], f_n[A], e_n[A], hyd[A], jac=False)[0]
+                    rt = np.where(ok, np.abs(Rt).max(axis=1), np.inf)
+                    good = rt < r[A] * (1.0 - 1e-4 * t) + 1e-300
+                    if np.all(good):
+                        break
+                    t = np.where(good, t, 0.5 * t)
+                else:
+                    raise ReturnMappingFailure("GTN return mapping: line search failed (porosity bound or no "
+                                               "decrease)")
+                x[A] = x[A] + t[:, None] * dx
+                its[A] += 1
+        raise ReturnMappingFailure("GTN return mapping: unreachable")             # pragma: no cover
+
+    # ------------------------------------------------------------------------------------------------------ update
+    def update(self, eps: np.ndarray, committed: Mapping[str, np.ndarray],
+               request: MaterialRequest = _DEFAULT_REQUEST) -> HistoryUpdate:
+        ep_n = np.asarray(committed["plastic_strain"], float)
+        e_n = np.asarray(committed["alpha"], float)
+        f_n = np.asarray(committed["porosity"], float)
+        if np.any(~np.isfinite(f_n) | (f_n < 0.0) | (f_n >= self.f_lim)):
+            raise ValueError(f"GTN: committed porosity must lie in [0, f_lim = {self.f_lim:.6g})")
+        n = len(eps)
+        K, G = self.K, self.G
+        ee = eps - ep_n
+        tre = np.trace(ee, axis1=1, axis2=2)
+        s_t = 2.0 * G * (ee - (tre / 3.0)[:, None, None] * _EYE)
+        sm_t = K * tre
+        q_t = np.sqrt(1.5 * _ddot(s_t, s_t))
+        with np.errstate(over="ignore", invalid="ignore"):
+            phi_t = self.yield_value(sm_t, q_t, f_n, e_n)
+        if not np.all(np.isfinite(phi_t)):
+            raise ReturnMappingFailure("GTN: non-finite trial yield value (cosh overflow: strain step too large)")
+        plastic = phi_t > self.local_tol
+        hyd = q_t <= _HYD * self.s0
+        N = np.zeros((n, 3, 3))
+        nz = ~hyd
+        N[nz] = 1.5 * s_t[nz] / q_t[nz, None, None]
+        a = np.zeros(n)
+        b = np.zeros(n)
+        f = f_n.copy()
+        e = e_n.copy()
+        its = np.zeros(n)
+        C6 = np.broadcast_to(self.Ce6, (n, 6, 6)).copy() if request.tangent else None
+        if plastic.any():
+            P = np.flatnonzero(plastic)
+            x, its[P] = self._solve(sm_t[P], q_t[P], f_n[P], e_n[P], hyd[P])
+            a[P], b[P], f[P], e[P] = x[:, 0], x[:, 1], x[:, 2], x[:, 3]
+            if request.tangent:
+                assert C6 is not None
+                _, J, D = self._system(x, sm_t[P], q_t[P], f_n[P], e_n[P], hyd[P])
+                assert J is not None and D is not None
+                c = -np.linalg.solve(J, D)                                               # (p, 4, 2)
+                NP = N[P]
+                qP = q_t[P] - 3.0 * G * b[P]
+                outer = lambda A, B: np.einsum("nij,nkl->nijkl", A, B)                  # noqa: E731
+                one = np.broadcast_to(_EYE, NP.shape)
+                ratio = np.where(hyd[P], 1.0, qP / np.where(hyd[P], 1.0, q_t[P]))
+                sfP = self.flow_stress(e[P])
+                dP = self._derivs(sm_t[P] - K * a[P], qP, f[P], sfP)
+                with np.errstate(divide="ignore", invalid="ignore"):
+                    dl = np.where(hyd[P], a[P] / dP["m"], 0.0)
+                ratio = np.where(hyd[P], 1.0 / (1.0 + 6.0 * G * dl / sfP ** 2), ratio)
+                C4 = ((K * (1.0 - K * c[:, 0, 0]))[:, None, None, None, None] * _ONE4[None]
+                      - (2.0 * G * K * c[:, 0, 1])[:, None, None, None, None] * outer(one, NP)
+                      - (2.0 * G * K * c[:, 1, 0])[:, None, None, None, None] * outer(NP, one)
+                      + ((4.0 * G / 3.0) * (1.0 - ratio) - 4.0 * G * G * c[:, 1, 1])[:, None, None, None, None]
+                      * outer(NP, NP)
+                      + (2.0 * G * ratio)[:, None, None, None, None] * _IDEV4[None])
+                C6[P] = T.tensor_to_stiffness(C4)
+        dep = (a / 3.0)[:, None, None] * _EYE + b[:, None, None] * N
+        ep = ep_n + dep
+        sm = sm_t - K * a
+        q = q_t - 3.0 * G * b
+        ratio_s = np.where(hyd, 1.0, q / np.where(hyd, 1.0, q_t))
+        sig = ratio_s[:, None, None] * s_t + sm[:, None, None] * _EYE
+        wp = _ddot(sig, dep)
+        energy = dissipation = None
+        if self.H == 0.0:
+            energy = 0.5 * _ddot(sig, eps - ep) if request.energy else None
+            dissipation = wp
+        diag = {"yield_residual": np.where(plastic, self.yield_value(sm, q, f, e), phi_t),
+                "plastic": plastic.astype(float), "local_iterations": its, "delta_ev": a, "delta_eq": b,
+                "plastic_work": wp, "mean_stress": sm, "equivalent_stress": q}
+        return HistoryUpdate(sig, C6, {"plastic_strain": ep, "alpha": e, "porosity": f}, diag, energy, dissipation)
