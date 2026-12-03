@@ -19,16 +19,6 @@ accepted step is recorded and the number of rejections per requested opening is 
 a DCB with a crack long enough for stable growth does not snap back under opening control; a snap-back would show as
 a failure to converge after the cuts and is reported, not hidden.
 
-Dissipation control (ASM Z3b; ``docs/foundations/prereg/ASM_Z3b_dcb_propagation.md``). Opening control stops at a
-limit point just past the peak (ASM Z3 Result). With the linear bulk and ψ = ½(1 − d)Kλ² + ½K min(δ_n, 0)²
-(homogeneous of degree 2 in δ at fixed damage), the stored energy is U = ½ uᵀ f_int = ½ Q Δ with Q = Σ (Δ multipliers ×
-reactions), the load work-conjugate to Δ. Taking the work increment as the trapezoid ½(Q₀ + Q)(Δ − Δ₀), the
-dissipation increment of a step is ½(Q₀Δ − QΔ₀); :func:`dissipation_control` prescribes it (= τ) with Δ as an unknown
-(bordered Newton on (u_free, Δ), two solves with the factorised K_ff per iteration; converged when the free residual
-is ≤ tol × the internal-force scale and |constraint| ≤ 1e-6 τ; a failed step halves τ). Δ may decrease (snap-back).
-:func:`propagate` runs opening control until the first opening it cannot reach and then dissipation control. The
-constraint needs the secant-energy identity and a dissipating state: it is not a general arc-length method.
-
 Crack metrics per accepted step from the interface quadrature points: a_sep = largest x with damage 1 (a₀ if none),
 a_dam = largest x with damage > 0 (a₀ if none), separated and damaged interface areas Σ dA, cumulative dissipation
 (sum of the step dissipations) and external work by the trapezoidal rule over the prescribed DOFs.
@@ -53,8 +43,8 @@ from toporlogy.fem.mesh.linear import Factorization
 from toporlogy.fem.mesh.mesh import rectangle
 from toporlogy.fem.mesh.problem import ElasticProblem
 
-__all__ = ["DCB", "DCBModel", "DCBPath", "beam_theory_compliance", "dcb_model", "dissipation_control",
-           "lefm_compliance", "lefm_curve", "opening_control", "propagate"]
+__all__ = ["DCB", "DCBModel", "DCBPath", "beam_theory_compliance", "dcb_model", "lefm_compliance",
+           "lefm_curve", "opening_control"]
 
 
 FACTORS = np.array([0.5, -0.5, 0.0, 0.0])                               # multipliers of Δ on the prescribed DOFs
@@ -145,9 +135,7 @@ class DCBPath:
     work, bulk and interface energy, cumulative dissipation (sum of the law's step increments) and the exact
     cumulative dissipation of the committed state (``CohesiveLaw.cumulative_dissipation``), a_sep, a_dam,
     separated and damaged areas, Newton iterations, reactions on the prescribed DOFs; ``cuts`` (rejections) per
-    requested opening (or per dissipation-controlled step); ``rejected`` the opening at which control failed (None if
-    all were reached); ``switch`` the number of opening-controlled steps before :func:`propagate` switched to
-    dissipation control (None if it did not)."""
+    requested opening; ``rejected`` the opening at which control failed (None if all were reached)."""
 
     opening: list[float] = field(default_factory=list)
     load: list[float] = field(default_factory=list)
@@ -164,7 +152,6 @@ class DCBPath:
     reactions: list[list[float]] = field(default_factory=list)
     cuts: list[int] = field(default_factory=list)
     rejected: float | None = None
-    switch: int | None = None
 
     def arrays(self) -> dict[str, np.ndarray]:
         return {k: np.asarray(getattr(self, k), float) for k in
@@ -227,116 +214,6 @@ def opening_control(model: DCBModel, openings, tol: float = 1e-9, max_iter: int 
             cur = g
         path.cuts.append(cuts)
     return path
-
-
-def _dissipation_step(model: DCBModel, free: np.ndarray, d0: float, Q0: float, tau: float, tol: float,
-                      max_iter: int) -> tuple[CohesiveStep, float] | None:
-    """One step with the dissipation increment ½(Q₀Δ − QΔ₀) = τ (module notes); commits and returns (step, Δ), or
-    returns None with nothing committed."""
-    cp, f, dofs = model.problem, model.factors, model.dofs
-    it = cp.interface
-    u = cp.u.copy()
-    D = d0
-    u[dofs] = f * D
-    fixed = np.zeros(cp.ndof, bool)
-    fixed[dofs] = True
-    scale = 0.0
-    for k in range(max_iter + 1):
-        fi, Ki, upd = it.assemble(cp.law, u, cp.state, tangent=True)
-        fb = cp.Kb @ u
-        fint = fb + fi
-        Q1 = float(f @ fint[dofs])
-        c = 0.5 * (Q0 * D - Q1 * d0) - tau
-        scale = max(scale, float(np.abs(fb).max()), float(np.abs(fi).max()))
-        rf = fint[free]
-        if float(np.abs(rf).max()) <= tol * scale and abs(c) <= 1e-6 * tau:
-            cp.u = u
-            cp.state = {key: np.array(v, float) for key, v in upd.trial_state.items()}
-            dA = it.dA.reshape(-1)
-            step = CohesiveStep(u.copy(), fint * fixed, upd.traction.copy(), it.separations(u),
-                                np.array(cp.state["damage"]), 0.5 * float(u @ fb), float(np.sum(upd.energy * dA)),
-                                float(np.sum(upd.dissipation * dA)), k)
-            return step, D
-        if k == max_iter:
-            return None
-        assert Ki is not None
-        K = (cp.Kb + Ki).tocsr()
-        Kff = K[free][:, free]
-        kfp = K[free][:, dofs] @ f
-        kpf = f @ K[dofs][:, free]
-        kpp = float(f @ (K[dofs][:, dofs] @ f))
-        try:
-            fac = Factorization(Kff, "symmetric_indefinite")
-        except RuntimeError:
-            return None
-        a = fac.solve(-rf)
-        b = fac.solve(-kfp)
-        cu = -0.5 * d0 * kpf
-        den = float(cu @ b) + 0.5 * Q0 - 0.5 * d0 * kpp
-        if not np.isfinite(den) or den == 0.0:
-            return None
-        dD = -(c + float(cu @ a)) / den
-        du = a + b * dD
-        if not (np.all(np.isfinite(du)) and np.isfinite(dD)):
-            return None
-        u = u.copy()
-        u[free] += du
-        D += dD
-        u[dofs] = f * D
-    return None
-
-
-def dissipation_control(model: DCBModel, tau: float, opening_max: float, tol: float = 1e-9, max_iter: int = 30,
-                        max_cuts: int = 10, max_steps: int = 5000, path: DCBPath | None = None) -> DCBPath:
-    """Continue from the model's current (damaged) state with a prescribed dissipation increment per step until the
-    opening reaches ``opening_max`` (module notes). A step that fails is retried with τ halved, at most ``max_cuts``
-    times; the next step starts again from ``tau``. Records ``rejected`` (the opening where it stopped) on failure
-    and the steps in ``path`` like :func:`opening_control`; Δ may decrease along the path (snap-back)."""
-    if tau <= 0.0:
-        raise ValueError("dissipation_control: tau must be positive")
-    path = DCBPath() if path is None else path
-    if not path.opening:
-        raise ValueError("dissipation_control: start from a path with at least one accepted step")
-    f = model.factors
-    fixed = np.zeros(model.problem.ndof, bool)
-    fixed[model.dofs] = True
-    free = np.flatnonzero(~fixed)
-    last_react = np.asarray(path.reactions[-1], float)
-    steps = 0
-    while path.opening[-1] < opening_max and steps < max_steps:
-        d0 = path.opening[-1]
-        Q0 = float(f @ last_react)
-        t = float(tau)
-        out = None
-        cuts = 0
-        while out is None:
-            out = _dissipation_step(model, free, d0, Q0, t, tol, max_iter)
-            if out is None:
-                cuts += 1
-                if cuts > max_cuts:
-                    path.cuts.append(cuts)
-                    path.rejected = d0
-                    return path
-                t *= 0.5
-        r, g = out
-        _record(path, model, r, g, f * d0, last_react)
-        last_react = r.reactions[model.dofs].copy()
-        path.cuts.append(cuts)
-        steps += 1
-    return path
-
-
-def propagate(model: DCBModel, openings, tau: float, opening_max: float, tol: float = 1e-9, max_iter: int = 30,
-              max_cuts: int = 10) -> DCBPath:
-    """Opening control through ``openings`` until the first opening that cannot be reached, then dissipation control
-    to ``opening_max`` (module notes); ``path.switch`` is the number of accepted steps before the switch (None if
-    opening control reached every opening)."""
-    path = opening_control(model, openings, tol=tol, max_iter=max_iter, max_cuts=max_cuts)
-    if path.rejected is None:
-        return path
-    path.rejected = None
-    path.switch = len(path.opening)
-    return dissipation_control(model, tau, opening_max, tol=tol, max_iter=max_iter, max_cuts=max_cuts, path=path)
 
 
 def lefm_compliance(spec: DCB, D: np.ndarray, law: CohesiveLaw, nx: int, ny_arm: int, cracks,

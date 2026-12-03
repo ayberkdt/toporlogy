@@ -1214,8 +1214,8 @@
    "record": "docs/foundations/prereg/ASM_Z3_dcb.md",
    "slow": false,
    "nodeid": "tests/toporlogy/test_dcb.py::test_DC03_load_displacement_against_lefm",
-   "reason": "opening control stops at a limit point near Delta = 1.3797 mm on the medium Q9 mesh, post-peak (86.07 N at 1.340 mm) right after the first quadrature point separates: from the state at 1.36 mm Newton, with or without a residual line search, converges up to 1.3796 mm and stalls at 1e-4 beyond for any step size (one point 2-cycles between loading and unloading); the preregistration expected no snap-back under opening control and the slice has no path following; the propagation window (Delta >= 1.75 mm) is never reached",
-   "resolution": "path following under a new preregistration (ASM_Z3b, dissipation control); post hoc test_DC03b_posthoc_elastic_slope_peak_and_limit_point checks the elastic slope (9.5e-12) and records the peak and the limit"
+   "reason": "opening control stops at a limit point near Delta = 1.3797 mm on the medium Q9 mesh, post-peak (86.07 N at 1.340 mm) right after the first quadrature point separates: from the state at 1.36 mm Newton, with or without a residual line search, converges up to 1.3796 mm and stalls at 1e-4 beyond for any step size (one point 2-cycles between loading and unloading); the preregistration expected no snap-back under opening control and the slice has no path following; the propagation window (Delta >= 1.75 mm) is never reached; correction after ASM_Z3b: local separation control continues from the stop state to 3 mm with increasing opening, so it is not a snap-back in Delta; the preregistered opening control fails there, cause not established",
+   "resolution": "local separation control under ASM_Z3c (ASM_Z3b dissipation control failed); post hoc test_DC03b_posthoc_elastic_slope_peak_and_limit_point checks the elastic slope (9.5e-12) and records the peak and the limit"
   },
   {
    "kind": "pre-registered check failed (test design)",
@@ -1234,8 +1234,8 @@
    "record": "docs/foundations/prereg/ASM_Z3_dcb.md",
    "slow": false,
    "nodeid": "tests/toporlogy/test_dcb.py::test_DC06_unload_reload_monotone_crack_refusals",
-   "reason": "opening control stops at a limit point near Delta = 1.3797 mm on the medium Q9 mesh, post-peak (86.07 N at 1.340 mm) right after the first quadrature point separates: from the state at 1.36 mm Newton, with or without a residual line search, converges up to 1.3796 mm and stalls at 1e-4 beyond for any step size (one point 2-cycles between loading and unloading); the preregistration expected no snap-back under opening control and the slice has no path following; the unloading from 3 mm is never reached",
-   "resolution": "ASM_Z3b; post hoc test_DC06b (strict xfail, test design) and test_DC06c unload from the last reached opening"
+   "reason": "opening control stops at a limit point near Delta = 1.3797 mm on the medium Q9 mesh, post-peak (86.07 N at 1.340 mm) right after the first quadrature point separates: from the state at 1.36 mm Newton, with or without a residual line search, converges up to 1.3796 mm and stalls at 1e-4 beyond for any step size (one point 2-cycles between loading and unloading); the preregistration expected no snap-back under opening control and the slice has no path following; the unloading from 3 mm is never reached; correction after ASM_Z3b: local separation control continues from the stop state to 3 mm with increasing opening, so it is not a snap-back in Delta; the preregistered opening control fails there, cause not established",
+   "resolution": "ASM_Z3c; post hoc test_DC06b (strict xfail, test design) and test_DC06c unload from the last reached opening"
   },
   {
    "kind": "pre-registered check failed (test design)",
@@ -1254,8 +1254,8 @@
    "record": "docs/foundations/prereg/ASM_Z3_dcb.md",
    "slow": true,
    "nodeid": "tests/toporlogy/test_dcb.py::test_DC05_mesh_sensitivity_process_zone_fine_lefm",
-   "reason": "the coarse path stops at a limit point under opening control (rejected at 1.40 mm, run of 336.8 s in asm_z3_slow_kosu.txt), as the medium path does near 1.3797 mm, so P(2.5 mm), the process zone at 2.5 mm and the fine LEFM comparison cannot be evaluated",
-   "resolution": "ASM_Z3b (dissipation-controlled path following), DCP05"
+   "reason": "the coarse path stops at a limit point under opening control (rejected at 1.40 mm, run of 336.8 s in asm_z3_slow_kosu.txt), as the medium path does near 1.3797 mm, so P(2.5 mm), the process zone at 2.5 mm and the fine LEFM comparison cannot be evaluated; correction after ASM_Z3b: local separation control continues from the stop state to 3 mm with increasing opening, so it is not a snap-back in Delta; the preregistered opening control fails there, cause not established",
+   "resolution": "ASM_Z3c (local separation control; ASM_Z3b dissipation control failed), DCL05"
   }
  ],
  "skips": [

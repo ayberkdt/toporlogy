@@ -132,3 +132,15 @@ DC05 (slow, `asm_z3_slow_kosu.txt`, `--timeout=0`, 336.8 s, run at the state of 
 Scope after this record: the cohesive DCB on Q9 meshes is verified up to the peak and just past it (compliance, the
 elastic slope, energy with the exact dissipation, no healing). Propagation and its comparison with LEFM are not
 verified here.
+
+### Correction (after ASM_Z3b, 2026-12-03)
+
+The Result above calls the stop at Δ ≈ 1.3797 mm (medium mesh) "the signature of a limit point (local snap-back)".
+That is not supported. In the ASM_Z3b diagnostic, local separation control continued from the stop state to 3.004 mm
+with Δ increasing at every step (snap-back amplitude 0). An equilibrium path with increasing Δ therefore exists.
+
+What remains true is narrower: opening control with Newton (with or without line search, at any step size down to
+the increment / 2¹⁰) finds no solution beyond about 1.3797 mm from the states it reaches. The cause, whether loss of
+uniqueness of the incremental problem or path dependence of the discrete solution, is not established. The strict
+xfails DC03, DC05 and DC06 keep their status, since the preregistered control fails. Their ledger reasons carry this
+correction.

@@ -48,3 +48,36 @@ log `docs/olcumler/asm_z3b_ilk_kosu.txt`; DCP05 with `--timeout=0`, log `docs/ol
 
 Not claimed: a general arc-length method (this constraint needs the secant-energy identity and dissipating states, so
 it applies to linear bulk with this law only), ENF/MMB, a published DCB comparison.
+
+## Result
+
+Commit `72c31e0` (prereg, code, tests) before the first run. **Run 1** (`docs/olcumler/asm_z3b_ilk_kosu.txt`):
+5 failed, 1 deselected (DCP05 slow, not run), 45.7 s. The preregistered method does not work on this problem.
+
+**What happened.** Two dissipation-controlled steps converged, then 11 halvings failed. The accepted steps ended at
+Δ = −0.024 mm and then −3.05 mm, with the crack faces passing through each other at the precrack (no contact).
+DCP01 reported a constraint error of 2e3. That number is partly a test artefact: the τ of each step was read from
+`path.cuts` with an offset after the rejection. DCP02 and DCP06 failed on the rejection, DCP03 had no step in the
+LEFM window, and DCP04 had a balance error of 7.6e-2.
+
+**Diagnosis** (scratch scripts, numbers quoted):
+1. Replacing the elimination through K_ff (nearly singular at the switch state, which is where opening control
+   stopped) with a direct solve of the augmented sparse system gives the same outcome. The first step lands at
+   Δ = −0.024 mm, P = −2.5 N, with exact dissipation 1.3 τ.
+2. With step-acceptance guards (reject Δ ≤ Δ₀/2 or |ΔD_exact/τ − 1| > 0.25, then halve τ), every τ from 3.5e-4 down
+   to 6.9e-7 J converges to an almost fully unloaded state, Δ ∈ [−0.045, 0.14] mm. For τ ≤ 4.4e-5 J the exact
+   dissipation is 0.
+
+Near Δ = 0 the bonded interface switches between the damaged-tension and compression branches, so the trapezoid
+constraint ½(Q₀Δ − QΔ₀) = τ can be met without any damage. The constraint is ill-posed from this state: a method
+failure, not a code slip. The checks are not met.
+
+**Disposition.** `dissipation_control`, `propagate` and `DCBPath.switch` were removed from `delamination.py`, and
+`test_dcb_propagation.py` was deleted. The code and tests remain at `72c31e0`, and the log is kept. No ledger
+entries: the tests are gone, not xfailed.
+
+**Diagnostic on the replacement.** Local separation control (the normal separation of the leading unseparated
+quadrature point prescribed, Δ unknown) took the medium path from the opening-control stop (1.37959 mm) to 3.004 mm
+in 191 steps (40 s). Δ never decreased, P matched LEFM to 2.2e-3 over the window, and the energy balance with the
+exact dissipation was 3.0e-5. That method is preregistered separately as ASM_Z3c. These numbers come from the
+diagnostic, not from a preregistered run.

@@ -1,0 +1,139 @@
+
+DCP01 medium: switch after 76 opening-controlled steps at 1.37959 mm; 2 dissipation steps (tau 7.031e-04 J, halvings 11); constraint 2.0e+03; min dD_exact 0.00e+00 J; dD_exact/tau in [0.000, 77706.927]
+F
+DCP02 medium: rejected -0.0030522533664066732; final opening -3.0523 mm after 78 steps; snap-back amplitude 4431.843 um, steps with decreasing opening 2; crack monotone True; path time 42.0 s
+FF
+DCP04 balance max 7.60e-02 (W 3.3277e-01 J, D_exact 3.3676e-02 J, law sum 1.1932e+01 J); bracket violations 0 low, 0 high
+FF
+================================== FAILURES ===================================
+______________________ test_DCP01_dissipation_constraint ______________________
+
+medium = {'C': array([8.47991406e-06, 9.52309731e-06, 1.06485167e-05, 1.18592924e-05,
+       1.31585442e-05, 1.45493921e-05, 1....74946,
+        57.92390907,  56.70097961,  55.52861736,  54.40374984,
+        53.32354841]), ...}, 'le': 0.000375, ...}
+
+    def test_DCP01_dissipation_constraint(medium):
+        p, a, n = medium["path"], medium["arr"], medium["n_load"]
+        assert p.switch is not None
+        s = p.switch
+        nd = n - s
+        Q = np.array([float(np.dot([0.5, -0.5, 0.0, 0.0], r)) for r in p.reactions[:n]])
+        o = a["opening"][:n]
+        taus = medium["tau"] * 0.5 ** np.asarray(p.cuts[-nd:], float) if nd else np.zeros(0)
+        k = np.arange(s, n)
+        dd = 0.5 * (Q[k - 1] * o[k] - Q[k] * o[k - 1])
+        e_c = float((np.abs(dd - taus) / taus).max())
+        De = a["dissipation_exact"][:n]
+        dDe = np.diff(De[s - 1:])
+        ratio = dDe / taus
+        print(f"\nDCP01 medium: switch after {s} opening-controlled steps at {o[s - 1] / MM:.5f} mm; {nd} dissipation "
+              f"steps (tau {medium['tau']:.3e} J, halvings {int(np.sum(p.cuts[-nd:]))}); constraint {e_c:.1e}; "
+              f"min dD_exact {dDe.min():.2e} J; dD_exact/tau in [{ratio.min():.3f}, {ratio.max():.3f}]")
+>       assert e_c <= 1e-6 and dDe.min() >= -1e-12 * De[-1]
+E       assert (2046.9999999982585 <= 1e-06)
+
+tests\toporlogy\test_dcb_propagation.py:94: AssertionError
+__________ test_DCP02_reaches_target_snapback_record_monotone_crack ___________
+
+medium = {'C': array([8.47991406e-06, 9.52309731e-06, 1.06485167e-05, 1.18592924e-05,
+       1.31585442e-05, 1.45493921e-05, 1....74946,
+        57.92390907,  56.70097961,  55.52861736,  54.40374984,
+        53.32354841]), ...}, 'le': 0.000375, ...}
+
+    def test_DCP02_reaches_target_snapback_record_monotone_crack(medium):
+        p, a, n = medium["path"], medium["arr"], medium["n_load"]
+        o = a["opening"][:n]
+        back = np.maximum.accumulate(o) - o
+        ndec = int(np.sum(np.diff(o) < 0))
+        mono = bool(np.all(np.diff(a["a_sep"][:n]) >= 0) and np.all(np.diff(a["a_dam"][:n]) >= 0))
+        print(f"\nDCP02 medium: rejected {p.rejected}; final opening {o[-1] / MM:.4f} mm after {n} steps; snap-back "
+              f"amplitude {back.max() / MM * 1e3:.3f} um, steps with decreasing opening {ndec}; crack monotone {mono}; "
+              f"path time {medium['time']:.1f} s")
+>       assert p.rejected is None and o[-1] >= OPEN[-1] and mono
+E       assert (-0.0030522533664066732 is None)
+E        +  where -0.0030522533664066732 = DCBPath(opening=[2e-05, 4e-05, 6.000000000000001e-05, 8e-05, 0.0001, 0.00012000000000000002, 0.00014000000000000001, 0... 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 11], rejected=-0.0030522533664066732, switch=76).rejected
+
+tests\toporlogy\test_dcb_propagation.py:107: AssertionError
+_____________________ test_DCP03_propagation_against_lefm _____________________
+
+medium = {'C': array([8.47991406e-06, 9.52309731e-06, 1.06485167e-05, 1.18592924e-05,
+       1.31585442e-05, 1.45493921e-05, 1....74946,
+        57.92390907,  56.70097961,  55.52861736,  54.40374984,
+        53.32354841]), ...}, 'le': 0.000375, ...}
+
+    def test_DCP03_propagation_against_lefm(medium):
+        a, n = medium["arr"], medium["n_load"]
+>       err, nwin, d_start = lefm_errors(medium)
+                             ^^^^^^^^^^^^^^^^^^^
+
+tests\toporlogy\test_dcb_propagation.py:113: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\toporlogy\test_dcb_propagation.py:64: in lefm_errors
+    return float((np.abs(P[win] - PL) / PL).max()), int(win.sum()), d_start
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+a = array([], dtype=float64), axis = None, out = None, keepdims = False
+initial = <no value>, where = True
+
+    def _amax(a, axis=None, out=None, keepdims=False,
+              initial=_NoValue, where=True):
+>       return umr_maximum(a, axis, None, out, keepdims, initial, where)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: zero-size array to reduction operation maximum which has no identity
+
+C:\Users\ayber\AppData\Local\Programs\Python\Python312\Lib\site-packages\numpy\_core\_methods.py:44: ValueError
+__________________ test_DCP04_energy_with_exact_dissipation ___________________
+
+medium = {'C': array([8.47991406e-06, 9.52309731e-06, 1.06485167e-05, 1.18592924e-05,
+       1.31585442e-05, 1.45493921e-05, 1....74946,
+        57.92390907,  56.70097961,  55.52861736,  54.40374984,
+        53.32354841]), ...}, 'le': 0.000375, ...}
+
+    def test_DCP04_energy_with_exact_dissipation(medium):
+        a, n = medium["arr"], medium["n_load"]
+        W, De = a["work"], a["dissipation_exact"]
+        bal = np.abs(W - (a["bulk_energy"] + a["interface_energy"] + De)) / W[n - 1]
+        lo = G_IC * a["area_sep"] <= De * (1 + 1e-9)
+        hi = De <= G_IC * a["area_dam"] * (1 + 1e-6)
+        print(f"\nDCP04 balance max {bal.max():.2e} (W {W[n - 1]:.4e} J, D_exact {De[n - 1]:.4e} J, law sum "
+              f"{a['dissipation'][n - 1]:.4e} J); bracket violations {int((~lo).sum())} low, {int((~hi).sum())} high")
+>       assert bal.max() <= 1e-2 and np.all(lo) and np.all(hi)
+E       assert (np.float64(0.07595947448405511) <= 0.01)
+E        +  where np.float64(0.07595947448405511) = <built-in method max of numpy.ndarray object at 0x000001E7C212DC50>()
+E        +    where <built-in method max of numpy.ndarray object at 0x000001E7C212DC50> = array([7.34487454e-16, 1.78587013e-15, 2.68104517e-15, 2.14295456e-14,\n       2.04596791e-07, 2.04596807e-07, 2.045966...170e-05,\n       1.34811157e-05, 1.34811104e-05, 1.34811198e-05, 1.34811104e-05,\n       2.09966703e-03, 7.59594745e-02]).max
+
+tests\toporlogy\test_dcb_propagation.py:130: AssertionError
+_______________ test_DCP06_unload_reload_from_end_and_refusals ________________
+
+medium = {'C': array([8.47991406e-06, 9.52309731e-06, 1.06485167e-05, 1.18592924e-05,
+       1.31585442e-05, 1.45493921e-05, 1....74946,
+        57.92390907,  56.70097961,  55.52861736,  54.40374984,
+        53.32354841]), ...}, 'le': 0.000375, ...}
+
+    def test_DCP06_unload_reload_from_end_and_refusals(medium):
+        a, n, nu = medium["arr"], medium["n_load"], medium["n_unload"]
+        o = a["opening"]
+>       assert medium["path"].rejected is None
+E       assert -0.0030522533664066732 is None
+E        +  where -0.0030522533664066732 = DCBPath(opening=[2e-05, 4e-05, 6.000000000000001e-05, 8e-05, 0.0001, 0.00012000000000000002, 0.00014000000000000001, 0... 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 11], rejected=-0.0030522533664066732, switch=76).rejected
+
+tests\toporlogy\test_dcb_propagation.py:162: AssertionError
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+============================= slowest 8 durations =============================
+44.26s setup    tests/toporlogy/test_dcb_propagation.py::test_DCP01_dissipation_constraint
+
+(7 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ===========================
+FAILED tests/toporlogy/test_dcb_propagation.py::test_DCP01_dissipation_constraint
+FAILED tests/toporlogy/test_dcb_propagation.py::test_DCP02_reaches_target_snapback_record_monotone_crack
+FAILED tests/toporlogy/test_dcb_propagation.py::test_DCP03_propagation_against_lefm
+FAILED tests/toporlogy/test_dcb_propagation.py::test_DCP04_energy_with_exact_dissipation
+FAILED tests/toporlogy/test_dcb_propagation.py::test_DCP06_unload_reload_from_end_and_refusals
+5 failed, 1 deselected in 45.73s
+exit 1
