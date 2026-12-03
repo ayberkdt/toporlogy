@@ -1,6 +1,7 @@
 """Porous (Gurson–Tvergaard–Needleman type) small-strain plasticity in physical units (ASM D2 slice; preregistration
-``docs/foundations/prereg/ASM_D2_gtn.md``): :class:`GTN`, a material point with porosity growth and no nucleation or
-coalescence (f* = f).
+``docs/foundations/prereg/ASM_D2_gtn.md``): :class:`GTN`, a material point with porosity growth; optional
+strain-controlled nucleation and coalescence through an effective porosity f* (ASM D2c,
+``docs/foundations/prereg/ASM_D2c_gtn_nucleation_coalescence.md``).
 
 Units are physical (Pa, ``physical = True``); the model implements the small-strain history contract of
 :mod:`toporlogy.core.constitutive` (``update(eps (n, 3, 3), committed, request) -> HistoryUpdate``, ``evaluate`` =
@@ -57,9 +58,23 @@ not symmetric in general. At a hydrostatic point ℂ = K(1 − K c₀₀) 1⊗1 
 split of the plastic work into stored and dissipated parts is not derived here, so both are None and the plastic work
 is in the diagnostics (``plastic_work``).
 
-Not provided: void nucleation, coalescence (f* ≠ f), finite strain, temperature or rate dependence, kinematic
-hardening, Lemaitre damage, and any localisation regularisation; a structural failure claim needs the latter
-(package file 06). Triaxiality dependence is not validated against data.
+**Nucleation and coalescence** (ASM D2c; the forms are the ones usually attributed to Chu and Needleman (1980) and
+Tvergaard and Needleman (1984), whose texts were **not read**: they are stated here as model choices, not quotations).
+Strain-controlled nucleation with a normal distribution in the matrix strain, rate A(ε̄) = f_N/(s_N √(2π))
+exp(−½((ε̄ − ε_N)/s_N)²), so ḟ = (1 − f) tr ε̇_p + A(ε̄) ε̄̇; the step integrates the nucleation part exactly in ε̄,
+f − f_n = (1 − f) Δε_v + (f_N/2)(erf(u) − erf(u_n)), u = (ε̄ − ε_N)/(s_N √2), which only changes R₃ (and adds
+∂R₃/∂ε̄ = −A). With nucleation f = 0 is not absorbing. Coalescence: Φ uses f* = f for f ≤ f_c and
+f* = f_c + κ(f − f_c) above, κ = (f_lim* − f_c)/(f_F − f_c), where f_lim* is the collapse porosity of Φ in f*
+(:func:`porosity_limit`; 1/q₁ for q₃ = q₁²), so the surface collapses at f = f_F and the admissible porosity is
+[0, f_F). The derivatives of Φ with respect to f pick up κ (piecewise constant; the kink at f_c is not smoothed).
+The fallback solve eliminates the growth law without the nucleation term, so with nucleation a failure of the
+primary solve is raised; with coalescence alone the fallback is unchanged (f* enters through Φ only). The tangent
+formula is unchanged (R₃ does not depend on the trial stress).
+
+Not provided: finite-strain nucleation or coalescence (``FiniteGTNHencky`` is growth only), stress-controlled
+nucleation, a smoothed f*, temperature or rate dependence, kinematic hardening, Lemaitre damage, and any localisation
+regularisation; a structural failure claim needs the latter (package file 06). Triaxiality dependence is not validated
+against data.
 """
 from __future__ import annotations
 
@@ -68,6 +83,7 @@ from collections.abc import Mapping
 from typing import Any
 
 import numpy as np
+from scipy.special import erf
 
 from toporlogy.core import tensor as T
 from toporlogy.core.constitutive import (HistoryUpdate, Kinematics, MaterialRequest, MaterialResponse,
@@ -87,6 +103,8 @@ _HYD = 1e-14
 _F_MIN = 1e-20                  # porosity below this is flushed to the absorbing f = 0 (module notes)
 _DZ_MAX = 4.0                   # largest change of ln f per Newton iteration (module notes)
 _Z_FLOOR = math.log(1e-300)     # lower end of the porosity bracket
+_SQRT2 = math.sqrt(2.0)
+_SQRT2PI = math.sqrt(2.0 * math.pi)
 
 
 def _num(name: str, v: float, lower: float, strict: bool) -> float:
@@ -114,7 +132,11 @@ class GTN:
     """Porous plasticity with the GTN yield function, porosity growth and linear matrix hardening (module notes).
 
     ``K``, ``G`` [Pa]; ``yield_stress`` σ₀ > 0 [Pa]; ``hardening`` H ≥ 0 [Pa]; ``q1``, ``q2`` > 0, ``q3`` ≥ 0 [-];
-    ``porosity`` f₀ in [0, f_lim) [-]. State: ``plastic_strain`` (n, 3, 3), ``alpha`` = ε̄ (n,), ``porosity`` f (n,)."""
+    ``porosity`` f₀ in [0, f_lim) [-]. State: ``plastic_strain`` (n, 3, 3), ``alpha`` = ε̄ (n,), ``porosity`` f (n,).
+
+    Optional (ASM D2c, module notes): ``nucleation`` = (f_N > 0, ε_N, s_N > 0), strain-controlled nucleation with a
+    normal distribution in ε̄; ``coalescence`` = (f_c, f_F) with 0 < f_c < f_lim* and f_c < f_F ≤ 1, the bilinear
+    effective porosity f*. Without them (the default) the model is the growth-only D2 model."""
 
     name = "gtn"
     kinematics = "small"
@@ -123,7 +145,9 @@ class GTN:
     state_fields: tuple[str, ...] = ("plastic_strain", "alpha", "porosity")
 
     def __init__(self, K: float, G: float, yield_stress: float, q1: float, q2: float, q3: float, porosity: float,
-                 hardening: float = 0.0, local_tol: float = 1e-12, local_max_iter: int = 60) -> None:
+                 hardening: float = 0.0, local_tol: float = 1e-12, local_max_iter: int = 60,
+                 nucleation: tuple[float, float, float] | None = None,
+                 coalescence: tuple[float, float] | None = None) -> None:
         self.K = _num("K", K, 0.0, True)
         self.G = _num("G", G, 0.0, True)
         self.s0 = _num("yield_stress", yield_stress, 0.0, True)
@@ -131,7 +155,25 @@ class GTN:
         self.q1 = _num("q1", q1, 0.0, True)
         self.q2 = _num("q2", q2, 0.0, True)
         self.q3 = _num("q3", q3, 0.0, False)
-        self.f_lim = porosity_limit(self.q1, self.q3)
+        self.f_lim_star = porosity_limit(self.q1, self.q3)
+        self.nucleation: tuple[float, float, float] | None = None
+        if nucleation is not None:
+            fN, eN, sN = nucleation
+            self.nucleation = (_num("nucleation f_N", fN, 0.0, True), _num("nucleation eps_N", eN, -math.inf, True),
+                               _num("nucleation s_N", sN, 0.0, True))
+        self.coalescence: tuple[float, float] | None = None
+        self.kappa = 1.0
+        if coalescence is None:
+            self.f_lim = self.f_lim_star
+        else:
+            fc = _num("coalescence f_c", coalescence[0], 0.0, True)
+            fF = _num("coalescence f_F", coalescence[1], 0.0, True)
+            if not (fc < self.f_lim_star and fc < fF <= 1.0):
+                raise ValueError(f"GTN: coalescence needs 0 < f_c < f_lim* = {self.f_lim_star:.6g} and f_c < f_F <= 1, "
+                                 f"got f_c = {coalescence[0]!r}, f_F = {coalescence[1]!r}")
+            self.coalescence = (fc, fF)
+            self.kappa = (self.f_lim_star - fc) / (fF - fc)
+            self.f_lim = fF
         self.f0 = _num("porosity", porosity, 0.0, False)
         if not self.f0 < self.f_lim:
             raise ValueError(f"GTN: porosity {porosity!r} must be below f_lim = {self.f_lim:.6g} (the yield surface "
@@ -143,26 +185,67 @@ class GTN:
     def flow_stress(self, ebar: np.ndarray) -> np.ndarray:
         return self.s0 + self.H * np.asarray(ebar, float)
 
+    def effective_porosity(self, f: np.ndarray) -> np.ndarray:
+        """f*(f): f without coalescence; f_c + κ(f − f_c) above f_c with κ = (f_lim* − f_c)/(f_F − f_c)."""
+        f = np.asarray(f, float)
+        if self.coalescence is None:
+            return f
+        fc = self.coalescence[0]
+        return np.where(f > fc, fc + self.kappa * (f - fc), f)
+
+    def _dfstar(self, f: np.ndarray) -> np.ndarray | float:
+        if self.coalescence is None:
+            return 1.0
+        return np.where(np.asarray(f, float) > self.coalescence[0], self.kappa, 1.0)
+
+    def nucleated(self, ebar: np.ndarray, ebar_n: np.ndarray) -> np.ndarray:
+        """Nucleated porosity between ε̄_n and ε̄: (f_N/2)(erf(u) − erf(u_n)), u = (ε̄ − ε_N)/(s_N √2); 0 without
+        nucleation."""
+        ebar = np.asarray(ebar, float)
+        if self.nucleation is None:
+            return np.zeros_like(ebar)
+        fN, eN, sN = self.nucleation
+        return 0.5 * fN * (erf((ebar - eN) / (sN * _SQRT2)) - erf((np.asarray(ebar_n, float) - eN) / (sN * _SQRT2)))
+
+    def _nucleation_rate(self, ebar: np.ndarray) -> np.ndarray:
+        """A(ε̄) = d(nucleated)/dε̄ = f_N/(s_N √(2π)) exp(−½((ε̄ − ε_N)/s_N)²); 0 without nucleation."""
+        ebar = np.asarray(ebar, float)
+        if self.nucleation is None:
+            return np.zeros_like(ebar)
+        fN, eN, sN = self.nucleation
+        return fN / (sN * _SQRT2PI) * np.exp(-0.5 * ((ebar - eN) / sN) ** 2)
+
+    def _absorbing(self, f_n: np.ndarray) -> np.ndarray:
+        """Points where f = 0 is absorbing: f_n < 1e-20 and no nucleation."""
+        if self.nucleation is not None:
+            return np.zeros(np.shape(f_n), bool)
+        return np.asarray(f_n) < _F_MIN
+
     def yield_value(self, sm: np.ndarray, q: np.ndarray, f: np.ndarray, ebar: np.ndarray) -> np.ndarray:
-        """Φ(σ_m, q, f, ε̄)."""
+        """Φ(σ_m, q, f*(f), ε̄)."""
         sf = self.flow_stress(ebar)
-        return (q / sf) ** 2 + 2.0 * self.q1 * f * np.cosh(1.5 * self.q2 * sm / sf) - (1.0 + self.q3 * f * f)
+        fs = self.effective_porosity(f)
+        return (q / sf) ** 2 + 2.0 * self.q1 * fs * np.cosh(1.5 * self.q2 * sm / sf) - (1.0 + self.q3 * fs * fs)
 
     def _derivs(self, sm: np.ndarray, q: np.ndarray, f: np.ndarray, sf: np.ndarray) -> dict[str, np.ndarray]:
+        """Φ and its derivatives; "f", "mf" are derivatives with respect to the porosity f (chain rule through
+        f*(f)), all others use f*."""
         q1, q2, q3 = self.q1, self.q2, self.q3
+        fs = self.effective_porosity(f)
+        kap = self._dfstar(f)
         b = 1.5 * q2 * sm / sf
         ch, sh = np.cosh(b), np.sinh(b)
         return {
-            "phi": (q / sf) ** 2 + 2.0 * q1 * f * ch - (1.0 + q3 * f * f),
+            "phi": (q / sf) ** 2 + 2.0 * q1 * fs * ch - (1.0 + q3 * fs * fs),
             "q": 2.0 * q / sf ** 2,
-            "m": 3.0 * q1 * q2 * f * sh / sf,
-            "f": 2.0 * q1 * ch - 2.0 * q3 * f,
-            "s": -2.0 * q ** 2 / sf ** 3 - 2.0 * q1 * f * b * sh / sf,
+            "m": 3.0 * q1 * q2 * fs * sh / sf,
+            "f": (2.0 * q1 * ch - 2.0 * q3 * fs) * kap,
+            "s": -2.0 * q ** 2 / sf ** 3 - 2.0 * q1 * fs * b * sh / sf,
             "qq": 2.0 / sf ** 2 + 0.0 * q,
             "qs": -4.0 * q / sf ** 3,
-            "mm": 4.5 * q1 * q2 ** 2 * f * ch / sf ** 2,
-            "mf": 3.0 * q1 * q2 * sh / sf,
-            "ms": -3.0 * q1 * q2 * f * (b * ch + sh) / sf ** 2,
+            "mm": 4.5 * q1 * q2 ** 2 * fs * ch / sf ** 2,
+            "mf": 3.0 * q1 * q2 * sh / sf * kap,
+            "ms": -3.0 * q1 * q2 * fs * (b * ch + sh) / sf ** 2,
         }
 
     def initial_state(self, n: int) -> dict[str, np.ndarray]:
@@ -176,8 +259,9 @@ class GTN:
     def _system4(self, x: np.ndarray, sm_t: np.ndarray, q_t: np.ndarray, f_n: np.ndarray, e_n: np.ndarray,
                 hyd: np.ndarray, jac: bool = True) -> tuple[np.ndarray, np.ndarray | None, np.ndarray | None]:
         """Primary local system: residual (n, 4), Jacobian (n, 4, 4) and ∂R/∂(σ_m*, q*) (n, 4, 2) at
-        x = (Δε_v, Δε_q, f, ε̄). At points with f_n < 1e-20 (absorbing zero porosity) R₁ → Δε_v and R₃ → f."""
-        zf = f_n < _F_MIN
+        x = (Δε_v, Δε_q, f, ε̄). At points with f_n < 1e-20 (absorbing zero porosity, no nucleation) R₁ → Δε_v and
+        R₃ → f."""
+        zf = self._absorbing(f_n)
         a, b, f, e = x[:, 0], x[:, 1], x[:, 2], x[:, 3]
         K, G, H, s0 = self.K, self.G, self.H, self.s0
         sm = sm_t - K * a
@@ -187,7 +271,7 @@ class GTN:
         R = np.empty((len(a), 4))
         R[:, 0] = np.where(hyd, b, np.where(zf, a, s0 * (a * d["q"] - b * d["m"])))
         R[:, 1] = d["phi"]
-        R[:, 2] = np.where(zf, f, f - f_n - (1.0 - f) * a)
+        R[:, 2] = np.where(zf, f, f - f_n - (1.0 - f) * a - self.nucleated(e, e_n))
         R[:, 3] = ((1.0 - f) * sf * (e - e_n) - sm * a - q * b) / s0
         if not jac:
             return R, None, None
@@ -202,6 +286,8 @@ class GTN:
         J[:, 1, 3] = H * d["s"]
         J[:, 2, 0] = np.where(zf, 0.0, -(1.0 - f))
         J[:, 2, 2] = np.where(zf, 1.0, 1.0 + a)
+        if self.nucleation is not None:
+            J[:, 2, 3] = np.where(zf, 0.0, -self._nucleation_rate(e))
         J[:, 3, 0] = (-sm + K * a) / s0
         J[:, 3, 1] = (-q + 3.0 * G * b) / s0
         J[:, 3, 2] = -sf * (e - e_n) / s0
@@ -222,7 +308,8 @@ class GTN:
     def _solve4(self, sm_t: np.ndarray, q_t: np.ndarray, f_n: np.ndarray, e_n: np.ndarray, hyd: np.ndarray
                ) -> tuple[np.ndarray, np.ndarray]:
         n = len(sm_t)
-        x = np.column_stack([np.zeros(n), np.zeros(n), np.where(f_n < _F_MIN, 0.0, f_n), e_n])
+        zf = self._absorbing(f_n)
+        x = np.column_stack([np.zeros(n), np.zeros(n), np.where(zf, 0.0, f_n), e_n])
         its = np.zeros(n)
         with np.errstate(over="ignore", invalid="ignore"):
             for k in range(self.local_max_iter + 1):
@@ -240,7 +327,7 @@ class GTN:
                 assert J is not None
                 A = np.flatnonzero(act)
                 dx = -np.linalg.solve(J[A], R[A][:, :, None])[:, :, 0]
-                zA = f_n[A] < _F_MIN
+                zA = zf[A]
                 dx[zA, 0] = 0.0                                  # absorbing zero porosity: exactly 0, no
                 dx[zA, 2] = 0.0                                  # roundoff from the elimination
                 t: np.ndarray = np.ones(len(A))
@@ -452,6 +539,8 @@ class GTN:
                 x, its[P] = self._solve4(*args)
                 fallback = np.zeros(len(P))
             except ReturnMappingFailure:
+                if self.nucleation is not None:                     # the fallback eliminates the growth law
+                    raise                                           # without the nucleation term (module notes)
                 y, its[P] = self._solve(*args)
                 aP = self._system(y, *args, jac=False)[1]
                 x = np.column_stack([aP, y[:, 0], self._porosity(y[:, 1], f_n[P] < _F_MIN), y[:, 2]])
@@ -463,7 +552,7 @@ class GTN:
                 _, J, D = self._system4(x, *args)
                 assert J is not None and D is not None
                 c = -np.linalg.solve(J, D)                                               # (p, 4, 2)
-                c[f_n[P] < _F_MIN, 0] = 0.0
+                c[self._absorbing(f_n[P]), 0] = 0.0
                 NP = N[P]
                 qP = q_t[P] - 3.0 * G * b[P]
                 outer = lambda A, B: np.einsum("nij,nkl->nijkl", A, B)                  # noqa: E731
