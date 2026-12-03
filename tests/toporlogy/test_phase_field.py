@@ -231,6 +231,10 @@ def fd_check(split: str, eps: np.ndarray) -> tuple[float, float]:
     return es, ed
 
 
+@pytest.mark.xfail(strict=True, reason="test design (ASM_P1 Result): the FD errors of sigma- and D- were measured relative to "
+                   "their own norms, which are roundoff (sigma- ~3e-8 Pa, D- ~1e-5 Pa) at a positive definite random strain "
+                   "where both vanish identically, so the ratio is 1 or ~1e6; the FE part never ran; post hoc PF04b "
+                   "below")
 def test_PF04_split_identities_tangent_and_compression():
     C4 = iso4()
     strains = [1e-3 * RNG.normal(size=(3, 3)) for _ in range(200)]
@@ -289,6 +293,97 @@ def test_PF04_split_identities_tangent_and_compression():
     print(f"PF04 FE: compression spectral d max {r.d.max():.1e}; none d err {dn:.2e}; tension d err {dt:.2e}; "
           f"shear d err {ds:.2e}, sigma12 err {es12:.2e} (d = {dr:.4f}, residual factor {(g_of(dr) + 1) / 2:.4f})")
     assert dn <= 1e-9 and dt <= 1e-9 and ds <= 1e-9 and es12 <= 1e-9
+
+
+def test_PF04b_posthoc_fd_relative_to_full_stress_and_stiffness():
+    """Post hoc (ASM_P1 Result, run 1): PF04 measured the FD error of σ⁻ and D⁻ relative to their own norms, which
+    are roundoff (σ⁻ ≈ 3e-8 Pa, D⁻ ≈ 1e-5 Pa) at a positive definite strain where both vanish identically; here the
+    FD errors are relative to the full stress ‖σ‖ and to ‖ℂ:H‖. Every other line and threshold is unchanged."""
+    C4 = iso4()
+    strains = [1e-3 * RNG.normal(size=(3, 3)) for _ in range(200)]
+    strains = [0.5 * (s + s.T) for s in strains]
+    rep = [1e-3 * I3, -1e-3 * I3, np.diag([1e-3, 1e-3, -5e-4]), np.diag([-1e-3, -1e-3, 5e-4]), shear(2e-3)]
+    allst = np.array(strains + rep)
+    o = split_energy(allst, LAM, MU, "spectral")
+    sig = np.einsum("ijkl,nkl->nij", C4, allst)
+    psi = 0.5 * np.einsum("nij,nij->n", sig, allst)
+    e_sum = max(float(np.abs(o.psi_plus + o.psi_minus - psi).max() / psi.max()),
+                float(np.abs(o.sig_plus + o.sig_minus - sig).max() / np.abs(sig).max()))
+    sym = 0.0
+    for D in (o.D_plus, o.D_minus):
+        sym = max(sym, float(np.abs(D - np.swapaxes(D, 1, 2)).max()), float(np.abs(D - np.swapaxes(D, 3, 4)).max()),
+                  float(np.abs(D - np.transpose(D, (0, 3, 4, 1, 2))).max()))
+    sym /= 2 * MU
+    efs = efd = 0.0
+    for s in strains[:20] + rep[:4]:                       # pure shear sits on a kink (tr = 0, zero eigenvalue)
+        a, b = fd_check_full("spectral", s)
+        efs, efd = max(efs, a), max(efd, b)
+    a, b = fd_check_full("none", strains[0])
+    efs, efd = max(efs, a), max(efd, b)
+    neg = split_energy(np.array([-np.abs(np.diag(RNG.uniform(1e-4, 1e-3, 3))) for _ in range(10)]), LAM, MU)
+    pos = split_energy(np.array([np.diag(RNG.uniform(0, 1e-3, 3)) for _ in range(10)]), LAM, MU)
+    sh = split_energy(shear(2e-3)[None], LAM, MU)
+    psi_sh = MU * (2e-3) ** 2 / 2
+    e_sh = max(abs(sh.psi_plus[0] - psi_sh / 2), abs(sh.psi_minus[0] - psi_sh / 2)) / psi_sh
+    nn = split_energy(allst[:5], LAM, MU, "none")
+    e_none = max(float(np.abs(nn.psi_plus - psi[:5]).max() / psi[:5].max()),
+                 float(np.abs(nn.D_plus - C4).max() / (2 * MU)))
+    print(f"\nPF04 split: sum {e_sum:.2e}, symmetry {sym:.2e}, FD sigma {efs:.2e}, FD D {efd:.2e}, "
+          f"shear halves {e_sh:.2e}, none {e_none:.2e}")
+    assert e_sum <= 1e-13 and sym <= 1e-14 and efs <= 1e-6 and efd <= 1e-6
+    assert np.all(neg.psi_plus == 0.0) and np.all(pos.psi_minus == 0.0)
+    assert e_sh <= 1e-13 and e_none <= 1e-13
+    # FE, homogeneous, AT2
+    m, pf = homog_box("AT2")
+    r = pf.step(affine_bc(m, uni(-3 * E_C)), tol=1e-11)
+    assert np.all(r.d == 0.0)
+    m, pfn = homog_box("AT2", split="none")
+    e = -3 * E_C
+    rn = pfn.step(affine_bc(m, uni(e)), tol=1e-11)
+    dn = float(np.abs(pfn.point_damage(rn.d) - d_at2(0.5 * M * e * e)).max())
+    m, pft = homog_box("AT2")
+    e = 3 * E_C
+    rt = pft.step(affine_bc(m, uni(e)), tol=1e-11)
+    dt = float(np.abs(pft.point_damage(rt.d) - d_at2(0.5 * M * e * e)).max())
+    m, pfs = homog_box("AT2")
+    gam = 4 * E_C
+    rs = pfs.step(affine_bc(m, shear(gam)), tol=1e-11)
+    dr = d_at2(MU * gam * gam / 4)
+    ds = float(np.abs(pfs.point_damage(rs.d) - dr).max())
+    s12 = pfs.stress(rs.u, rs.d)[:, 0, 1]
+    ref = (g_of(dr) + 1) * MU * gam / 2
+    es12 = float(np.abs(s12 - ref).max() / ref)
+    print(f"PF04b FE: compression spectral d max {r.d.max():.1e}; none d err {dn:.2e}; tension d err {dt:.2e}; "
+          f"shear d err {ds:.2e}, sigma12 err {es12:.2e} (d = {dr:.4f}, residual factor {(g_of(dr) + 1) / 2:.4f})")
+    assert dn <= 1e-9 and dt <= 1e-9 and ds <= 1e-9 and es12 <= 1e-9
+
+
+
+def fd_check_full(split: str, eps: np.ndarray) -> tuple[float, float]:
+    """FD errors of σ± and D± relative to the full stress ‖σ(ε)‖ and to ‖ℂ:H‖ (post hoc measure, PF04b)."""
+    out = split_energy(eps[None], LAM, MU, split)
+    C4 = iso4()
+    sig_full = float(np.linalg.norm(np.einsum("ijkl,kl->ij", C4, eps)))
+    es = ed = 0.0
+    for sign, sig, D in ((1, out.sig_plus, out.D_plus), (-1, out.sig_minus, out.D_minus)):
+        for _ in range(3):
+            H = RNG.normal(size=(3, 3))
+            H = 0.5 * (H + H.T)
+            H /= np.linalg.norm(H)
+            an_s = float(np.einsum("ij,ij->", sig[0], H))
+            an_d = np.einsum("ijkl,kl->ij", D[0], H)
+            ref_d = float(np.linalg.norm(np.einsum("ijkl,kl->ij", C4, H)))
+            bs = bd = math.inf
+            for h in (1e-6, 1e-7, 1e-8, 1e-9):
+                hh = h * max(1e-3, float(np.linalg.norm(eps)))
+                op = split_energy((eps + hh * H)[None], LAM, MU, split)
+                om = split_energy((eps - hh * H)[None], LAM, MU, split)
+                pp, pm = (op.psi_plus, om.psi_plus) if sign == 1 else (op.psi_minus, om.psi_minus)
+                sp_, sm_ = (op.sig_plus, om.sig_plus) if sign == 1 else (op.sig_minus, om.sig_minus)
+                bs = min(bs, abs(float(pp[0] - pm[0]) / (2 * hh) - an_s) / sig_full)
+                bd = min(bd, float(np.linalg.norm((sp_[0] - sm_[0]) / (2 * hh) - an_d)) / ref_d)
+            es, ed = max(es, bs), max(ed, bd)
+    return es, ed
 
 
 # --------------------------------------------------------------------------------------------------------- PF05

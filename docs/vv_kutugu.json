@@ -1176,6 +1176,16 @@
    "nodeid": "tests/toporlogy/test_fea_finite_history.py::test_A03_homogeneous_uniaxial_vs_material_point",
    "reason": "the Mooney-Rivlin part steps lambda by 0.05 on 0.5 m elements; HistoryProblem.step's first iterate (previous interior nodes, new end displacement) inverts an element of the nearly incompressible law (kappa/mu0 = 71) at lambda = 1.1 and the step is rejected by design (the caller retries with a smaller step), which the test did not do; the MR material-point oracle also passed an invalid brentq rtol (4e-16 < 4 eps), never reached in the run",
    "resolution": "post hoc test_A03b_posthoc_homogeneous_uniaxial_mr_fifty_steps: F1 part unchanged, MR with 50 equal steps to lambda = 1.5, oracle rtol 1e-15; thresholds unchanged; MR worst 2.7e-12 rel"
+  },
+  {
+   "kind": "pre-registered check failed (test design)",
+   "model_backend": "core.phase_field.split_energy + fem.mesh.phase_field.PhaseFieldProblem (CPU)",
+   "risk": "low",
+   "record": "docs/foundations/prereg/ASM_P1_phase_field.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_phase_field.py::test_PF04_split_identities_tangent_and_compression",
+   "reason": "the finite-difference errors of sigma- and D- were measured relative to their own norms; at a positive definite random strain both vanish identically and the analytic values are roundoff (sigma- ~3e-8 Pa against sigma ~3e8 Pa, D- ~1e-5 Pa against 2 mu ~1.6e11 Pa), so the ratio is 1 or ~1e6; the identities, symmetry and remaining checks were fine, and the FE part never ran",
+   "resolution": "post hoc test_PF04b_posthoc_fd_relative_to_full_stress_and_stiffness: FD errors relative to the full stress norm and to |C:H|; every other line and threshold unchanged (FE part included)"
   }
  ],
  "skips": [

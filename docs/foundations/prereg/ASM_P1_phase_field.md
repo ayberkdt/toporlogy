@@ -52,3 +52,41 @@ Run: `python -m pytest tests/toporlogy/test_phase_field.py -q -s -p no:randomly 
 `docs/olcumler/asm_p1_ilk_kosu.txt`. Not claimed: P07–P10 structural benchmarks (SENT, SENS, 3-D crack), mesh and ℓ
 sensitivity of structural problems, monolithic Newton, path following and snap-back, adaptive stepping, the
 history-field split, volumetric–deviatoric split, ductile/thermal/anisotropic extensions (P3), Griffith convergence.
+
+## Result (written after the runs, 2026-12-03)
+
+Preregistration commit `3d4791a`. Before that commit two sentences of this record were made precise (the PF01 AT1
+step load is "a few per cent" of the critical density; pure shear is excluded from the PF04 FD set because it sits on
+a kink of σ±: tr ε = 0 and a zero eigenvalue).
+
+**Run 1** (`docs/olcumler/asm_p1_ilk_kosu.txt`): 6 passed, 1 failed. PF04 failed in its FD part (σ 1.0, D 4.9e5)
+while the identities (3.1e-16) and symmetry (1.9e-16) held. The failing strain is positive definite, where σ⁻ and
+D⁻ vanish identically; their analytic values are roundoff (σ⁻ ≈ 3e-8 Pa against σ ≈ 3e8 Pa, D⁻ ≈ 1e-5 Pa against
+2μ ≈ 1.6e11 Pa), and the test divided the FD error by these norms. **Test design error**, not an implementation
+defect: PF04 is a strict xfail (ledger entry) and its FE part never ran. Post hoc
+`test_PF04b_posthoc_fd_relative_to_full_stress_and_stiffness` measures the FD errors relative to ‖σ‖ and ‖ℂ:H‖ and
+runs every other PF04 line unchanged (its log line for the split is still labelled "PF04 split", the second one).
+
+**Run 2** (`docs/olcumler/asm_p1_kosu2.txt`): 7 passed, 1 xfailed (PF04). No production change after the
+preregistration commit, no threshold changed.
+
+| ID | Measured (run 2; PF01–PF03, PF05–PF07 identical to run 1) | Threshold |
+|---|---|---|
+| PF01 | K vs `ElasticProblem` Q4 2.3e-16, H8 1.3e-16; u vs elastic 2.5e-16, 4.2e-16; AT1 step (ψ⁺ ≤ 4.9 % / 2.6 % of critical) d = 0 bitwise, u 2.5e-16, 4.2e-16 | 1e-12; 1e-10; bitwise, 1e-10 |
+| PF02 | e_E = 4.08e-2, 1.04e-2, 2.60e-3, 6.51e-4 (h/ℓ = 1 … 1/8), orders 1.994, 1.999; Γ_h ≥ Γ; nodal 1.7e-2, 3.9e-3, 9.6e-4, 2.4e-4 | ≤ 2e-2 at 1/4, 1/8; [1.8, 2.2]; ≤ 5e-3 |
+| PF03 | AT1 e_E = 3.125e-2, 7.81e-3, 1.95e-3, 4.88e-4 (= (h/ℓ)²/32), order 2.000; nodal ≤ 3.3e-16 (nodally exact); d = 0 beyond 2ℓ + 2h; homogeneous: AT1 d = 0 bitwise below e_c (e_c = 1.8925e-4), worst d 1.3e-12, σ₁₁ 1.4e-11 (AT1 and AT2) | as stated; 1e-9; 1e-9 |
+| PF04 (xfail) / PF04b | split sum 3.7e-16, symmetry 1.9e-16, FD σ 2.6e-10, FD D 8.1e-10 (relative to ‖σ‖, ‖ℂ:H‖), ψ⁺ = 0 / ψ⁻ = 0 exact, shear halves 0, "none" 4.4e-17; FE: compression d = 0 bitwise (spectral), "none" d 3.3e-16, tension 4.4e-16, shear d 2.8e-16 and σ₁₂ 5.7e-16 (d = 0.4615, residual shear factor (g + 1)/2 = 0.645) | 1e-13; 1e-14; 1e-6; 1e-6; exact; 1e-13; bitwise, 1e-9 |
+| PF05 | homogeneous: unload/reload bitwise, d 1.4e-15, KKT 2.5e-16, negative control 7.7e-13; 2-D: min increment 0 (irreversible), −0.815 (negative control), energy increase within a step ≤ 2.4e-16 \|Π\|, KKT 1.0e-10, staggered iterations 8, 20, 150, 62, 1, 1, 1, 40, d_max = 1 | as stated |
+| PF06 | worst over Q4, T3, H8, T4 × AT1/AT2 × spectral/none: r_u 1.7e-11, r_d 7.7e-12, K_uu 9.3e-11, K_ud 6.6e-11, K_udᵀ 1.3e-10, K_dd 2.4e-11; symmetry 1.0e-16 | 1e-6; 1e-14 |
+| PF07 | rejected step leaves u, d, committed damage bitwise; retried path bitwise equal to a fresh problem; refusals raised | bitwise; raises |
+
+Reading. The phase-field energy, residuals and tangent blocks are consistent derivatives of one potential on four
+element types; with d = 0 the displacement problem is the linear elastic FE problem to roundoff. The AT2 and AT1
+profiles converge at second order in h/ℓ to the closed forms (the AT1 obstacle solution is nodally exact here), the
+fracture energy is within 0.3 % (AT2) and 0.2 % (AT1) of Gc at h/ℓ = 1/4, the AT1 initiation threshold and the AT2
+gradual damage match the homogeneous closed forms, the spectral split keeps compression undamaged and a fully
+damaged point keeps half its shear stiffness (documented), and irreversibility is enforced as a bound with KKT
+residuals at the solver tolerance, with alternating minimisation decreasing the energy at every half-step. Level:
+L1 (material point, 1-D profiles, homogeneous FE and a small 2-D path). Not shown: P07–P10 structural benchmarks,
+h/ℓ and ℓ sensitivity of structural problems, monolithic Newton, path following, adaptive steps, P3 extensions.
+V: none.

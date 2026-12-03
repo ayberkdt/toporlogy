@@ -4,11 +4,11 @@ Kaynak: `tests/toporlogy/_vv_layers.py` (dosya → katman sınıflaması elle, d
 
 | Katman | core | geometry | boundary | design | fem | solvers | optimization | optimizers | configuration | execution | post | references |
 |:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| U unit / property | 52/782 | 3/30 | 1/11 | 14/175 | 27/351 | 7/102 | 29/402 | 7/110 | 12/147 | 4/34 | 6/76 | — |
-| MP material point | 50/686 | — | — | 10/150 | 28/299 | 2/44 | 22/251 | 7/115 | 8/109 | 1/13 | 4/55 | — |
-| EL element patch / quadrature | 16/202 | — | — | 3/32 | 23/303 | 3/53 | 6/74 | 3/36 | 3/40 | 2/23 | 3/40 | — |
-| AS assembly / BC / reactions | 19/258 | 1/23 | 7/77 | 2/59 | 24/301 | 7/98 | 4/90 | 2/59 | 3/49 | — | 1/20 | — |
-| AN analytical / MMS | 64/889 | — | 1/11 | 10/155 | 65/750 | 12/177 | 39/484 | 9/143 | 14/186 | 3/36 | 3/44 | — |
+| U unit / property | 53/790 | 3/30 | 1/11 | 14/175 | 28/359 | 7/102 | 29/402 | 7/110 | 12/147 | 4/34 | 6/76 | — |
+| MP material point | 51/694 | — | — | 10/150 | 29/307 | 2/44 | 22/251 | 7/115 | 8/109 | 1/13 | 4/55 | — |
+| EL element patch / quadrature | 17/210 | — | — | 3/32 | 24/311 | 3/53 | 6/74 | 3/36 | 3/40 | 2/23 | 3/40 | — |
+| AS assembly / BC / reactions | 20/266 | 1/23 | 7/77 | 2/59 | 25/309 | 7/98 | 4/90 | 2/59 | 3/49 | — | 1/20 | — |
+| AN analytical / MMS | 65/897 | — | 1/11 | 10/155 | 66/758 | 12/177 | 39/484 | 9/143 | 14/186 | 3/36 | 3/44 | — |
 | IS independent solver / implementation | 38/464 | — | 1/14 | 5/104 | 40/507 | 11/185 | 14/174 | 4/86 | 7/107 | 2/23 | 2/32 | — |
 | OG optimization / KKT / gradient | 36/389 | — | 4/40 | 21/241 | 54/527 | 7/98 | 66/639 | 28/319 | 32/341 | 10/106 | 3/54 | — |
 | E2E end-to-end geometry | 4/56 | 5/39 | — | 2/13 | 7/85 | — | 12/108 | 1/21 | 6/59 | 2/23 | 12/99 | — |
@@ -175,6 +175,7 @@ Katman sınıflaması (dosya → katmanlar):
 - `test_pde_filter.py`: U, OG
 - `test_periodic_filter.py`: U, OG
 - `test_phase_angle.py`: OG, IC
+- `test_phase_field.py`: U, MP, EL, AS, AN
 - `test_plastic_sensitivity.py`: MP, OG, IC
 - `test_plate.py`: U, AN, OG
 - `test_poisson_convention.py`: U, AN, OG, IC
