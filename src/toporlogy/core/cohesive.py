@@ -97,6 +97,22 @@ class CohesiveLaw:
         """BK G_c(B), B = G_shear/(G_I + G_shear) ∈ [0, 1]."""
         return self.GIc + (self.GIIc - self.GIc) * np.asarray(B, float) ** self.eta
 
+    def cumulative_dissipation(self, state: dict[str, np.ndarray]) -> np.ndarray:
+        """Total dissipated energy per area (n,) [J/m²] of a state, exact for the frozen (λ₀, λ_f) since d depends on
+        κ only: D(κ) = ∫ Y dd = ½Kλ₀λ_f (min(κ, κ_c) − λ₀)/(λ_f − λ₀), κ_c where d reaches the cap (= λ_f, D = G_c, for
+        k = 0); 0 before onset. The per-step ``dissipation`` of :meth:`update` is the backward-Euler Y(δ_{n+1})Δd (first
+        order in the step) and its sum differs from this on coarse steps (added after ASM Z3 run 1)."""
+        l0 = np.asarray(state["lambda0"], float)
+        lf = np.asarray(state["lambdaf"], float)
+        kap = np.asarray(state["kappa"], float)
+        out = np.zeros_like(kap)
+        on = l0 > 0.0
+        if on.any():
+            cap = 1.0 - self.k
+            kc = l0[on] * lf[on] / (lf[on] - cap * (lf[on] - l0[on]))
+            out[on] = 0.5 * self.K * l0[on] * lf[on] * (np.minimum(kap[on], kc) - l0[on]) / (lf[on] - l0[on])
+        return out
+
     def onset_separation(self, c: np.ndarray) -> np.ndarray:
         """λ₀ along unit directions c (n, 3) with c_n ≥ 0 (quadratic nominal-traction initiation)."""
         q = (c[:, 0] / self.N) ** 2 + (c[:, 1] / self.S) ** 2 + (c[:, 2] / self.T) ** 2

@@ -5,11 +5,17 @@ Specimen (2-D, plane strain or plane stress as the caller builds the Voigt D): t
 on [0, L] × [0, 2h], width b (the 2-D thickness). The interface is the plane y = h; the precrack 0 ≤ x < a₀ keeps its
 duplicated nodes but has no interface faces (free crack faces, no contact). Load line x = 0: the opening Δ is
 prescribed as u_y = +Δ/2 at the node (0, 3h/2) of the upper arm and u_y = −Δ/2 at (0, h/2) of the lower arm, with
-u_x = 0 at the lower node to remove the rigid translation; the load P is the reaction at the upper node.
+u_x = 0 at the lower node (rigid translation) and u_y = 0 at the lower-side node (L, h) of the far end (rigid
+rotation: both load nodes lie on x = 0, so they do not fix it; ASM Z3 run 1 defect). The far support lies on the
+symmetry plane, where the mode I solution has u_y = 0, so its reaction vanishes up to roundoff and is recorded. The
+load P is the reaction at the upper node.
 
 Control. :func:`opening_control` prescribes a monotone or general opening history and halves a step that raises
 :class:`toporlogy.fem.mesh.history.StepRejected` (the problem state is unchanged after a rejection), at most
-``max_cuts`` times per requested opening; every accepted step is recorded with its cuts. There is no arc length:
+``max_cuts`` times per requested opening (halving depth: the substep never falls below the requested increment /
+2^max_cuts; once halved, the substep size is kept to the end of that increment; ASM Z3 run 1 defect: the first version
+counted every rejection, including those after successful substeps, and gave up while making progress); every
+accepted step is recorded and the number of rejections per requested opening is kept. There is no arc length:
 a DCB with a crack long enough for stable growth does not snap back under opening control; a snap-back would show as
 a failure to converge after the cuts and is reported, not hidden.
 
@@ -41,6 +47,9 @@ __all__ = ["DCB", "DCBModel", "DCBPath", "beam_theory_compliance", "dcb_model", 
            "opening_control"]
 
 
+FACTORS = np.array([0.5, -0.5, 0.0, 0.0])                               # multipliers of Δ on the prescribed DOFs
+
+
 @dataclass(frozen=True)
 class DCB:
     """DCB geometry in m: arm length ``length`` (L), arm thickness ``arm`` (h), precrack ``a0``, width ``width``
@@ -55,7 +64,8 @@ class DCB:
 @dataclass
 class DCBModel:
     """A meshed DCB: split mesh, interface (faces with x ≥ crack), cohesive problem, prescribed DOFs
-    [upper u_y, lower u_y, lower u_x] and their multipliers of Δ [½, −½, 0], interface point x (nf·nq,)."""
+    [upper u_y, lower u_y, lower u_x, far-end u_y] and their multipliers of Δ [½, −½, 0, 0], interface point x
+    (nf·nq,)."""
 
     spec: DCB
     crack: float
@@ -98,7 +108,11 @@ def _load_dofs(sm: SplitMesh, spec: DCB, tol: float) -> np.ndarray:
             raise ValueError(f"DCB: no unique mesh node at the load point (0, {y}); use an even node count per arm")
         out.append(int(hit[0]))
     up, lo = out
-    return np.array([2 * up + 1, 2 * lo + 1, 2 * lo], np.int64)
+    minus = np.unique(sm.minus_faces)
+    far = minus[np.abs(P[minus, 0] - spec.length) <= tol * spec.length]
+    if len(far) != 1:
+        raise ValueError("DCB: no unique lower-side interface node at the far end (L, h)")
+    return np.array([2 * up + 1, 2 * lo + 1, 2 * lo, 2 * int(far[0]) + 1], np.int64)
 
 
 def dcb_model(spec: DCB, D: np.ndarray, law: CohesiveLaw, nx: int, ny_arm: int, element: str = "Q9",
@@ -111,16 +125,17 @@ def dcb_model(spec: DCB, D: np.ndarray, law: CohesiveLaw, nx: int, ny_arm: int, 
     it = InterfaceElements(sm.mesh, sm.minus_faces[keep], sm.plus_faces[keep], sm.minus_centroids[keep],
                            sm.plus_centroids[keep], thickness=spec.width)
     cp = CohesiveProblem(sm.mesh, D, it, law, thickness=spec.width)
-    return DCBModel(spec, a, sm, it, cp, _load_dofs(sm, spec, tol), np.array([0.5, -0.5, 0.0]),
+    return DCBModel(spec, a, sm, it, cp, _load_dofs(sm, spec, tol), FACTORS.copy(),
                     it.x[..., 0].reshape(-1).copy())
 
 
 @dataclass
 class DCBPath:
     """Accepted steps of an opening history (module notes): opening Δ, load P (upper reaction), cumulative external
-    work, bulk and interface energy, cumulative dissipation, a_sep, a_dam, separated and damaged areas, Newton
-    iterations, reactions on the prescribed DOFs; ``cuts`` per requested opening; ``rejected`` the opening at which
-    control failed (None if all were reached)."""
+    work, bulk and interface energy, cumulative dissipation (sum of the law's step increments) and the exact
+    cumulative dissipation of the committed state (``CohesiveLaw.cumulative_dissipation``), a_sep, a_dam,
+    separated and damaged areas, Newton iterations, reactions on the prescribed DOFs; ``cuts`` (rejections) per
+    requested opening; ``rejected`` the opening at which control failed (None if all were reached)."""
 
     opening: list[float] = field(default_factory=list)
     load: list[float] = field(default_factory=list)
@@ -128,6 +143,7 @@ class DCBPath:
     bulk_energy: list[float] = field(default_factory=list)
     interface_energy: list[float] = field(default_factory=list)
     dissipation: list[float] = field(default_factory=list)
+    dissipation_exact: list[float] = field(default_factory=list)
     a_sep: list[float] = field(default_factory=list)
     a_dam: list[float] = field(default_factory=list)
     area_sep: list[float] = field(default_factory=list)
@@ -139,23 +155,24 @@ class DCBPath:
 
     def arrays(self) -> dict[str, np.ndarray]:
         return {k: np.asarray(getattr(self, k), float) for k in
-                ("opening", "load", "work", "bulk_energy", "interface_energy", "dissipation", "a_sep", "a_dam",
-                 "area_sep", "area_dam")}
+                ("opening", "load", "work", "bulk_energy", "interface_energy", "dissipation", "dissipation_exact",
+                 "a_sep", "a_dam", "area_sep", "area_dam")}
 
 
 def _record(path: DCBPath, model: DCBModel, r: CohesiveStep, opening: float, prev_g: np.ndarray,
             prev_r: np.ndarray) -> None:
     g = model.factors * opening
+    dA = model.interface.dA.reshape(-1)
     react = r.reactions[model.dofs]
     w0 = path.work[-1] if path.work else 0.0
     path.work.append(w0 + 0.5 * float((react + prev_r) @ (g - prev_g)))
     d0 = path.dissipation[-1] if path.dissipation else 0.0
     path.dissipation.append(d0 + r.dissipation)
+    path.dissipation_exact.append(float(model.problem.law.cumulative_dissipation(model.problem.state) @ dA))
     path.opening.append(float(opening))
     path.load.append(float(react[0]))
     path.bulk_energy.append(r.bulk_energy)
     path.interface_energy.append(r.interface_energy)
-    dA = model.interface.dA.reshape(-1)
     sep = r.damage >= 1.0
     dam = r.damage > 0.0
     a0 = model.crack
@@ -177,24 +194,24 @@ def opening_control(model: DCBModel, openings, tol: float = 1e-9, max_iter: int 
     last_react = np.asarray(path.reactions[-1], float) if path.reactions else np.zeros(len(model.dofs))
     for target in openings:
         target = float(target)
-        pending = [target]
-        cuts = 0
-        while pending:
-            g = pending[-1]
+        size = target - cur
+        depth = cuts = 0
+        while cur != target:
+            g = target if abs(target - cur) <= abs(size) * (1.0 + 1e-12) else cur + size
             try:
                 r = model.problem.step(model.prescribed(g), tol=tol, max_iter=max_iter)
             except StepRejected:
                 cuts += 1
-                if cuts > max_cuts:
+                depth += 1
+                if depth > max_cuts:
                     path.cuts.append(cuts)
                     path.rejected = target
                     return path
-                pending.append(0.5 * (cur + g))
+                size *= 0.5
                 continue
             _record(path, model, r, g, model.factors * cur, last_react)
             last_react = r.reactions[model.dofs].copy()
             cur = g
-            pending.pop()
         path.cuts.append(cuts)
     return path
 
@@ -206,7 +223,7 @@ def lefm_compliance(spec: DCB, D: np.ndarray, law: CohesiveLaw, nx: int, ny_arm:
     sm = _split(spec, nx, ny_arm, element)
     Kb = ElasticProblem(sm.mesh, D, thickness=spec.width).K
     dofs = _load_dofs(sm, spec, tol)
-    fac = np.array([0.5, -0.5, 0.0])
+    fac = FACTORS
     ndof = sm.mesh.n_nodes * 2
     fixed = np.zeros(ndof, bool)
     fixed[dofs] = True

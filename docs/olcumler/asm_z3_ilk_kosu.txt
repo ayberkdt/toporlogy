@@ -1,0 +1,102 @@
+
+DC01 Q9 translation: |sep|/max|u| 1.6e-16, |t|/(K max|u|) 1.6e-16, f rel 3.3e-16
+DC01 Q9 rotation: |sep|/max|u| 6.6e-17, |t|/(K max|u|) 6.6e-17, f rel 3.3e-16
+DC01 Q9 series patch: t_n 3.0e-15, t_s 1.7e-15, bulk 8.7e-15, top reaction 1.1e-15
+DC01 Q9 tangent vs FD 4.5e-11 (damage 0.855..0.883)
+.
+DC02 C coarse [1.31018226e-05 1.92295913e-05 3.66741817e-05 6.23687096e-05]
+DC02 C medium [1.31585442e-05 1.93027132e-05 3.67863881e-05 6.25283789e-05]
+DC02 C fine [1.31825178e-05 1.93335318e-05 3.68335165e-05 6.25953101e-05]
+DC02 |f-m|/C_f [0.00181859 0.00159405 0.0012795  0.00106927], |m-c|/C_f [0.00430279 0.00378213 0.00304631 0.00255082]
+DC02 C_f/C_SBT [1.15483763 1.13463955 1.10677634 1.08846568]
+.F
+DC04 energy balance max 1.47e-02 (W(3 mm) 6.5972e-02 J); D(3 mm) 7.9616e-03 J, G_Ic A_sep 7.8125e-04 J, G_Ic A_dam 1.6875e-02 J; bracket violations 0 low, 0 high
+FF
+================================== FAILURES ===================================
+__________________ test_DC03_load_displacement_against_lefm ___________________
+
+medium = {'C': array([8.47991406e-06, 9.52309731e-06, 1.06485167e-05, 1.18592924e-05,
+       1.31585442e-05, 1.45493921e-05, 1....74954,
+        57.92390909,  56.70097953,  55.52861734,  54.40374987,
+        53.32354842]), ...}, 'le': 0.000375, ...}
+
+    def test_DC03_load_displacement_against_lefm(medium):
+        p, a, n = medium["path"], medium["arr"], medium["n_load"]
+        cv = medium["curve"]
+        i0 = int(np.flatnonzero(np.isclose(GRID, SPEC.a0, rtol=0, atol=1e-12))[0])
+        C0 = float(medium["C"][i0])
+        e_el = abs(a["load"][0] / a["opening"][0] * C0 - 1.0)
+>       err, nwin, d_start = lefm_errors(medium)
+                             ^^^^^^^^^^^^^^^^^^^
+
+tests\toporlogy\test_dcb.py:205: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\toporlogy\test_dcb.py:80: in lefm_errors
+    return float(err.max()), int(win.sum()), d_start
+                 ^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+a = array([], dtype=float64), axis = None, out = None, keepdims = False
+initial = <no value>, where = True
+
+    def _amax(a, axis=None, out=None, keepdims=False,
+              initial=_NoValue, where=True):
+>       return umr_maximum(a, axis, None, out, keepdims, initial, where)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: zero-size array to reduction operation maximum which has no identity
+
+C:\Users\ayber\AppData\Local\Programs\Python\Python312\Lib\site-packages\numpy\_core\_methods.py:44: ValueError
+______________ test_DC04_energy_balance_and_dissipation_bracket _______________
+
+medium = {'C': array([8.47991406e-06, 9.52309731e-06, 1.06485167e-05, 1.18592924e-05,
+       1.31585442e-05, 1.45493921e-05, 1....74954,
+        57.92390909,  56.70097953,  55.52861734,  54.40374987,
+        53.32354842]), ...}, 'le': 0.000375, ...}
+
+    def test_DC04_energy_balance_and_dissipation_bracket(medium):
+        a, n = medium["arr"], medium["n_load"]
+        W = a["work"]
+        bal = np.abs(W - (a["bulk_energy"] + a["interface_energy"] + a["dissipation"])) / W[n - 1]
+        lo = G_IC * a["area_sep"] <= a["dissipation"] * (1 + 1e-9)
+        hi = a["dissipation"] <= G_IC * a["area_dam"] * (1 + 1e-6)
+        print(f"\nDC04 energy balance max {bal.max():.2e} (W(3 mm) {W[n - 1]:.4e} J); D(3 mm) {a['dissipation'][n - 1]:.4e} J,"
+              f" G_Ic A_sep {G_IC * a['area_sep'][n - 1]:.4e} J, G_Ic A_dam {G_IC * a['area_dam'][n - 1]:.4e} J; "
+              f"bracket violations {int((~lo).sum())} low, {int((~hi).sum())} high")
+>       assert bal.max() <= 1e-2
+E       assert np.float64(0.014688408937978068) <= 0.01
+E        +  where np.float64(0.014688408937978068) = <built-in method max of numpy.ndarray object at 0x0000020A6A6DDD10>()
+E        +    where <built-in method max of numpy.ndarray object at 0x0000020A6A6DDD10> = array([9.00363567e-15, 4.62760481e-15, 3.18099169e-14, 4.39088854e-14,\n       5.16715872e-06, 1.87704668e-05, 2.668729...1.45458082e-02, 1.46558844e-02, 1.46817133e-02,\n       1.46879916e-02, 1.46883788e-02, 1.46884029e-02, 1.46884089e-02]).max
+
+tests\toporlogy\test_dcb.py:232: AssertionError
+_______________ test_DC06_unload_reload_monotone_crack_refusals _______________
+
+medium = {'C': array([8.47991406e-06, 9.52309731e-06, 1.06485167e-05, 1.18592924e-05,
+       1.31585442e-05, 1.45493921e-05, 1....74954,
+        57.92390909,  56.70097953,  55.52861734,  54.40374987,
+        53.32354842]), ...}, 'le': 0.000375, ...}
+
+    def test_DC06_unload_reload_monotone_crack_refusals(medium):
+        a, n = medium["arr"], medium["n_load"]
+        p = medium["path"]
+>       assert p.rejected is None
+E       assert 0.0013800000000000002 is None
+E        +  where 0.0013800000000000002 = DCBPath(opening=[2e-05, 4e-05, 6.000000000000001e-05, 8e-05, 0.0001, 0.00012000000000000002, 0.00014000000000000001, 0..., 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11], rejected=0.0013800000000000002).rejected
+
+tests\toporlogy\test_dcb.py:264: AssertionError
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+============================= slowest 8 durations =============================
+97.67s setup    tests/toporlogy/test_dcb.py::test_DC03_load_displacement_against_lefm
+5.92s call     tests/toporlogy/test_dcb.py::test_DC02_compliance_mesh_convergence_and_beam_theory
+0.13s call     tests/toporlogy/test_dcb.py::test_DC01_q9_interface_rigid_patch_tangent
+
+(5 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ===========================
+FAILED tests/toporlogy/test_dcb.py::test_DC03_load_displacement_against_lefm
+FAILED tests/toporlogy/test_dcb.py::test_DC04_energy_balance_and_dissipation_bracket
+FAILED tests/toporlogy/test_dcb.py::test_DC06_unload_reload_monotone_crack_refusals
+3 failed, 2 passed, 1 deselected in 108.96s (0:01:48)
+exit 1

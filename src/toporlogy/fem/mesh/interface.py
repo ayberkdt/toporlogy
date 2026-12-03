@@ -259,7 +259,12 @@ class CohesiveProblem:
                 break
             assert Ki is not None
             K = (self.Kb + Ki).tocsr()
-            du = Factorization(K[free][:, free], "symmetric_indefinite").solve(-r[free])
+            try:
+                du = Factorization(K[free][:, free], "symmetric_indefinite").solve(-r[free])
+            except RuntimeError as e:                                   # exactly singular tangent (ASM Z3 run 1)
+                raise StepRejected(f"CohesiveProblem.step: singular tangent at iteration {it} ({e})") from e
+            if not np.all(np.isfinite(du)):
+                raise StepRejected(f"CohesiveProblem.step: non-finite Newton update at iteration {it}")
             u = u.copy()
             u[free] += du
         raise StepRejected(f"CohesiveProblem.step: no convergence in {max_iter} Newton iterations")
