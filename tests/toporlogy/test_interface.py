@@ -68,6 +68,9 @@ def iface(sm, mesh, thickness: float = 1.0, **kw) -> InterfaceElements:
 
 
 # --------------------------------------------------------------------------------------------------------- ZI01
+@pytest.mark.xfail(strict=True, reason="test design (ASM_Z2 Result): exact zero separations were demanded from the "
+                   "preregistered operator delta = B u_e, a floating sum of +N R u and -N R u terms that leaves roundoff "
+                   "(5.3e-23 m at |u| = 2e-6 m, relative 3e-17); the residual check passed; post hoc ZI01b below")
 def test_ZI01_rigid_motions():
     print()
     for name, (sm, mesh) in (("Q4", split2d(amp=0.05 * MM, seed=1)), ("H8", split3d(amp=0.05 * MM, seed=2)),
@@ -88,6 +91,34 @@ def test_ZI01_rigid_motions():
             print(f"ZI01 {name}: max |sep| {np.abs(sep).max():.1e}, max |t| {np.abs(upd.traction).max():.1e}, "
                   f"f rel {rel:.1e}")
             assert np.all(sep == 0.0) and np.all(upd.traction == 0.0) and rel <= 1e-12
+
+
+def test_ZI01b_posthoc_rigid_motions_roundoff_bound():
+    """Post hoc (ASM_Z2 Result): ZI01 with the exact zeros replaced by a roundoff bound, |delta| <= 1e-14 max|u| and
+    |t| <= K 1e-14 max|u|; residual threshold unchanged (1e-12)."""
+    print()
+    for name, (sm, mesh) in (("Q4", split2d(amp=0.05 * MM, seed=1)), ("H8", split3d(amp=0.05 * MM, seed=2)),
+                             ("T4", split3d("T4", amp=0.05 * MM, seed=3))):
+        dim = mesh.dim
+        it = iface(sm, mesh)
+        lw = law()
+        cp = CohesiveProblem(mesh, D_voigt(dim), it, lw)
+        X = mesh.points
+        W = np.zeros((dim, dim))
+        W[0, 1], W[1, 0] = 1e-4, -1e-4
+        Kmax = float(abs(cp.Kb).max())
+        for kind, u_field in (("translation", np.tile(1e-6 * np.arange(1, dim + 1), (mesh.n_nodes, 1))),
+                              ("rotation", X @ W.T)):
+            u = u_field.reshape(-1)
+            umax = float(np.abs(u).max())
+            sep = it.separations(u)
+            f = cp.residual(u)
+            _, _, upd = it.assemble(cp.law, u, cp.state)
+            rel = float(np.abs(f).max()) / (Kmax * umax)
+            s_rel = float(np.abs(sep).max()) / umax
+            t_rel = float(np.abs(upd.traction).max()) / (lw.K * umax)
+            print(f"ZI01b {name} {kind}: max |sep|/max|u| {s_rel:.1e}, max |t|/(K max|u|) {t_rel:.1e}, f rel {rel:.1e}")
+            assert s_rel <= 1e-14 and t_rel <= 1e-14 and rel <= 1e-12
 
 
 # --------------------------------------------------------------------------------------------------------- ZI02
@@ -328,6 +359,10 @@ def test_ZI05_penalty_convergence_and_negative_controls():
 
 
 # --------------------------------------------------------------------------------------------------------- ZI06
+@pytest.mark.xfail(strict=True, reason="test design (ASM_Z2 Result): the 'softening' load (top u_y = 2e-7 m) puts a "
+                   "bulk stress of about 15 MPa and an interface separation below delta_0 = 3e-8 m (the bulk takes most of "
+                   "the displacement), so no point is damaged and the test stops before the FD, rollback and refusal "
+                   "checks; post hoc ZI06b below")
 def test_ZI06_tangent_fd_rollback_refusals():
     print()
     lw = law()
@@ -371,6 +406,63 @@ def test_ZI06_tangent_fd_rollback_refusals():
             cp.step((dofs[o], vals(5e-6)), tol=1e-12, max_iter=1)
         assert np.array_equal(cp.u, snap_u) and all(np.array_equal(cp.state[k], snap_s[k]) for k in snap_s)
         print(f"ZI06 {name}: tangent vs FD {worst:.1e}; rollback bitwise")
+        assert worst <= 1e-6
+    sm, mesh = split3d()
+    it = iface(sm, mesh)
+    with pytest.raises(ValueError):
+        CohesiveProblem(mesh, D_voigt(3), it, law(tear_strength=40e6))
+    with pytest.raises(ValueError):
+        InterfaceElements(mesh, sm.minus_faces, sm.minus_faces, sm.minus_centroids)
+    with pytest.raises(ValueError):
+        InterfaceElements(mesh, sm.minus_faces[:-1], sm.plus_faces, sm.minus_centroids)
+
+
+def test_ZI06b_posthoc_tangent_fd_rollback_refusals_in_softening():
+    """Post hoc (ASM_Z2 Result): ZI06 loaded into softening (top u_y 3e-8, 3e-7, 6e-7 m; the bulk alone needs about
+    3.9e-7 m for 30 MPa); every check and threshold unchanged."""
+    print()
+    lw = law()
+    for name, (sm, mesh) in (("Q4", split2d(amp=0.05 * MM, seed=6)), ("H8", split3d(amp=0.05 * MM, seed=7))):
+        dim = mesh.dim
+        it = iface(sm, mesh)
+        cp = CohesiveProblem(mesh, D_voigt(dim), it, lw)
+        P = mesh.points
+        ax = dim - 1 if dim == 3 else 1
+        bot = np.flatnonzero(np.isclose(P[:, ax], 0.0))
+        top = np.flatnonzero(np.isclose(P[:, ax], MM))
+        dofs = np.concatenate([(bot[:, None] * dim + np.arange(dim)).ravel(), (top[:, None] * dim + np.arange(dim)).ravel()])
+        o = np.argsort(dofs)
+
+        def vals(lam: float) -> np.ndarray:
+            vt = np.zeros((len(top), dim))
+            vt[:, 0], vt[:, ax] = 0.4 * lam, lam
+            return np.concatenate([np.zeros(len(bot) * dim), vt.ravel()])[o]
+        for lam in (3e-8, 3e-7, 6e-7):
+            r = cp.step((dofs[o], vals(lam)), tol=1e-12)
+        print(f"ZI06b {name}: damage at the FD state {r.damage.min():.3f}..{r.damage.max():.3f}")
+        assert r.damage.max() > 0.0
+        u_tr = 1.5 * r.u
+        Kt = cp.tangent(u_tr)
+        fx = np.zeros(cp.ndof, bool)
+        fx[dofs] = True
+        fr = np.flatnonzero(~fx)
+        worst = 0.0
+        for _ in range(4):
+            v = np.zeros(cp.ndof)
+            v[fr] = RNG.normal(size=len(fr))
+            v /= np.linalg.norm(v)
+            an = (Kt @ v)[fr]
+            best = math.inf
+            for h in (1e-3, 1e-4, 1e-5, 1e-6):
+                hh = h * float(np.abs(u_tr).max())
+                fd = (cp.residual(u_tr + hh * v) - cp.residual(u_tr - hh * v))[fr] / (2 * hh)
+                best = min(best, float(np.linalg.norm(fd - an) / np.linalg.norm(an)))
+            worst = max(worst, best)
+        snap_u, snap_s = cp.u.copy(), {k: v.copy() for k, v in cp.state.items()}
+        with pytest.raises(StepRejected):
+            cp.step((dofs[o], vals(5e-6)), tol=1e-12, max_iter=1)
+        assert np.array_equal(cp.u, snap_u) and all(np.array_equal(cp.state[k], snap_s[k]) for k in snap_s)
+        print(f"ZI06b {name}: tangent vs FD {worst:.1e}; rollback bitwise")
         assert worst <= 1e-6
     sm, mesh = split3d()
     it = iface(sm, mesh)

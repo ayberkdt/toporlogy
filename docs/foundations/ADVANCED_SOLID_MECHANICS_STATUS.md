@@ -40,8 +40,8 @@ reading `core/constitutive.py`, `core/viscoplastic.py`, `optimization/laminate_f
 | K1a Hashin 3-D | ABSENT at `e5daa52`; BLOCKED in this program: no source with the 3-D equations was read (NASA/TM-2005-213530 Table 1, p. 4, gives only the plane-stress Hashin 1973/1980 forms) | — | — |
 | K1b/K1c Puck, LaRC04/05 | ABSENT at `e5daa52`; LaRC04 (linear shear) added in this program from NASA/TM-2005-213530, see Task status; Puck and LaRC05 not attempted (sources not read) | — | — |
 | K2–K4 progressive damage, laminate FE | ABSENT (explicitly excluded, `laminate_failure.py:3–5`) | — | — |
-| Z1–Z3 cohesive, interface elements, contact | ABSENT at `e5daa52` (`fem/nonlinear.py:107` lists contact as not provided); Z1 law added in this program, see Task status | — | — |
-| P1–P3 phase field | ABSENT | — | — |
+| Z1–Z3 cohesive, interface elements, contact | ABSENT at `e5daa52` (`fem/nonlinear.py:107` lists contact as not provided); Z1 law and Z2 interface elements added in this program, see Task status | — | — |
+| P1–P3 phase field | ABSENT at `e5daa52`; P1 added in this program, see Task status | — | — |
 | L1 rainflow, Basquin, Coffin–Manson, Miner | ABSENT in `toporlogy` at `e5daa52`; PRESENT in the separate package `aerokit`; L1 (+ analytic L2) added in this program, see Task status | `src/aerokit/structures/fatigue.py:183, 250, 647, 718` | aerokit tests (not audited) |
 | L2 Paris, K, J-integral | ABSENT (citations only, `references/_structures.py`) | — | — |
 | X1/X2 crystal plasticity | ABSENT | — | — |
@@ -59,7 +59,7 @@ reading `core/constitutive.py`, `core/viscoplastic.py`, `optimization/laminate_f
 ASM-1 tier first, smallest independently verifiable slices, each with its preregistration committed before its first
 test run (`docs/foundations/prereg/ASM_*.md`): H1 (with the applicable T0 checks), C1 + C2, D1, K1a (3-D Hashin), then
 Z1, L1/L2, F1 as time allows. Not attempted in this session (with reason): C3, D2 (depend on F1; H2 and F2 were done after F1 and FE-A); K1b/K1c
-(Puck and LaRC05 need the full source texts, not read: BLOCKED; LaRC04 became possible when NASA/TM-2005-213530 was obtained and read, and was done after L1); K2–K4, Z2–Z3, P2–P3 (P1 was done after H2), L3–L4, X1–X2, M2–M3, I2–I3,
+(Puck and LaRC05 need the full source texts, not read: BLOCKED; LaRC04 became possible when NASA/TM-2005-213530 was obtained and read, and was done after L1); K2–K4, Z3, P2–P3 (P1 and Z2 were done after H2), L3–L4, X1–X2, M2–M3, I2–I3,
 N1–N2 (later tiers or dependencies).
 
 ## Task status
@@ -78,6 +78,7 @@ N1–N2 (later tiers or dependencies).
 | F2 finite Perzyna viscoplasticity (rate part), Hencky, exponential map | VERIFIED_SCOPE (material point: rate-independent limit of order 1/m, first-order Δt convergence to the closed-form uniaxial relaxation, full residual incl. the rate equation, objectivity, consistent tangent; FE bar through FE-A); F14 temperature sweep / adiabatic heating and thermal expansion not done (no sourced temperature cards) | L1 (+ FE bar) | `prereg/ASM_F2_finite_perzyna.md`, `core/finite_plasticity.py` (`FinitePerzynaHencky`), `test_finite_perzyna.py` (8 passed, run 1) |
 | H2 finite-strain Maxwell viscoelasticity, deviatoric Hencky branches | VERIFIED_SCOPE (material point: exact backward-Euler relaxation at finite stretch, first-order convergence to the exponential solution, full multiplicative flow residual, dissipation ≥ 0 and work balance, objectivity, consistent tangent, restart, WLF/Arrhenius shift at constant T; FE patch through FE-A); no volumetric relaxation, no thermoviscoelastic heat; sources R04, R19, R20 not read (model as specified in the package) | L1 (+ FE patch) | `prereg/ASM_H2_finite_maxwell.md`, `core/finite_viscoelastic.py`, `test_finite_viscoelastic.py` (9 passed, run 1) |
 | P1 phase-field fracture, AT1/AT2, spectral split | VERIFIED_SCOPE (energy, residuals and tangent blocks from one potential on Q4/T3/H8/T4; second-order AT2 and AT1 profiles with the fracture energy within 0.3 % of Gc at h/ℓ = 1/4; AT1 threshold and AT2 gradual damage vs homogeneous closed forms; compression-only and residual-shear behaviour of the split documented; irreversibility as a bound with KKT residuals; staggered alternating minimisation with energy decrease and rollback); no structural benchmarks (P2), no monolithic Newton or path following, no history-field split, no vol/dev split; sources R14–R16 not read | L1 | `prereg/ASM_P1_phase_field.md`, `core/phase_field.py`, `fem/mesh/phase_field.py`, `test_phase_field.py` (7 passed, 1 strict xfail PF04 test design) |
+| Z2 zero-thickness cohesive interface elements, small displacement | VERIFIED_SCOPE (mesh splitting with paired faces and coincidence/orientation checks; jump operator in a local frame on Q4/H8/T4 faces; rigid motions to roundoff; uniform mixed-mode paths equal to the Z1 law; series patch closed form; permutation and 2-D vs 3-D slab invariance; penalty convergence of order 1/K with negative controls; consistent tangent and rollback); no contact (Z13), friction, finite sliding or rotation, DCB/ENF/MMB (Z3), or path following; sources R11–R13 not read | Z1 | `prereg/ASM_Z2_interface.md`, `fem/mesh/interface.py`, `test_interface.py` (6 passed, 2 strict xfails ZI01 and ZI06 test design) |
 | K1a 3-D Hashin | BLOCKED (no 3-D source read; the TM gives plane stress only) | — | — |
 
 ## Current handoff

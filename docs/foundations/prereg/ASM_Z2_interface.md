@@ -38,3 +38,36 @@ Run: `python -m pytest tests/toporlogy/test_interface.py -q -s -p no:randomly -p
 `docs/olcumler/asm_z2_ilk_kosu.txt`. Not claimed: contact (Z13), friction, finite sliding/rotation, DCB/ENF/MMB
 (Z10–Z12), arc length or snap-back control, interface elements on curved or higher-order faces beyond what the
 facet geometry provides (not tested here).
+
+## Result
+
+Commit `c7feacb` (prereg, code, tests) before the first run; no test-design change before that commit.
+
+**Run 1** (`docs/olcumler/asm_z2_ilk_kosu.txt`): 4 passed, 2 failed, 3.0 s. Both failures are test design; the
+production code was not changed after run 1.
+
+- ZI01: exact zero separations were demanded from the preregistered operator δ = B_δ u_e. That operator is a floating
+  sum of +N R u and −N R u terms, so a rigid translation leaves roundoff: max |δ| 5.3e-23 m at max |u| 2e-6 m (relative
+  2.6e-17), traction 5.3e-8 Pa at K = 1e15 Pa/m. The residual part of the same check passed (2.3e-16 ≤ 1e-12). Computing
+  ⟦u⟧ before the frame rotation would give exact zeros, but the code implements the recorded operator; the
+  expectation was wrong, not the code. The test is now a strict xfail with a ledger entry. Post hoc
+  `test_ZI01b_posthoc_rigid_motions_roundoff_bound` replaces "exact" by |δ| ≤ 1e-14 max|u| and |t| ≤ K·1e-14 max|u|.
+- ZI06: the load meant to reach softening (top u_y = 2e-7 m) leaves the interface elastic. The bulk takes most of the
+  displacement: about 15 MPa against N = 30 MPa, separation below δ₀ = 3e-8 m. The damage assertion therefore stopped
+  the test before the FD, rollback and refusal checks ran. Strict xfail with a ledger entry. Post hoc
+  `test_ZI06b_posthoc_tangent_fd_rollback_refusals_in_softening` uses steps 3e-8, 3e-7, 6e-7 m (the bulk alone needs
+  about 3.9e-7 m for 30 MPa); every check and threshold is unchanged.
+
+**Run 2** (`docs/olcumler/asm_z2_kosu2.txt`): 6 passed, 2 xfailed (ZI01, ZI06 strict), 2.9 s. Measured values:
+
+| ID | Measured | Threshold |
+|---|---|---|
+| ZI01b | max \|δ\|/max\|u\| ≤ 1.3e-16 (T4 rotation), same for \|t\|/(K max\|u\|); f rel ≤ 4.5e-16 | 1e-14; 1e-12 |
+| ZI02 | tractions vs law ≤ 2.7e-17; reactions ≤ 9.5e-15; width 2:1 energy and dissipation 0.0; final damage 1.000 | 1e-12 |
+| ZI03 | t_n 1.7e-15, t_s 2.3e-15, bulk 3.7e-15, top reaction 2.1e-16 (σ = 1.0714 MPa) | 1e-10 |
+| ZI04 | Q4 permutation 0.0, H8 1.2e-16; 2-D vs 3-D slab 1.3e-13 (Σ D 7.452e-4 J) | 1e-12; 1e-9 |
+| ZI05 | e(K) ratios 9.96, 10.00, 10.00; cond ratios 9.61, 9.98, 10.00; swapped normals: damage 0.000 (correct 0.901), final reaction 3.0e5 N vs correct peak 3.0e4 N; rolled pairing and swapped input with the plus-centroid check raise | [8, 12]; last ∈ [5, 15] |
+| ZI06b | damage 0.84–0.89 at the FD state; tangent vs FD 2.5e-11 (Q4), 5.1e-11 (H8); rollback bitwise; refusals raise | 1e-6 |
+
+Scope stays as recorded above: no contact (Z13), friction, finite sliding or rotation, DCB/ENF/MMB (Z10–Z12), or
+path following. Sources R11–R13 not read.

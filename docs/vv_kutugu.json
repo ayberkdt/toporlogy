@@ -1186,6 +1186,26 @@
    "nodeid": "tests/toporlogy/test_phase_field.py::test_PF04_split_identities_tangent_and_compression",
    "reason": "the finite-difference errors of sigma- and D- were measured relative to their own norms; at a positive definite random strain both vanish identically and the analytic values are roundoff (sigma- ~3e-8 Pa against sigma ~3e8 Pa, D- ~1e-5 Pa against 2 mu ~1.6e11 Pa), so the ratio is 1 or ~1e6; the identities, symmetry and remaining checks were fine, and the FE part never ran",
    "resolution": "post hoc test_PF04b_posthoc_fd_relative_to_full_stress_and_stiffness: FD errors relative to the full stress norm and to |C:H|; every other line and threshold unchanged (FE part included)"
+  },
+  {
+   "kind": "pre-registered check failed (test design)",
+   "model_backend": "fem.mesh.interface.InterfaceElements + CohesiveProblem with core.cohesive.CohesiveLaw (CPU)",
+   "risk": "low",
+   "record": "docs/foundations/prereg/ASM_Z2_interface.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_interface.py::test_ZI01_rigid_motions",
+   "reason": "exact zero separations and tractions were demanded under rigid motions, but the preregistered operator delta = B u_e sums +N R u and -N R u terms in floating point and leaves roundoff (5.3e-23 m at max |u| = 2e-6 m, relative 2.6e-17, traction 5.3e-8 Pa at K = 1e15 Pa/m); the residual check (1e-12) passed at 2.3e-16",
+   "resolution": "post hoc test_ZI01b_posthoc_rigid_motions_roundoff_bound: |delta| <= 1e-14 max|u| and |t| <= K 1e-14 max|u| (measured at most 1.3e-16), residual threshold unchanged"
+  },
+  {
+   "kind": "pre-registered check failed (test design)",
+   "model_backend": "fem.mesh.interface.InterfaceElements + CohesiveProblem with core.cohesive.CohesiveLaw (CPU)",
+   "risk": "low",
+   "record": "docs/foundations/prereg/ASM_Z2_interface.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_interface.py::test_ZI06_tangent_fd_rollback_refusals",
+   "reason": "the load meant to reach softening (top u_y = 2e-7 m, u_x = 0.8e-7 m on a 1 mm block) leaves the interface elastic: the bulk takes most of the displacement (about 15 MPa against N = 30 MPa, separation below delta_0 = 3e-8 m), so the damage assertion stops the test before the FD, rollback and refusal checks run",
+   "resolution": "post hoc test_ZI06b_posthoc_tangent_fd_rollback_refusals_in_softening: load steps 3e-8, 3e-7, 6e-7 m (damage 0.84..0.89 at the FD state); every check and threshold unchanged"
   }
  ],
  "skips": [
