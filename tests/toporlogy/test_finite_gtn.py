@@ -216,12 +216,22 @@ def test_DF07_homogeneous_fe_uniaxial_bar_against_stress_controlled_material_poi
     fe_bar("DF07", 4e-16)
 
 
+@pytest.mark.xfail(strict=True, reason="ASM D2b run 3, pre-registered check failed (test design): the fixed brentq "
+                   "bracket end lateral stretch 0.95 asks the model for a 5 % lateral strain jump from the committed "
+                   "reference state, where the GTN local solve does not converge (ReturnMappingFailure in the "
+                   "reference, not in the FE); post hoc DF07c brackets around the previous lateral stretch")
 def test_DF07b_post_hoc_fe_bar_with_a_valid_brentq_tolerance():
     """Post hoc (ASM D2b run 1): DF07 with rtol = 1e-15 in the reference brentq; thresholds as preregistered."""
     fe_bar("DF07b", 1e-15)
 
 
-def fe_bar(label: str, rtol: float) -> None:
+def test_DF07c_post_hoc_fe_bar_with_a_local_bracket():
+    """Post hoc (ASM D2b run 3): DF07b with the reference bracket [lt_prev - 0.005, lt_prev + 1e-9] (each axial step
+    is 0.002 in log strain); thresholds as preregistered."""
+    fe_bar("DF07c", 1e-15, local=True)
+
+
+def fe_bar(label: str, rtol: float, local: bool = False) -> None:
     L = 2.0
     mesh = box(2, 1, 1, L, 1.0, 1.0)
     m = fgtn(0.02)
@@ -231,6 +241,7 @@ def fe_bar(label: str, rtol: float) -> None:
     rx = [3 * n for n in np.flatnonzero(np.isclose(P[:, 0], L))]
     top = int(np.flatnonzero(np.isclose(P[:, 0], L) & np.isclose(P[:, 1], 1.0) & np.isclose(P[:, 2], 1.0))[0])
     ref = m.initial_state(1)
+    lt = 1.0
     worst = e_lt = e_f = 0.0
     lams = np.exp(np.linspace(0.0, 0.05, 26)[1:])
     for k, lam in enumerate(lams):
@@ -242,7 +253,8 @@ def fe_bar(label: str, rtol: float) -> None:
         def lateral(lt, lam=lam, ref=ref):
             return float(m.update(np.diag([lam, lt, lt])[None], ref, REQ).diagnostics["kirchhoff"][0, 1, 1])
 
-        lt = brentq(lateral, 0.95, 1.0 + 1e-9, xtol=1e-16, rtol=rtol)
+        lo, hi = (lt - 0.005, lt + 1e-9) if local else (0.95, 1.0 + 1e-9)
+        lt = brentq(lateral, lo, hi, xtol=1e-16, rtol=rtol)
         u_ref = m.update(np.diag([lam, lt, lt])[None], ref, REQ)
         ref = {kk: np.array(v) for kk, v in u_ref.trial_state.items()}
         t11 = float(u_ref.diagnostics["kirchhoff"][0, 0, 0])
