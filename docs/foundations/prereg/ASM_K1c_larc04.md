@@ -45,3 +45,32 @@ G_Ic = 165 J/m², G_IIc = 540 J/m². Derived (hand, before the run): η^T = 0.28
 Run: `python -m pytest tests/toporlogy/test_larc04.py -q -s -p no:randomly -p no:cacheprovider`; log
 `docs/olcumler/asm_k1c_ilk_kosu.txt`. Not claimed: experimental validity, the TM's figures reproduced (no digitized
 data), non-linear shear, LaRC05, damage.
+
+## Result (written after the run, 2026-12-03)
+
+Two test-design corrections were made after this record was first written and **before** the commit (`6239a97` holds
+the corrected text): the dense angle oracle was raised from 200 001 to 1 000 001 samples (its grid error, ~f''h²/8,
+could reach ~6e-10 against the 1e-9 bound), and the K05 convergence set was changed from {12, 36, 180, 720} to
+{36, 90, 180, 720} (12 samples can miss a peak by construction). **Run 1** (`docs/olcumler/asm_k1c_ilk_kosu.txt`):
+11 passed. No change to code, tests or thresholds after the run.
+
+| ID | Measured | Threshold |
+|---|---|---|
+| K01 | worst \|FI − 1\| 4.4e-16; α − α₀ = 0 (53° is a grid angle); φ/φ^c − 1 = 0; ψ = 0; modes as named | 1e-12; 1e-6 rad |
+| K02a | 2.2e-16 | 1e-14 |
+| K02b | search − oracle ∈ [0, 1.0e-11] | ≥ −1e-12, ≤ 1e-9 |
+| K02c | Eq. 65 vs projection 2.2e-15; 3-D search − oracle ∈ [0, 4.6e-12] | 1e-12; as K02b |
+| K03 | invariance 5.1e-16; #1 changes by 0.229 under rotation; σ33 = −Y^C alone → index 0 | 1e-9; > 1e-3; 0 |
+| K04 | FI(2σ)/FI(σ) = 2.678 (g = 0.262) | differs from 2 and 4 by > 1e-2 |
+| K05 | spread over n_angles 1.3e-15; competing maxima: 2 local maxima, search − oracle 4.0e-12 | 1e-12; as K02b |
+| K06 | 0; φ changes sign | 1e-14 |
+| K07 | name and no alias | exact |
+| K08 | η^T = 0.2867, S^T = 49.094 MPa, η^L = 0.3884, φ^c = 7.097°, φ⁰ = 6.403° (hand: 0.2867, 49.09, 0.3884, ≈ 7.1°, ≈ 6.4°); thin ply Y_is = 172.7, S_is = 253.2 MPa; worst 2.2e-16; refusals raised | 1e-14 |
+| K09 | instability status, fibre inf, mode −1; #5 = 0.2335 at (−200, −50) MPa; #6 = 1.1817 at (−400, 30) MPa (φ = 6.913°); fibre 0 at (−200, 30) MPa; "in_plane" = "principal"; batch = single | exact |
+
+Reading. The implementation reproduces the TM's linear-shear LaRC04 as mapped: the uniaxial strengths give FI = 1 in
+the named modes, the fracture-plane search matches dense independent oracles (projection tractions) to 1e-11, the
+plane-searching and kinking criteria are invariant under rotation about the fibre axis, and the derived parameters match
+the hand values. The literal Table 6 is not transversely isotropic (#1 and the σ22 branch test) — measured and declared,
+not changed. Level: L1 (formula verification against the source text). Not shown: agreement with the TM's figures
+(no digitized data), non-linear shear, experimental validity. V: none.

@@ -1,0 +1,17 @@
+﻿K01 worst |FI - 1| 4.44e-16; alpha - alpha0 0.00e+00 rad; phi/phi_c - 1 0.00e+00; psi 0.0
+.K02a 2.22e-16
+.K02b search - oracle in [0.00e+00, 1.04e-11]
+.K02c Eq. 65 vs projection 2.22e-15; 3-D search - oracle in [0.00e+00, 4.62e-12]
+.K03 invariance 5.08e-16; #1 under rotation changes by 2.293e-01; sigma33 = -YC alone: index 0.0
+.K04 FI(2s)/FI(s) = 2.6782 (g = 0.2620)
+.K05 spread over n_angles 1.34e-15; competing maxima: 2 local maxima, search - oracle 4.01e-12
+.K06 0.00e+00; phi sign flips True
+..K08 eta_T 0.2867 S_T 49.094 MPa eta_L 0.3884 phi_c 7.097 deg phi0 6.403 deg; thin Y_is 172.7 S_is 253.2 MPa; worst 2.22e-16
+.K09 #5 = 0.2335, #6 = 1.1817 (phi 6.913 deg), n/a fibre = 0.0
+.
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+11 passed in 9.17s

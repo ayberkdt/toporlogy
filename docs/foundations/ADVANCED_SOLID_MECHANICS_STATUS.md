@@ -37,8 +37,8 @@ reading `core/constitutive.py`, `core/viscoplastic.py`, `optimization/laminate_f
 | Small-strain physical J2 / Perzyna / Drucker–Prager | VERIFIED_SCOPE | `core/viscoplastic.py:98, 256, 335` | test_viscoplastic.py R1–R7 |
 | D1/D2 damage, crack band, GTN | ABSENT at `e5daa52` (creep damage NOT_IMPLEMENTED, `core/creep.py:59`); D1 added in this program, see Task status | — | — |
 | K1a Hashin plane stress | VERIFIED_SCOPE (first-ply index = reciprocal strength ratio) | `optimization/laminate_failure.py:81` `failure_modes` | test_laminate.py l10c |
-| K1a Hashin 3-D | ABSENT | — | — |
-| K1b/K1c Puck, LaRC04/05 | ABSENT | — | — |
+| K1a Hashin 3-D | ABSENT at `e5daa52`; BLOCKED in this program: no source with the 3-D equations was read (NASA/TM-2005-213530 Table 1, p. 4, gives only the plane-stress Hashin 1973/1980 forms) | — | — |
+| K1b/K1c Puck, LaRC04/05 | ABSENT at `e5daa52`; LaRC04 (linear shear) added in this program from NASA/TM-2005-213530, see Task status; Puck and LaRC05 not attempted (sources not read) | — | — |
 | K2–K4 progressive damage, laminate FE | ABSENT (explicitly excluded, `laminate_failure.py:3–5`) | — | — |
 | Z1–Z3 cohesive, interface elements, contact | ABSENT at `e5daa52` (`fem/nonlinear.py:107` lists contact as not provided); Z1 law added in this program, see Task status | — | — |
 | P1–P3 phase field | ABSENT | — | — |
@@ -59,7 +59,7 @@ reading `core/constitutive.py`, `core/viscoplastic.py`, `optimization/laminate_f
 ASM-1 tier first, smallest independently verifiable slices, each with its preregistration committed before its first
 test run (`docs/foundations/prereg/ASM_*.md`): H1 (with the applicable T0 checks), C1 + C2, D1, K1a (3-D Hashin), then
 Z1, L1/L2, F1 as time allows. Not attempted in this session (with reason): H2, F2, C3, D2 (depend on F1); K1b/K1c
-(Puck and LaRC need the full source texts, not available: BLOCKED); K2–K4, Z2–Z3, P1–P3, L3–L4, X1–X2, M2–M3, I2–I3,
+(Puck and LaRC05 need the full source texts, not read: BLOCKED; LaRC04 became possible when NASA/TM-2005-213530 was obtained and read, and was done after L1); K2–K4, Z2–Z3, P1–P3, L3–L4, X1–X2, M2–M3, I2–I3,
 N1–N2 (later tiers or dependencies).
 
 ## Task status
@@ -72,6 +72,8 @@ N1–N2 (later tiers or dependencies).
 | D1 isotropic damage, crack band | VERIFIED_SCOPE (material point; 1-D bar localization with ν = 0); NOT unilateral, no spectral split, D08 orientation/aspect and D09 not done | L1 (+ 1-D bar) | `prereg/ASM_D1_damage.md`, `core/damage.py`, `test_damage.py` (13 passed, 1 strict xfail D04 bar test design: ν = 0.2 compatibility and first-iterate spike) |
 | Z1 bilinear mixed-mode cohesive law | VERIFIED_SCOPE (interface material point; proportional paths exact, non-proportional only admissible); no interface element (Z2) | L1 | `prereg/ASM_Z1_cohesive.md`, `core/cohesive.py`, `test_cohesive.py` (9 passed); run 1 found a bitwise tangent-symmetry defect (evaluation order), fixed in the implementation |
 | L1 uniaxial fatigue, L2 analytic Paris | VERIFIED_SCOPE (rainflow, Basquin, strain life, SWT, Goodman, Miner; Paris closed form with K_c / geometry events); not ASTM-labelled, no multiaxial, no J-integral | L1 | `prereg/ASM_L1_fatigue.md`, `core/fatigue.py`, `test_fatigue.py` (14 passed, run 1); oracle `aerokit.structures.fatigue` |
+| K1c LaRC04, linear in-plane shear | VERIFIED_SCOPE (six Table 6 expressions with the TM's equation map; fracture-plane and kink-plane handling; three printed inconsistencies of the TM recorded); no non-linear shear, no strength ratio; literal Table 6 not transversely isotropic (#1, σ22 branch test), measured | L1 | `prereg/ASM_K1c_larc04.md`, `core/larc04.py`, `test_larc04.py` (11 passed, run 1) |
+| K1a 3-D Hashin | BLOCKED (no 3-D source read; the TM gives plane stress only) | — | — |
 
 ## Current handoff
 
