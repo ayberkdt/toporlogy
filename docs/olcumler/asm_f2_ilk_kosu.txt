@@ -1,0 +1,44 @@
+
+P01 m = 1: d ['2.78e-03', '2.78e-05', '2.78e-07', '2.78e-09'], slopes ['1.000', '1.000', '1.000']
+
+P01 m = 3: d ['9.72e-03', '9.72e-04', '9.72e-05'], slopes ['0.333', '0.333']
+.
+P02 e(N) {100: 0.020577204397811414, 200: 0.011944420040205002, 400: 0.006360487904978037, 800: 0.003304345748857975}, ratios [1.722746213591652, 1.8779094023363678, 1.924885707609836]; N = 800 end: tau11 318.408 MPa (hand 318.4), p 0.018408 (hand 0.018408)
+.
+P03 tau11(0.02) [np.float64(269.1542), np.float64(273.6318), np.float64(318.408), np.float64(765.8742)] MPa; worst |end - closed form|/sy 7.92e-05
+.
+P04 dt = 0: stress vs elastic trial 0.00e+00, plastic flag 0.0
+.
+P05 m = 1: flowing 30/30, max overstress 17.289 MPa, worst {'detFp': 7.771561172376096e-15, 'Fp': 6.365889871452693e-15, 'rate': np.float64(2.8602324229076527e-11)}, D_min 5.432e+05
+
+P05 m = 3: flowing 30/30, max overstress 56.254 MPa, worst {'detFp': 3.774758283725532e-15, 'Fp': 5.225872140869007e-15, 'rate': np.float64(1.396263352879798e-11)}, D_min 1.108e+06
+P08 uniaxial path D_min 1.244e-08
+.
+P06 m = 1: P 6.02e-12, Fp 5.45e-15, p 2.57e-14
+
+P06 m = 3: P 1.79e-12, Fp 3.10e-15, p 2.62e-14
+.
+P07 m = 1 flowing: worst rel 4.22e-10
+P07 m = 1 elastic: worst rel 1.11e-10
+P07 m = 3 flowing: worst rel 8.09e-10
+P07 m = 3 elastic: worst rel 1.37e-10
+.
+P09 FE vs material point worst |tau11|/sy 1.20e-11
+.
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+============================ slowest 10 durations =============================
+18.12s call     tests/toporlogy/test_finite_perzyna.py::test_P03_rate_sweep
+17.14s call     tests/toporlogy/test_finite_perzyna.py::test_P02_dt_convergence_closed_form
+5.93s call     tests/toporlogy/test_finite_perzyna.py::test_P05_full_residual_and_P08_dissipation
+4.63s call     tests/toporlogy/test_finite_perzyna.py::test_P09_fe_homogeneous_bar_equals_material_point
+0.63s call     tests/toporlogy/test_finite_perzyna.py::test_P06_objectivity
+0.36s call     tests/toporlogy/test_finite_perzyna.py::test_P01_rate_independent_limit_asymptotic
+0.28s call     tests/toporlogy/test_finite_perzyna.py::test_P07_tangent_fd
+
+(3 durations < 0.005s hidden.  Use -vv to show these durations.)
+8 passed in 48.89s
+exit 0

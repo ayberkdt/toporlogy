@@ -43,3 +43,33 @@ Run: `python -m pytest tests/toporlogy/test_finite_perzyna.py -q -s -p no:random
 `docs/olcumler/asm_f2_ilk_kosu.txt`; P10 log `docs/olcumler/asm_f2_p10_kosu.txt`. Not claimed: temperature
 dependence, thermal expansion, adiabatic heating (F14), creep–plasticity coupling, calibration to any material,
 m < 1 behaviour near f = 0 beyond what the small-strain Perzyna record covers.
+
+## Result (written after the run, 2026-12-03)
+
+Preregistration commit `b7da634`. Before that commit the P09 solver tolerance in the test was set to 1e-11 (the value
+FE-A A03 used; the record does not fix it).
+
+**Run 1** (`docs/olcumler/asm_f2_ilk_kosu.txt`): 8 passed. No change after the run, no threshold changed. P10
+(`docs/olcumler/asm_f2_p10_kosu.txt`): `test_finite_plasticity.py` and `test_fea_finite_history.py` 21 passed, 1
+xfailed (the A03 strict xfail), as stated.
+
+| ID | Measured (run 1) | Threshold |
+|---|---|---|
+| P01 | m = 1: d = 2.78e-3, 2.78e-5, 2.78e-7, 2.78e-9, slopes 1.000, 1.000, 1.000; m = 3: d = 9.72e-3, 9.72e-4, 9.72e-5, slopes 0.333, 0.333 | [0.95, 1.05]; [0.30, 0.37] |
+| P02 | e(N) = 2.06e-2, 1.19e-2, 6.36e-3, 3.30e-3; ratios 1.72, 1.88, 1.92; N = 800 end τ11 = 318.408 MPa (hand 318.4), p = 0.018408 (hand 0.018408) | [1.6, 2.4] |
+| P03 | τ11(0.02) = 269.15, 273.63, 318.41, 765.87 MPa (strictly increasing); worst end vs closed form 7.9e-5 σ_y | increasing; 1e-3 |
+| P04 | state bitwise unchanged; stress vs elastic trial 0 | bitwise; 1e-12 |
+| P05 | m = 1 (30/30 steps flowing, overstress ≤ 17.3 MPa): Fp 6.4e-15, rate 2.9e-11, det Fp 7.8e-15; m = 3 (≤ 56.3 MPa): 5.2e-15, 1.4e-11, 3.8e-15 | 1e-10; 1e-9; 1e-10 |
+| P06 | m = 1: P 6.0e-12, Fp 5.5e-15, p 2.6e-14; m = 3: P 1.8e-12, Fp 3.1e-15, p 2.6e-14 | 1e-11 |
+| P07 | flowing m = 1 4.2e-10, m = 3 8.1e-10; elastic 1.1e-10, 1.4e-10 | 1e-6 |
+| P08 | D_min: P05 paths 5.4e5 and 1.1e6 J/m³, uniaxial path 1.2e-8 J/m³ | ≥ 0 |
+| P09 | FE vs material point 1.2e-11 σ_y | 1e-8 |
+| P10 | 21 passed, 1 xfailed | as stated |
+
+Reading. The finite Perzyna law is the small-strain Perzyna return carried to the exponential map: its
+rate-independent limit has the derived order 1/m in τ0, it converges at first order in Δt to the closed form of the
+uniaxial relaxation problem, and the hand values agree to the printed digits. The full update equations (including
+the rate equation) hold to roundoff, it is objective, its tangent is consistent and its FE bar reproduces the
+material point. The F1 refactor (shared exponential-map base) left F1 and FE-A unchanged. Level: L1 (material point;
+FE bar L2 by FE-A). Not shown: temperature dependence and adiabatic heating (F14), thermal expansion, calibration.
+V: none.
