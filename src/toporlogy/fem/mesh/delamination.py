@@ -19,6 +19,16 @@ accepted step is recorded and the number of rejections per requested opening is 
 a DCB with a crack long enough for stable growth does not snap back under opening control; a snap-back would show as
 a failure to converge after the cuts and is reported, not hidden.
 
+Local separation control (ASM Z3c; ``docs/foundations/prereg/ASM_Z3c_dcb_separation.md``). Opening control stops
+just past the peak (ASM Z3 Result and its correction). :func:`separation_control` prescribes instead the normal
+separation of one interface quadrature point per step, the leading point: largest normal separation among the points
+with damage < 1 in the committed state. The target is its committed separation plus ``increment`` (halved on
+failure, at most ``max_cuts`` times), and Δ is an unknown. Newton on (u_free, Δ) solves the augmented sparse system
+[[K_ff, K_fp m], [b_f, b_p m]] (m the Δ multipliers, b the normal-separation row of the point) by a general LU; a step
+converges when the free residual is ≤ tol × the internal-force scale and |separation − target| ≤ 1e-9 |target|. Δ may
+decrease along the path (snap-back); it is recorded, not hidden. :func:`propagate` runs opening control until the
+first opening it cannot reach and then separation control. ASM Z3b (dissipation control) failed and was removed.
+
 Crack metrics per accepted step from the interface quadrature points: a_sep = largest x with damage 1 (a₀ if none),
 a_dam = largest x with damage > 0 (a₀ if none), separated and damaged interface areas Σ dA, cumulative dissipation
 (sum of the step dissipations) and external work by the trapezoidal rule over the prescribed DOFs.
@@ -35,6 +45,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 import numpy as np
+import scipy.sparse as sp
 
 from toporlogy.core.cohesive import CohesiveLaw
 from toporlogy.fem.mesh.history import StepRejected
@@ -44,7 +55,7 @@ from toporlogy.fem.mesh.mesh import rectangle
 from toporlogy.fem.mesh.problem import ElasticProblem
 
 __all__ = ["DCB", "DCBModel", "DCBPath", "beam_theory_compliance", "dcb_model", "lefm_compliance",
-           "lefm_curve", "opening_control"]
+           "lefm_curve", "opening_control", "propagate", "separation_control"]
 
 
 FACTORS = np.array([0.5, -0.5, 0.0, 0.0])                               # multipliers of Δ on the prescribed DOFs
@@ -135,7 +146,10 @@ class DCBPath:
     work, bulk and interface energy, cumulative dissipation (sum of the law's step increments) and the exact
     cumulative dissipation of the committed state (``CohesiveLaw.cumulative_dissipation``), a_sep, a_dam,
     separated and damaged areas, Newton iterations, reactions on the prescribed DOFs; ``cuts`` (rejections) per
-    requested opening; ``rejected`` the opening at which control failed (None if all were reached)."""
+    requested opening (or per separation-controlled step); ``rejected`` the opening at which control failed (None
+    if all were reached); ``switch`` the number of opening-controlled steps before :func:`propagate` switched to
+    separation control (None if it did not); ``control`` per separation-controlled step (point index, target
+    separation)."""
 
     opening: list[float] = field(default_factory=list)
     load: list[float] = field(default_factory=list)
@@ -152,6 +166,8 @@ class DCBPath:
     reactions: list[list[float]] = field(default_factory=list)
     cuts: list[int] = field(default_factory=list)
     rejected: float | None = None
+    switch: int | None = None
+    control: list[tuple[int, float]] = field(default_factory=list)
 
     def arrays(self) -> dict[str, np.ndarray]:
         return {k: np.asarray(getattr(self, k), float) for k in
@@ -214,6 +230,118 @@ def opening_control(model: DCBModel, openings, tol: float = 1e-9, max_iter: int 
             cur = g
         path.cuts.append(cuts)
     return path
+
+
+def _separation_step(model: DCBModel, free: np.ndarray, d0: float, j: int, target: float, tol: float,
+                     max_iter: int) -> tuple[CohesiveStep, float] | None:
+    """One step with the normal separation of interface point ``j`` prescribed (= ``target``) and Δ unknown (module
+    notes); commits and returns (step, Δ), or returns None with nothing committed."""
+    cp, f, dofs = model.problem, model.factors, model.dofs
+    it = cp.interface
+    fj, qj = divmod(j, it.nq)
+    brow = np.zeros(cp.ndof)
+    np.add.at(brow, it.dofs[fj], it.B[fj, qj, 0])
+    bf = sp.csr_matrix(brow[free].reshape(1, -1))
+    bp = float(brow[dofs] @ f)
+    fixed = np.zeros(cp.ndof, bool)
+    fixed[dofs] = True
+    u = cp.u.copy()
+    D = d0
+    scale = 0.0
+    for k in range(max_iter + 1):
+        u[dofs] = f * D
+        fi, Ki, upd = it.assemble(cp.law, u, cp.state, tangent=True)
+        fb = cp.Kb @ u
+        fint = fb + fi
+        c = float(brow @ u) - target
+        scale = max(scale, float(np.abs(fb).max()), float(np.abs(fi).max()))
+        rf = fint[free]
+        if float(np.abs(rf).max()) <= tol * scale and abs(c) <= 1e-9 * abs(target):
+            cp.u = u
+            cp.state = {key: np.array(v, float) for key, v in upd.trial_state.items()}
+            dA = it.dA.reshape(-1)
+            step = CohesiveStep(u.copy(), fint * fixed, upd.traction.copy(), it.separations(u),
+                                np.array(cp.state["damage"]), 0.5 * float(u @ fb), float(np.sum(upd.energy * dA)),
+                                float(np.sum(upd.dissipation * dA)), k)
+            return step, D
+        if k == max_iter:
+            return None
+        assert Ki is not None
+        K = (cp.Kb + Ki).tocsr()
+        Kf = K[free]
+        A = sp.bmat([[Kf[:, free], sp.csr_matrix((Kf[:, dofs] @ f).reshape(-1, 1))],
+                     [bf, sp.csr_matrix([[bp]])]]).tocsr()
+        try:
+            x = Factorization(A, "general").solve(-np.append(rf, c))
+        except RuntimeError:
+            return None
+        if not np.all(np.isfinite(x)):
+            return None
+        u = u.copy()
+        u[free] += x[:-1]
+        D += float(x[-1])
+    return None
+
+
+def separation_control(model: DCBModel, opening_max: float, increment: float, tol: float = 1e-9, max_iter: int = 30,
+                       max_cuts: int = 8, max_steps: int = 5000, path: DCBPath | None = None) -> DCBPath:
+    """Continue from the model's current state with the normal separation of the leading interface point prescribed
+    per step (module notes) until the opening reaches ``opening_max`` or ``max_steps`` steps were taken. A failed
+    step is retried with the increment halved, at most ``max_cuts`` times; the next step starts again from
+    ``increment``. Records ``rejected`` (the opening where it stopped) on failure or when no point with damage < 1 is
+    left, and every accepted step in ``path`` like :func:`opening_control`, plus ``control``."""
+    if not increment > 0.0:
+        raise ValueError("separation_control: increment must be positive")
+    path = DCBPath() if path is None else path
+    f = model.factors
+    it = model.interface
+    fixed = np.zeros(model.problem.ndof, bool)
+    fixed[model.dofs] = True
+    free = np.flatnonzero(~fixed)
+    last_react = np.asarray(path.reactions[-1], float) if path.reactions else np.zeros(len(model.dofs))
+    steps = 0
+    while (path.opening[-1] if path.opening else 0.0) < opening_max and steps < max_steps:
+        d0 = path.opening[-1] if path.opening else 0.0
+        cand = np.flatnonzero(model.problem.state["damage"] < 1.0)
+        if cand.size == 0:
+            path.rejected = d0
+            return path
+        sep = it.separations(model.problem.u)[:, 0]
+        j = int(cand[np.argmax(sep[cand])])
+        h = float(increment)
+        out = None
+        cuts = 0
+        while out is None:
+            target = float(sep[j]) + h
+            out = _separation_step(model, free, d0, j, target, tol, max_iter)
+            if out is None:
+                cuts += 1
+                if cuts > max_cuts:
+                    path.cuts.append(cuts)
+                    path.rejected = d0
+                    return path
+                h *= 0.5
+        r, g = out
+        _record(path, model, r, g, f * d0, last_react)
+        last_react = r.reactions[model.dofs].copy()
+        path.cuts.append(cuts)
+        path.control.append((j, target))
+        steps += 1
+    return path
+
+
+def propagate(model: DCBModel, openings, opening_max: float, increment: float, tol: float = 1e-9, max_iter: int = 30,
+              max_cuts: int = 10, sep_cuts: int = 8, max_steps: int = 5000) -> DCBPath:
+    """Opening control through ``openings`` (``max_cuts`` halvings) until the first opening that cannot be reached,
+    then separation control (``sep_cuts`` halvings) to ``opening_max`` (module notes); ``path.switch`` is the number
+    of accepted steps before the switch (None if opening control reached every opening)."""
+    path = opening_control(model, openings, tol=tol, max_iter=max_iter, max_cuts=max_cuts)
+    if path.rejected is None:
+        return path
+    path.rejected = None
+    path.switch = len(path.opening)
+    return separation_control(model, opening_max, increment, tol=tol, max_iter=max_iter, max_cuts=sep_cuts,
+                              max_steps=max_steps, path=path)
 
 
 def lefm_compliance(spec: DCB, D: np.ndarray, law: CohesiveLaw, nx: int, ny_arm: int, cracks,
