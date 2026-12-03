@@ -1,0 +1,37 @@
+
+JI01 sigma vs C eps(u) 8.6e-11; equilibrium r|div sigma|/|sigma| 1.2e-10; face traction 1.2e-16; contour J 5.9e-12
+.
+JI02 Q9 n=16: J/J_exact - 1 per domain +1.64e-02, +1.64e-02, +1.64e-02, +1.64e-02
+
+JI02 Q9 n=32: J/J_exact - 1 per domain +8.16e-03, +8.16e-03, +8.16e-03, +8.16e-03
+
+JI02 Q9 n=64: J/J_exact - 1 per domain +4.07e-03, +4.07e-03, +4.07e-03, +4.07e-03
+JI02 finest max |err| 4.07e-03, spread 8.04e-08, monotone True, observed order 1.00, 1.00, 1.00, 1.00
+.
+JI03 T6 n=64: J/J_exact - 1 per domain +5.78e-03, +5.78e-03, +5.78e-03, +5.78e-03
+.
+JI04 (K_I, K_II) = (+1.0, +0.0): computed (+1.00204, +0.00000), errors 2.0e-03, 4.9e-14; J vs (K_I^2+K_II^2)/E' 3.8e-06
+
+JI04 (K_I, K_II) = (+0.0, +1.0): computed (+0.00000, +1.00206), errors 1.2e-14, 2.1e-03; J vs (K_I^2+K_II^2)/E' 3.3e-07
+
+JI04 (K_I, K_II) = (+1.0, +1.0): computed (+1.00204, +1.00206), errors 1.4e-03, 1.5e-03; J vs (K_I^2+K_II^2)/E' 2.1e-06
+
+JI04 (K_I, K_II) = (+1.0, -0.5): computed (+1.00204, -0.50103), errors 1.8e-03, 9.2e-04; J vs (K_I^2+K_II^2)/E' 3.1e-06
+.
+JI05 rotation by 30 deg: max relative change of K_I, K_II, J 5.8e-13; plane stress n=64: K errors 1.7e-03, J error 3.8e-03
+.
+JI06 uncracked uniform field: |J|/(sigma0^2 L/E) 3.2e-16; rigid translation on the cracked mesh: max(|J|, |K_I|, |K_II|) 3.1e-17; rigid rotation 2e-3: |J| 2.4e-19, K_I 1.2e-16, K_II -7.7e-07 (recorded)
+x
+JI06b uncracked 3.2e-16; rigid translation 3.1e-17; rigid rotation |J| 2.4e-19
+.
+JI07 DCB a = 30.0 mm, Q9 320x16: P 1.0897e+02 N, C 9.1765e-07 m/N, G (compliance) 5.27371e-01 J/m^2; J/G - 1 per domain -5.22e-05, -4.67e-05, -4.20e-05; spread 1.0e-05
+.
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+=========================== short test summary info ===========================
+XFAIL tests/toporlogy/test_jintegral.py::test_JI06_negative_controls_and_refusals - ASM_L2b run 1 (test design): the rigid translation was required to give exactly 0, but sum_n dN_n/dx vanishes only to roundoff (max 3.1e-17); post hoc JI06b
+7 passed, 1 xfailed in 13.20s
+exit 0

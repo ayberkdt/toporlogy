@@ -55,3 +55,55 @@ opening control, does fail. Their ledger resolutions will point to the DCL resul
 
 Not claimed: a general path-following method, ENF/MMB, a published DCB comparison, or uniqueness of the discrete
 path.
+
+## Result
+
+Commit `2539186` (prereg, code and tests) before the first run.
+
+**Run 1, fast** (`docs/olcumler/asm_z3c_ilk_kosu.txt`): 5 passed, 1 deselected, 95.6 s.
+
+- DCL01: opening control took 76 steps to 1.37959 mm, followed by 191 separation-controlled steps with no halving.
+  The test's own choice of leading point agreed at 191/191 steps. Max \|sep − target\|/target 1.6e-12. Min ΔD_exact
+  4.1e-4 J (D = 9.115e-2 J).
+- DCL02: 3.0044 mm reached after 267 steps, with no rejection. Snap-back amplitude 0, with no step of decreasing Δ.
+  a_sep and a_dam are monotone. Path time 91.7 s.
+- DCL03: LEFM max relative error 2.22e-3 over 128 steps (Δ ≥ 1.846 mm). Final a_sep 32.29 mm, so the growth is
+  11.3 mm, and a_dam is 34.46 mm.
+- DCL04: balance 2.97e-5, with no bracket violation. The law's backward-Euler sum is 0.1019 J against the exact
+  0.0912 J.
+- DCL06: from 3.0044 mm, unload secant 2.7e-10. Dissipation is bitwise unchanged while unloading and changes by
+  3.2e-13 D on reloading. a is unchanged, and the reload P is within 2.3e-10.
+
+These are the same numbers as the disclosed medium diagnostic, which used the same algorithm.
+
+**Run 1, slow** (`docs/olcumler/asm_z3c_slow_kosu.txt`): DCL05 failed, 397.7 s.
+
+| Mesh | Control | Steps | Final Δ | Snap-back | P_max | P(2.5 mm) | Process zone | Path time |
+|---|---|---|---|---|---|---|---|---|
+| Coarse | switch after 76 steps | 261 | 3.0113 mm | 21.4 µm | 86.1605 N | 63.4656 N | 3.0 elements | 18.8 s |
+| Medium | switch after 76 steps | 267 | 3.0044 mm | — | 86.0700 N | 63.5241 N | 5.8 elements | 91.8 s |
+| Fine | **opening control reached 3 mm, no switch** | 156 | 3.0000 mm | — | 86.1107 N | 63.4469 N | 11.0 elements | 272.0 s |
+
+Fine against LEFM: 1.21e-3. P_max meets its clause: \|f − m\|/P_f 4.7e-4 ≤ \|m − c\|/P_f 1.05e-3. P(2.5 mm) does not
+meet the ordering clause: \|f − m\|/P_f 1.22e-3 > \|m − c\|/P_f 9.22e-4. Both differences are within the 1e-2
+magnitude bound.
+
+The mesh-to-mesh differences, about 1e-3, are smaller than the deviation of each path from LEFM in the window (1.2e-3
+fine, 2.2e-3 medium). That deviation is the sawtooth of point-by-point separation, so the ordering is not settled by
+mesh convergence at this level. Per protocol, DCL05 is a strict xfail (finding) with a ledger entry. Post hoc
+**DCL05b** compares the mesh-to-mesh differences with the largest LEFM deviation of the medium and fine paths.
+
+**Finding on the ASM_Z3 stop.** The fine mesh never stops under opening control, and the coarse path does snap back,
+by 21 µm. Together with the correction in ASM_Z3, this suggests the stop on coarse and medium is a property of the
+discrete path at that resolution, not of the specimen. It is not established.
+
+**Guard defect, fixed.** The guard `test_architecture::test_no_public_name_is_defined_in_two_modules` found that
+`propagate` clashed with `optimization.uq.propagate`. It was renamed to `propagate_delamination` in the module and the
+test, with no alias and no behaviour change. **Run 2, fast** (`docs/olcumler/asm_z3c_kosu2.txt`, after the rename): 5
+passed, 2 deselected, 100.5 s, with the same numbers. **Run 2, slow** (`docs/olcumler/asm_z3c_slow_kosu2.txt`, started
+before the rename on the same code, so the name differs only): DCL05 xfailed (strict) with identical numbers.
+DCL05b passed (1 passed, 1 xfailed, 773.5 s). The largest mesh-to-mesh difference is 1.22e-3, against LEFM deviations of
+2.22e-3 (medium) and 1.21e-3 (fine); coarse 1.41e-2 is recorded.
+
+Status: medium-mesh propagation against LEFM, energy, constraint and unload/reload are verified under separation
+control. Mesh sensitivity is verified only to the post hoc DCL05b bound.

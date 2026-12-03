@@ -179,6 +179,8 @@ def test_JI05_rotation_invariance_and_plane_stress():
 
 
 # --------------------------------------------------------------------------------------------------------- JI06
+@pytest.mark.xfail(strict=True, reason="ASM_L2b run 1 (test design): the rigid translation was required to give "
+                   "exactly 0, but sum_n dN_n/dx vanishes only to roundoff (max 3.1e-17); post hoc JI06b")
 def test_JI06_negative_controls_and_refusals():
     mesh = rectangle(16, 16, 2.0, 2.0, "Q9", origin=(-1.0, -1.0))
     prob = ElasticProblem(mesh, D_of("strain"))
@@ -200,6 +202,36 @@ def test_JI06_negative_controls_and_refusals():
           f"max(|J|, |K_I|, |K_II|) {trans:.1e}; rigid rotation 2e-3: |J| {abs(rr.J):.1e}, K_I {rr.K_I:.1e}, "
           f"K_II {rr.K_II:.1e} (recorded)")
     assert unc <= 1e-10 and trans == 0.0 and abs(rr.J) <= 1e-12
+    with pytest.raises(ValueError):
+        plateau_weight(pts, (0.0, 0.0), 0.5, 0.5)
+    with pytest.raises(ValueError):
+        domain_integrals(c["prob"], ur, (0.0, 0.0), (0.0, 0.0), 0.25, 0.75)
+    with pytest.raises(ValueError):
+        domain_integrals(c["prob"], ur, (10.0, 10.0), (1.0, 0.0), 0.25, 0.75)
+    with pytest.raises(ValueError):
+        crack_mesh(mesh, (0.0, 0.03))
+
+
+def test_JI06b_posthoc_negative_controls_roundoff_bound_and_refusals():
+    """Post hoc (ASM_L2b run 1): JI06 with the rigid-translation bound at roundoff (1e-12 on the natural scale
+    E |u| / sqrt(L) = 1 of this problem) instead of exact zero, and the refusals that run 1 did not reach."""
+    mesh = rectangle(16, 16, 2.0, 2.0, "Q9", origin=(-1.0, -1.0))
+    prob = ElasticProblem(mesh, D_of("strain"))
+    G = np.array([[2e-3, 1e-3], [-5e-4, -1e-3]])
+    u = (mesh.points @ G.T).ravel()
+    eps = 0.5 * (G + G.T)
+    sig0 = float(np.abs(D_of("strain") @ np.array([eps[0, 0], eps[1, 1], 2 * eps[0, 1]])).max())
+    unc = abs(domain_integrals(prob, u, (0.0, 0.0), (1.0, 0.0), 0.25, 0.75).J) / (sig0 * sig0 / E)
+    c = kfield(16, 0.0, 0.0)
+    pts = c["prob"].mesh.points
+    ut = np.tile([1e-3, -5e-4], len(pts))
+    rt = domain_integrals(c["prob"], ut, (0.0, 0.0), (1.0, 0.0), 0.25, 0.75, E=E, nu=NU, plane="strain")
+    assert rt.K_I is not None and rt.K_II is not None
+    ur = (np.column_stack([1e-3 - 2e-3 * pts[:, 1], -5e-4 + 2e-3 * pts[:, 0]])).ravel()
+    rr = domain_integrals(c["prob"], ur, (0.0, 0.0), (1.0, 0.0), 0.25, 0.75)
+    trans = max(abs(rt.J), abs(rt.K_I), abs(rt.K_II))
+    print(f"\nJI06b uncracked {unc:.1e}; rigid translation {trans:.1e}; rigid rotation |J| {abs(rr.J):.1e}")
+    assert unc <= 1e-10 and trans <= 1e-12 and abs(rr.J) <= 1e-12
     with pytest.raises(ValueError):
         plateau_weight(pts, (0.0, 0.0), 0.5, 0.5)
     with pytest.raises(ValueError):

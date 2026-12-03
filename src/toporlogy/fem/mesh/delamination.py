@@ -26,8 +26,9 @@ with damage < 1 in the committed state. The target is its committed separation p
 failure, at most ``max_cuts`` times), and Δ is an unknown. Newton on (u_free, Δ) solves the augmented sparse system
 [[K_ff, K_fp m], [b_f, b_p m]] (m the Δ multipliers, b the normal-separation row of the point) by a general LU; a step
 converges when the free residual is ≤ tol × the internal-force scale and |separation − target| ≤ 1e-9 |target|. Δ may
-decrease along the path (snap-back); it is recorded, not hidden. :func:`propagate` runs opening control until the
-first opening it cannot reach and then separation control. ASM Z3b (dissipation control) failed and was removed.
+decrease along the path (snap-back); it is recorded, not hidden. :func:`propagate_delamination` runs opening control
+until the first opening it cannot reach and then separation control. ASM Z3b (dissipation control) failed and was
+removed.
 
 Crack metrics per accepted step from the interface quadrature points: a_sep = largest x with damage 1 (a₀ if none),
 a_dam = largest x with damage > 0 (a₀ if none), separated and damaged interface areas Σ dA, cumulative dissipation
@@ -55,7 +56,7 @@ from toporlogy.fem.mesh.mesh import rectangle
 from toporlogy.fem.mesh.problem import ElasticProblem
 
 __all__ = ["DCB", "DCBModel", "DCBPath", "beam_theory_compliance", "dcb_model", "lefm_compliance",
-           "lefm_curve", "opening_control", "propagate", "separation_control"]
+           "lefm_curve", "opening_control", "propagate_delamination", "separation_control"]
 
 
 FACTORS = np.array([0.5, -0.5, 0.0, 0.0])                               # multipliers of Δ on the prescribed DOFs
@@ -147,9 +148,9 @@ class DCBPath:
     cumulative dissipation of the committed state (``CohesiveLaw.cumulative_dissipation``), a_sep, a_dam,
     separated and damaged areas, Newton iterations, reactions on the prescribed DOFs; ``cuts`` (rejections) per
     requested opening (or per separation-controlled step); ``rejected`` the opening at which control failed (None
-    if all were reached); ``switch`` the number of opening-controlled steps before :func:`propagate` switched to
-    separation control (None if it did not); ``control`` per separation-controlled step (point index, target
-    separation)."""
+    if all were reached); ``switch`` the number of opening-controlled steps before :func:`propagate_delamination`
+    switched to separation control (None if it did not); ``control`` per separation-controlled step (point index,
+    target separation)."""
 
     opening: list[float] = field(default_factory=list)
     load: list[float] = field(default_factory=list)
@@ -330,8 +331,9 @@ def separation_control(model: DCBModel, opening_max: float, increment: float, to
     return path
 
 
-def propagate(model: DCBModel, openings, opening_max: float, increment: float, tol: float = 1e-9, max_iter: int = 30,
-              max_cuts: int = 10, sep_cuts: int = 8, max_steps: int = 5000) -> DCBPath:
+def propagate_delamination(model: DCBModel, openings, opening_max: float, increment: float, tol: float = 1e-9,
+                           max_iter: int = 30, max_cuts: int = 10, sep_cuts: int = 8,
+                           max_steps: int = 5000) -> DCBPath:
     """Opening control through ``openings`` (``max_cuts`` halvings) until the first opening that cannot be reached,
     then separation control (``sep_cuts`` halvings) to ``opening_max`` (module notes); ``path.switch`` is the number
     of accepted steps before the switch (None if opening control reached every opening)."""

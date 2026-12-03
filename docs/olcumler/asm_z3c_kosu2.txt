@@ -1,0 +1,18 @@
+
+DCL01 medium: switch after 76 opening-controlled steps at 1.37959 mm; 191 separation-controlled steps (increment 1.0e-06 m, halvings 0); leading point as chosen by the test 191/191; max |sep - target|/target 1.6e-12; min dD_exact 4.10e-04 J (D 9.1151e-02 J)
+.
+DCL02 medium: rejected None; final opening 3.0044 mm after 267 steps; snap-back amplitude 0.000 um, steps with decreasing opening 0; crack monotone True; path time 95.9 s
+.
+DCL03 medium vs LEFM (128 steps, Delta >= 1.846 mm): max rel 2.22e-03; final P 57.916 N at 3.0044 mm; a_sep 32.292 mm, a_dam 34.458 mm
+.
+DCL04 balance max 2.97e-05 (W 1.7815e-01 J, D_exact 9.1151e-02 J, law sum 1.0192e-01 J); bracket violations 0 low, 0 high
+.
+DCL06 from 3.0044 mm: unload secant 2.7e-10; dissipation unchanged while unloading True; reload |dD|/D 3.2e-13; a unchanged True; reload P 2.3e-10
+.
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+5 passed, 2 deselected in 100.52s (0:01:40)
+exit 0

@@ -49,3 +49,37 @@ log `docs/olcumler/asm_l2b_ilk_kosu.txt`.
 
 Not claimed: curved or kinked cracks, crack-face tractions, body forces, thermal strain, anisotropy, plasticity
 (no K/G equivalence beyond linear elasticity), 3-D, crack growth.
+
+## Result
+
+Commit `8acb792` (prereg, code and tests) before the first run.
+
+**Run 1** (`docs/olcumler/asm_l2b_ilk_kosu.txt`): 6 passed, 1 failed, 11.7 s.
+
+- JI01: σ against C ε(u) 8.6e-11; equilibrium 1.2e-10; crack-face traction 1.2e-16; contour J 5.9e-12. The Williams
+  expressions, which were written from memory, are consistent with linear elasticity, traction-free faces and
+  J = (K_I² + K_II²)/E′.
+- JI02: J/J_exact − 1 = 1.64e-2, 8.16e-3 and 4.07e-3 on n = 16, 32 and 64, the same on all four domains (spread
+  8.0e-8 on n = 64). The observed order is 1.00, which is the expected pollution rate of the unresolved tip
+  singularity for a quantity quadratic in the solution; the domain integral itself excludes the tip. The error is
+  positive (J overestimated).
+- JI03: T6, n = 64: 5.78e-3.
+- JI04: K errors 0.9–2.1e-3. J against (K_I² + K_II²)/E′ from the computed K: at most 3.8e-6. The absent mode is
+  at most 4.9e-14 of \|K*\|, by mesh symmetry.
+- JI05: rotation by 30° changes K_I, K_II and J by 5.8e-13. Plane stress: K errors 1.7e-3, J error 3.8e-3.
+- JI07: DCB, a = 30 mm, Q9 320 × 16: G from compliance 0.527371 J/m² (P = 108.97 N at Δ = 0.1 mm). J/G − 1 is
+  −5.2e-5, −4.7e-5 and −4.2e-5 on the three domains, which cross the top and bottom faces; spread 1.0e-5.
+
+**JI06 failed (test design).** Two of its quantities passed: the uncracked uniform field gives \|J\| = 3.2e-16 and
+the rigid rotation 2.4e-19. The check also demanded *exactly* zero for a rigid translation, but Σ_n ∂N_n/∂x vanishes
+only to roundoff, which left 3.1e-17. Because of the failed assertion, the refusals in JI06 did not run in run 1.
+
+Per protocol, JI06 is a strict xfail with a ledger entry. Post hoc **JI06b** is JI06 with a translation bound of
+1e-12 on the natural scale E\|u\|/√L = 1, followed by the refusals. The rigid-rotation K_II of −7.7e-7 is recorded:
+∫ σᵃ·∇q vanishes only analytically.
+
+**Run 2** (`docs/olcumler/asm_l2b_kosu2.txt`): 7 passed, 1 xfailed (JI06 strict), 13.2 s. JI06b: translation
+3.1e-17, and the refusals raise.
+
+Status: VERIFIED_SCOPE within the stated scope: 2-D, linear elastic, straight crack along a mesh line. The DCB check
+(JI07) ties J to the global energy release rate of the same discretisation.
