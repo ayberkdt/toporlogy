@@ -25,9 +25,17 @@ every path, and reproduces G_c(B) exactly on proportional paths; for non-proport
 NOT verified against a published variable-mode law (package Z05: declared, the diagnostic ``mode_mix_drift`` reports
 |B − B₀|). Pure modes I, II, III are recovered exactly (B = 0 → G_Ic, λ₀ = N/K; B = 1 → G_IIc, λ₀ = S/K or T/K).
 
-ψ = ½(1 − d)K λ² + ½K min(δ_n, 0)², damage force Y = ½Kλ², D = Y(δ_{n+1})Δd ≥ 0 (backward Euler in d). Tangent:
-secant (1 − d)K on the opening/shear entries, K on the normal entry in compression, minus K d'(κ) δ⁺⊗δ⁺/λ on loading
-(d' = λ₀λ_f/((λ_f − λ₀)κ²)); symmetric because K is common; at λ = κ_n exactly the unloading (secant) side.
+Normal tie (``normal_tie=True``, ASM Z11b; ``docs/foundations/prereg/ASM_Z11b_enf_tie.md``): the normal direction is
+a linear frictionless tie, t_n = K δ_n in tension and compression, undamaged, and δ_n is left out of λ and B
+(λ = √(δ_s² + δ_t²), B = 1), so damage is driven by shear alone. It models crack faces that stay closed (mode II
+benchmarks such as the ENF) without the kink of the unilateral closure at δ_n = 0, which stalled Newton in ASM Z11 run 1
+(faces at zero gap and zero pressure); it is valid only while the tie tension is negligible, which the caller must
+check.
+
+ψ = ½(1 − d)K λ² + ½K min(δ_n, 0)² (½K δ_n² with the normal tie), damage force Y = ½Kλ², D = Y(δ_{n+1})Δd ≥ 0
+(backward Euler in d). Tangent: secant (1 − d)K on the opening/shear entries, K on the normal entry in compression
+(always with the normal tie), minus K d'(κ) δ⁺⊗δ⁺/λ on loading (d' = λ₀λ_f/((λ_f − λ₀)κ²)); symmetric because K is
+common; at λ = κ_n exactly the unloading (secant) side.
 """
 from __future__ import annotations
 
@@ -65,15 +73,17 @@ def _pos(name: str, v: Any) -> float:
 class CohesiveLaw:
     """Bilinear mixed-mode cohesive law (module notes). ``penalty`` K [Pa/m]; strengths ``normal_strength`` N,
     ``shear_strength`` S, ``tear_strength`` T (default S) [Pa]; toughness ``G_Ic``, ``G_IIc`` [J/m²]; BK exponent
-    ``eta`` > 0; ``residual_stiffness`` k ∈ [0, 1). State: ``kappa``, ``damage``, ``lambda0``, ``lambdaf``,
-    ``mode_mix0`` (n,) (``lambda0`` = 0 before onset)."""
+    ``eta`` > 0; ``residual_stiffness`` k ∈ [0, 1); ``normal_tie`` (default False; module notes, ASM Z11b). State:
+    ``kappa``, ``damage``, ``lambda0``, ``lambdaf``, ``mode_mix0`` (n,) (``lambda0`` = 0 before onset)."""
 
     name = "cohesive_bilinear_bk"
     state_fields: tuple[str, ...] = ("kappa", "damage", "lambda0", "lambdaf", "mode_mix0")
 
     def __init__(self, penalty: float, normal_strength: float, shear_strength: float, G_Ic: float, G_IIc: float,
-                 eta: float, tear_strength: float | None = None, residual_stiffness: float = 0.0) -> None:
+                 eta: float, tear_strength: float | None = None, residual_stiffness: float = 0.0,
+                 normal_tie: bool = False) -> None:
         self.K = _pos("penalty", penalty)
+        self.normal_tie = bool(normal_tie)
         self.N = _pos("normal_strength", normal_strength)
         self.S = _pos("shear_strength", shear_strength)
         self.T = self.S if tear_strength is None else _pos("tear_strength", tear_strength)
@@ -136,7 +146,7 @@ class CohesiveLaw:
                 and np.all((l0_n == 0) | (lf_n > l0_n))):
             raise InadmissibleState(f"{self.name}: inadmissible committed state")
         dp = dl.copy()
-        dp[:, 0] = np.maximum(dl[:, 0], 0.0)
+        dp[:, 0] = 0.0 if self.normal_tie else np.maximum(dl[:, 0], 0.0)
         lam = np.sqrt(np.einsum("ni,ni->n", dp, dp))
         with np.errstate(invalid="ignore", divide="ignore"):
             c = np.where(lam[:, None] > 0.0, dp / lam[:, None], 0.0)
@@ -174,18 +184,19 @@ class CohesiveLaw:
         loading = active & (lam > kap_n) & (d > d_n) & (d_raw < cap)
         opening = dl[:, 0] > 0.0
         t = (1.0 - d)[:, None] * self.K * dp
-        t[:, 0] += self.K * np.minimum(dl[:, 0], 0.0)
+        t[:, 0] += self.K * (dl[:, 0] if self.normal_tie else np.minimum(dl[:, 0], 0.0))
         C = None
         if want_C:
             C = np.zeros((n, 3, 3))
-            C[:, 0, 0] = np.where(opening, (1.0 - d) * self.K, self.K)
+            C[:, 0, 0] = np.where(opening & (not self.normal_tie), (1.0 - d) * self.K, self.K)
             C[:, 1, 1] = C[:, 2, 2] = (1.0 - d) * self.K
             if loading.any():
                 L = np.flatnonzero(loading)
                 outer = dp[L][:, :, None] * dp[L][:, None, :]         # formed first: bitwise symmetric
                 C[L] -= (self.K * dd[L] / lam[L])[:, None, None] * outer
         Y = 0.5 * self.K * lam ** 2
-        energy = (1.0 - d) * Y + 0.5 * self.K * np.minimum(dl[:, 0], 0.0) ** 2 if want_E else None
+        closure = dl[:, 0] if self.normal_tie else np.minimum(dl[:, 0], 0.0)
+        energy = (1.0 - d) * Y + 0.5 * self.K * closure ** 2 if want_E else None
         diss = Y * (d - d_n)
         diag = {"damage": d.copy(), "effective_separation": lam, "mode_mix": B, "loading": loading.astype(float),
                 "mode_mix_drift": np.where(active, np.abs(B - B0), 0.0)}

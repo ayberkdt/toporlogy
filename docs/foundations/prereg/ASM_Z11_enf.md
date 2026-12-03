@@ -55,3 +55,23 @@ Run: `python -m pytest tests/toporlogy/test_enf.py -q -s -p no:randomly -p no:ca
 
 Not claimed: friction on the crack faces, MMB (Z12), large deflection (Δ reaches 2.4 h in this small-displacement
 model, an idealisation shared with the LEFM reference), or a published ENF comparison.
+
+## Result (run 1, 2026-12-03 15:18, HEAD `5953b00`, log `docs/olcumler/asm_z11_ilk_kosu.txt`)
+
+**NOT MET (method failure).** 6 failed (EN01–EN06), EN07 not run. All six failures have one cause: the path is
+empty. The first deflection step, 0.025 mm, was rejected after 11 halvings (down to 1.2e-5 mm). Separation control
+was then rejected at Δ = 0 after 9 halvings (`cuts=[11, 9]`, `rejected=0.0`). The linear LEFM reference itself was
+computed: C(30 mm) = 6.437e-6 m/N.
+
+Diagnosis (Newton iterates of the first step printed on the coarse mesh at Δ = 0.025/64 mm, script outside the
+repository, disclosed here). In three-point bending, the precrack faces sit at zero gap and zero pressure
+(Euler–Bernoulli arms of equal curvature). With the law's unilateral closure, a kink at δ_n = 0 (stiffness 0 in
+tension for d = 1, K in compression), 43–58 precrack points switch between open and closed at |δ_n| ≈ 1e-12 m on
+every iteration. The residual stalls at 0.9–2.3e-3 N against a force scale of 0.28 N (tolerance 1e-9 relative)
+through 11 iterations. This is a degenerate complementarity, the worst case for a penalty kink under Newton, and
+not a coding slip. No threshold was changed.
+
+Disposition: the Z11 tests are kept at `5953b00` and not in the tree. ENF continues as ASM_Z11b with an opt-in
+linear normal tie in the cohesive law (`normal_tie=True`) and a tie-validity check, preregistered before its first
+run. The diagnostic that motivated it (coarse mesh, 40 steps to 1.0 mm, every step in one Newton iteration, max tie
+tension 1.8e5 Pa) is disclosed in that record.

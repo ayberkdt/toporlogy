@@ -1,0 +1,129 @@
+command: PYTHONPATH=src python -m pytest tests/toporlogy/test_enf.py -q -s -p no:randomly -p no:cacheprovider -m 'not slow' (HEAD 5953b00), start 15:18:15
+FFFFFF
+================================== FAILURES ===================================
+_________ test_EN01_elastic_compliance_beam_theory_and_contact_state __________
+
+medium = {'A_pre': 0.0008750000000000003, 'C': array([6.43749008e-06, 6.60207159e-06, 6.77750819e-06, 6.96414653e-06,
+       7....7677549, 380.76198181,
+       371.97257546, 363.57976471, 355.55726728, 347.88007262,
+       340.5147217 ]), ...}, ...}
+
+    def test_EN01_elastic_compliance_beam_theory_and_contact_state(medium):
+        Cs = {k: enf_compliance(SPEC, D2, law(), *MESHES[k], [SPEC.a0])[0] for k in ("coarse", "fine")}
+        Cs["medium"] = float(np.interp(SPEC.a0, GRID, medium["C"]))
+        fm, mc = abs(Cs["fine"] - Cs["medium"]) / Cs["fine"], abs(Cs["medium"] - Cs["coarse"]) / Cs["fine"]
+        Cb = float(enf_beam_compliance(SPEC, [SPEC.a0], E_PRIME)[0])
+        ratio = Cs["fine"] / Cb
+        a = medium["arr"]
+>       sec = a["load"][0] / a["opening"][0]
+              ^^^^^^^^^^^^
+E       IndexError: index 0 is out of bounds for axis 0 with size 0
+
+tests\toporlogy\test_enf.py:79: IndexError
+___________ test_EN02_reaches_target_control_record_monotone_crack ____________
+
+medium = {'A_pre': 0.0008750000000000003, 'C': array([6.43749008e-06, 6.60207159e-06, 6.77750819e-06, 6.96414653e-06,
+       7....7677549, 380.76198181,
+       371.97257546, 363.57976471, 355.55726728, 347.88007262,
+       340.5147217 ]), ...}, ...}
+
+    def test_EN02_reaches_target_control_record_monotone_crack(medium):
+        p, a, n = medium["path"], medium["arr"], medium["n_load"]
+        o = a["opening"][:n]
+        back = np.maximum.accumulate(o) - o
+        ndec = int(np.sum(np.diff(o) < 0))
+        mono = bool(np.all(np.diff(a["a_sep"][:n]) >= 0) and np.all(np.diff(a["a_dam"][:n]) >= 0))
+>       print(f"\nEN02 medium: rejected {p.rejected}; switch {p.switch}; final deflection {o[-1] / MM:.4f} mm after {n} "
+                                                                                           ^^^^^
+              f"steps; snap-back amplitude {back.max() / MM * 1e3:.3f} um, steps with decreasing deflection {ndec}; crack "
+              f"monotone {mono}; path time {medium['time']:.1f} s")
+E       IndexError: index -1 is out of bounds for axis 0 with size 0
+
+tests\toporlogy\test_enf.py:99: IndexError
+_____________________ test_EN03_propagation_against_lefm ______________________
+
+medium = {'A_pre': 0.0008750000000000003, 'C': array([6.43749008e-06, 6.60207159e-06, 6.77750819e-06, 6.96414653e-06,
+       7....7677549, 380.76198181,
+       371.97257546, 363.57976471, 355.55726728, 347.88007262,
+       340.5147217 ]), ...}, ...}
+
+    def test_EN03_propagation_against_lefm(medium):
+        a, n = medium["arr"], medium["n_load"]
+        err, nwin, d_start, mono = lefm_errors(medium)
+>       growth = a["a_sep"][n - 1] - SPEC.a0
+                 ^^^^^^^^^^^^^^^^^
+E       IndexError: index -1 is out of bounds for axis 0 with size 0
+
+tests\toporlogy\test_enf.py:109: IndexError
+___________________ test_EN04_energy_with_exact_dissipation ___________________
+
+medium = {'A_pre': 0.0008750000000000003, 'C': array([6.43749008e-06, 6.60207159e-06, 6.77750819e-06, 6.96414653e-06,
+       7....7677549, 380.76198181,
+       371.97257546, 363.57976471, 355.55726728, 347.88007262,
+       340.5147217 ]), ...}, ...}
+
+    def test_EN04_energy_with_exact_dissipation(medium):
+        a, n = medium["arr"], medium["n_load"]
+        W, De = a["work"], a["dissipation_exact"]
+>       bal = np.abs(W - (a["bulk_energy"] + a["interface_energy"] + De)) / W[n - 1]
+                                                                            ^^^^^^^^
+E       IndexError: index -1 is out of bounds for axis 0 with size 0
+
+tests\toporlogy\test_enf.py:121: IndexError
+_________________ test_EN05_mode_mix_of_the_propagated_points _________________
+
+medium = {'A_pre': 0.0008750000000000003, 'C': array([6.43749008e-06, 6.60207159e-06, 6.77750819e-06, 6.96414653e-06,
+       7....7677549, 380.76198181,
+       371.97257546, 363.57976471, 355.55726728, 347.88007262,
+       340.5147217 ]), ...}, ...}
+
+    def test_EN05_mode_mix_of_the_propagated_points(medium):
+        st = medium["model"].problem.state
+        new = (~medium["pre"]) & (st["lambda0"] > 0)
+        B0 = st["mode_mix0"][new]
+>       print(f"\nEN05 points damaged during the run {int(new.sum())}; mode mix at onset min {B0.min():.4f}, median "
+                                                                                              ^^^^^^^^
+              f"{np.median(B0):.4f}")
+
+tests\toporlogy\test_enf.py:137: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+a = array([], dtype=float64), axis = None, out = None, keepdims = False
+initial = <no value>, where = True
+
+    def _amin(a, axis=None, out=None, keepdims=False,
+              initial=_NoValue, where=True):
+>       return umr_minimum(a, axis, None, out, keepdims, initial, where)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       ValueError: zero-size array to reduction operation minimum which has no identity
+
+C:\Users\ayber\AppData\Local\Programs\Python\Python312\Lib\site-packages\numpy\_core\_methods.py:48: ValueError
+________________ test_EN06_unload_reload_from_end_and_refusals ________________
+
+medium = {'A_pre': 0.0008750000000000003, 'C': array([6.43749008e-06, 6.60207159e-06, 6.77750819e-06, 6.96414653e-06,
+       7....7677549, 380.76198181,
+       371.97257546, 363.57976471, 355.55726728, 347.88007262,
+       340.5147217 ]), ...}, ...}
+
+    def test_EN06_unload_reload_from_end_and_refusals(medium):
+        a, n, nu = medium["arr"], medium["n_load"], medium["n_unload"]
+        o = a["opening"]
+>       assert medium["path"].rejected is None
+E       assert 0.0 is None
+E        +  where 0.0 = DCBPath(opening=[], load=[], work=[], bulk_energy=[], interface_energy=[], dissipation=[], dissipation_exact=[], a_sep=[], a_dam=[], area_sep=[], area_dam=[], iterations=[], reactions=[], cuts=[11, 9], rejected=0.0, switch=0, control=[]).rejected
+
+tests\toporlogy\test_enf.py:146: AssertionError
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+=========================== short test summary info ===========================
+FAILED tests/toporlogy/test_enf.py::test_EN01_elastic_compliance_beam_theory_and_contact_state
+FAILED tests/toporlogy/test_enf.py::test_EN02_reaches_target_control_record_monotone_crack
+FAILED tests/toporlogy/test_enf.py::test_EN03_propagation_against_lefm - Inde...
+FAILED tests/toporlogy/test_enf.py::test_EN04_energy_with_exact_dissipation
+FAILED tests/toporlogy/test_enf.py::test_EN05_mode_mix_of_the_propagated_points
+FAILED tests/toporlogy/test_enf.py::test_EN06_unload_reload_from_end_and_refusals
+6 failed, 1 deselected in 151.85s (0:02:31)
+exit 1 end 15:21:08

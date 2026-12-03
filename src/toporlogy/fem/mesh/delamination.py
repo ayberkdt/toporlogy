@@ -41,7 +41,11 @@ the precrack faces closed (normal stiffness K, no shear), so G_II = P²/(2b) dC/
 (:func:`lefm_curve`). Simple beam theory (:func:`enf_beam_compliance`, Euler–Bernoulli, arms sliding without
 friction over the crack, no shear deformation): C = (2L³ + 3a³)/(8 E′ b h³), from memory, comparison only.
 Separation control with ``component=1`` prescribes the shear separation of the leading point (largest |δ_s| with
-damage < 1) in its current sign.
+damage < 1) in its current sign. With the law's unilateral closure the first step does not converge (ASM Z11 run 1: the
+precrack faces sit at zero gap and zero pressure, and about 50 points switch between open and closed at |δ_n| ~ 1e-12 m
+each Newton iteration, the residual stalling at 3e-3 of the force scale); the ENF is therefore run with
+``CohesiveLaw(normal_tie=True)`` (ASM Z11b; ``docs/foundations/prereg/ASM_Z11b_enf_tie.md``), a linear frictionless
+normal tie on the whole interface, valid while its tension stays negligible (checked by the caller).
 
 Crack metrics per accepted step from the interface quadrature points: a_sep = largest x with damage 1 (a₀ if none),
 a_dam = largest x with damage > 0 (a₀ if none), separated and damaged interface areas Σ dA, cumulative dissipation
