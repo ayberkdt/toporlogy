@@ -97,10 +97,10 @@ LS, TS, PS, MUS = 0.1, 0.001, 1e6, 0.3
 Q_LEVELS = np.array([0.1, 0.2, 0.3, 0.4, 0.3, 0.2, 0.1, 0.0]) * MUS * PS * LS
 
 
-@pytest.fixture(scope="module")
-def strip() -> dict:
+def run_strip(y_min: float) -> dict:
     """Elastic strip [0, LS] x [TS, 2 TS] (nu = 0) on a fixed base [0, LS] x [0, TS], Q4 200 x 4; pressure PS on the
-    top, then a pull Q (per unit thickness) on the left end face, loaded and unloaded through Q_LEVELS."""
+    top, then a pull Q (per unit thickness) on the left end facets whose nodes all have y > y_min, loaded and unloaded
+    through Q_LEVELS."""
     sm = split_mesh(rectangle(200, 4, LS, 2 * TS, "Q4"), 1, TS)
     mesh = sm.mesh
     prob = ElasticProblem(mesh, isotropic_plane_strain(E, 0.0))
@@ -109,8 +109,8 @@ def strip() -> dict:
     base = np.setdiff1d(base, pairs.plus)
     bc = Dirichlet([(dofs_of(base, [0, 1]), 0.0)])
     fp = prob.pressure(mesh.facets_where(lambda X: X[:, 1] > 2 * TS - 1e-12), PS)
-    left = mesh.facets_where(lambda X: (X[:, 0] < 1e-12) & (X[:, 1] > TS + 1e-12))
-    unit = prob.traction(left, np.array([-1.0 / TS, 0.0]))              # total pull 1 N per unit thickness
+    left = mesh.facets_where(lambda X: (X[:, 0] < 1e-12) & (X[:, 1] > y_min))
+    unit = prob.traction(left, np.array([-1.0 / TS, 0.0]))              # pull of 1 N per unit thickness on the face
     steps = [solve_friction(prob, fp, bc, pairs, mu=MUS)]
     loads = [fp]
     for Q in Q_LEVELS:
@@ -118,9 +118,28 @@ def strip() -> dict:
         steps.append(solve_friction(prob, f, bc, pairs, mu=MUS, u_prev=steps[-1].u))
         loads.append(f)
     x = mesh.points[pairs.plus, 0]
-    return {"prob": prob, "pairs": pairs, "steps": steps, "loads": loads, "x": x, "h": LS / 200}
+    return {"prob": prob, "pairs": pairs, "steps": steps, "loads": loads, "x": x, "h": LS / 200,
+            "pull": -float(unit[0::2].sum())}
 
 
+@pytest.fixture(scope="module")
+def strip() -> dict:
+    """The preregistered fixture. facets_where tests every node of a facet, so y > TS excludes the lower element face
+    of the strip's end (its bottom node is at y = TS) and only half of the pull is applied (ASM Z13b run 2)."""
+    return run_strip(TS + 1e-12)
+
+
+@pytest.fixture(scope="module")
+def strip_full() -> dict:
+    """Post hoc fixture (ASM Z13b run 2 test-design finding): y > TS - 1e-12 takes both element faces of the strip's
+    end and no base facet (each base facet at x = 0 has a node below TS), so the whole pull Q is applied."""
+    return run_strip(TS - 1e-12)
+
+
+@pytest.mark.xfail(strict=True, reason="ASM Z13b run 2, pre-registered check failed (test design): the end-face "
+                   "selection y > TS + 1e-12 takes only the upper element face, so the pull is Q/2 (sum lambda_t = "
+                   "-6000 N/m at Q = 12000 N/m) and the friction sign is sum lambda_t = -Q, not +Q; l_s / (Q/2 / "
+                   "(mu p)) = 19/20; post hoc ZF03b applies the whole pull")
 def test_ZF03_pressure_patch_and_slip_zone_against_bar_theory(strip):
     st, pairs, x, h = strip["steps"], strip["pairs"], strip["x"], strip["h"]
     r0 = st[0]
@@ -148,6 +167,10 @@ def test_ZF03_pressure_patch_and_slip_zone_against_bar_theory(strip):
 
 
 # --------------------------------------------------------------------------------------------------------- ZF04
+@pytest.mark.xfail(strict=True, reason="ASM Z13b run 2, pre-registered check failed (test design): with the tangent "
+                   "t = (n_y, -n_x) the loading slip is SLIP_NEG and the unloading slip is SLIP_POS, so the check "
+                   "'SLIP_NEG on unloading' tests the wrong sign; every other ZF04 clause passed; post hoc ZF04b tests "
+                   "the sign opposite to loading on the whole-pull fixture")
 def test_ZF04_coulomb_conditions_dissipation_energy_identity_and_hysteresis(strip):
     st, loads, prob = strip["steps"], strip["loads"], strip["prob"]
     K = prob.K
@@ -235,3 +258,74 @@ def test_ZF06_rigid_translation_invariance_and_refusals():
         solve_friction(p3, np.zeros(p3.ndof), Dirichlet(), node_pairs(sm3), mu=0.3)
     with pytest.raises(ValueError):
         tangent_operator(node_pairs(sm3), p3.ndof)
+
+
+# ------------------------------------------------------------------------------------------- ZF03b / ZF04b (post hoc)
+def test_ZF03b_post_hoc_slip_zone_against_bar_theory_with_the_whole_pull(strip_full):
+    """Post hoc (ASM Z13b run 2): ZF03 with both end faces loaded and the sign sum lambda_t = -Q of the convention
+    (force on the plus node +lambda_n n - lambda_t t). Thresholds as preregistered."""
+    st, pairs, x, h = strip_full["steps"], strip_full["pairs"], strip_full["x"], strip_full["h"]
+    r0 = st[0]
+    e_p = float(np.abs(r0.normal / pairs.weight - PS).max() / PS)
+    lt0 = float(np.abs(r0.friction).max() / r0.normal.max())
+    e_pull = abs(strip_full["pull"] - 1.0)
+    rows = []
+    ok = True
+    for k, Q in enumerate(Q_LEVELS[:4], start=1):
+        r = st[k]
+        slip = (r.status == SLIP_POS) | (r.status == SLIP_NEG)
+        ls = float(x[slip].max()) if slip.any() else 0.0
+        contiguous = bool(np.all(slip[x <= ls + 1e-12]))
+        Lb = Q / (MUS * PS)
+        fs = float(MUS * r.normal[slip].sum())
+        eq = abs(r.friction.sum() + Q) / Q
+        rows.append(f"Q {Q:.0f} N/m: slip pairs {int(slip.sum())}, l_s {ls * 1e3:.2f} mm, Q/(mu p) {Lb * 1e3:.2f} mm, "
+                    f"ratio {ls / Lb:.4f}, contiguous {contiguous}, slip friction / Q {fs / Q:.4f}, |sum lambda_t + Q| "
+                    f"/ Q {eq:.1e}")
+        ok = ok and contiguous and eq <= 1e-10
+        if k >= 2:
+            ok = ok and 0.9 * Lb <= ls <= Lb + h
+    print(f"\nZF03b applied pull per unit Q {strip_full['pull']:.12f}; pressure patch {e_p:.1e}; step 1 max |lambda_t| "
+          f"/ max lambda_n {lt0:.1e}\n" + "\n".join("ZF03b " + s for s in rows))
+    assert e_pull <= 1e-12 and e_p <= 1e-10 and lt0 <= 1e-10 and np.all(r0.status == STICK) and ok
+
+
+def test_ZF04b_post_hoc_coulomb_conditions_and_reverse_slip_with_the_whole_pull(strip_full):
+    """Post hoc (ASM Z13b run 2): ZF04 on the whole-pull fixture, with reverse slip tested as the slip status opposite
+    to the loading one. Thresholds as preregistered."""
+    st, loads, prob = strip_full["steps"], strip_full["loads"], strip_full["prob"]
+    K = prob.K
+    viol = slipneg = sticks = 0
+    D_be = []
+    W = U = Dt = Wsum = 0.0
+    for k, r in enumerate(st):
+        scale = np.abs(r.u).max()
+        viol += int(np.sum(np.abs(r.friction) > MUS * r.normal * (1 + 1e-12) + 1e-12 * r.normal.max()))
+        sl = (r.status == SLIP_POS) | (r.status == SLIP_NEG)
+        slipneg += int(np.sum(r.friction[sl] * r.slip[sl] <= 0.0))
+        sticks += int(np.sum(np.abs(r.slip[r.status == STICK]) > 1e-12 * scale))
+        D_be.append(r.dissipation)
+        up = st[k - 1] if k else None
+        u0 = up.u if up else np.zeros(prob.ndof)
+        f0 = loads[k - 1] if k else np.zeros(prob.ndof)
+        dW = 0.5 * float((f0 + loads[k]) @ (r.u - u0))
+        dU = 0.5 * float(r.u @ (K @ r.u)) - 0.5 * float(u0 @ (K @ u0))
+        ln0 = up.normal if up else np.zeros_like(r.normal)
+        lt0 = up.friction if up else np.zeros_like(r.friction)
+        g0 = up.gap if up else np.zeros_like(r.gap)
+        Dt += 0.5 * float((lt0 + r.friction) @ r.slip) - 0.5 * float((ln0 + r.normal) @ (r.gap - g0))
+        W += dW
+        U += dU
+        Wsum += abs(dW)
+    e_id = abs(W - (U + Dt)) / Wsum
+    s_end = tangent_operator(strip_full["pairs"], prob.ndof) @ st[-1].u
+    load_slip = {int(v) for r in st[1:5] for v in np.unique(r.status) if v in (SLIP_POS, SLIP_NEG)}
+    rev = ({SLIP_POS, SLIP_NEG} - load_slip).pop() if len(load_slip) == 1 else None
+    rev_seen = rev is not None and any(np.any(r.status == rev) for r in st[5:])
+    print(f"\nZF04b Coulomb bound violations {viol}; slip pairs with lambda_t ds <= 0 {slipneg}; stick pairs with slip "
+          f"{sticks}; min step dissipation {min(D_be):.3e} J/m; energy identity {e_id:.1e}; cycle dissipation "
+          f"(trapezoid) {Dt:.4e} J/m, backward Euler {sum(D_be):.4e} J/m; loading slip status {sorted(load_slip)}, "
+          f"reverse status on unloading {rev_seen}; residual slip at x = 0 {abs(s_end).max():.3e} m; sum lambda_t at "
+          f"Q = 0 {st[-1].friction.sum():.1e} N/m")
+    assert viol == 0 and slipneg == 0 and sticks == 0 and min(D_be) >= 0.0 and e_id <= 1e-10
+    assert Dt > 0.0 and rev_seen and abs(s_end).max() > 0.0
