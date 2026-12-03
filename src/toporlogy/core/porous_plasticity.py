@@ -22,29 +22,31 @@ plastic strain from the equality of macroscopic and matrix plastic work: (1 − 
 
 **Return mapping** (backward Euler; the two-scalar elimination is the classical one for isotropic pressure-dependent
 models, here derived and not quoted). Isotropic elasticity keeps s ∥ s* (trial deviator), so N = (3/2) s*/q* is
-known and σ_m = σ_m* − K Δε_v, q = q* − 3G Δε_q. The growth law is solved exactly for the volumetric increment,
-Δε_v = (f − f_n)/(1 − f) (so f > 0 implies Δε_v > −f_n, and the mass identity holds by construction), and the
-remaining unknowns y = (Δε_q, ln f, ε̄) solve
+known and σ_m = σ_m* − K Δε_v, q = q* − 3G Δε_q. Primary solve: Newton on x = (Δε_v, Δε_q, f, ε̄) for
 
-    R₁ = σ₀ (Δε_v Φ_q − Δε_q Φ_m),   R₂ = Φ,   R₄ = ((1 − f) σ_f (ε̄ − ε̄_n) − σ_m Δε_v − q Δε_q)/σ₀
+    R₁ = σ₀ (Δε_v Φ_q − Δε_q Φ_m),   R₂ = Φ,   R₃ = f − f_n − (1 − f) Δε_v,
+    R₄ = ((1 − f) σ_f (ε̄ − ε̄_n) − σ_m Δε_v − q Δε_q)/σ₀,
 
-by Newton on (Δε_q, ε̄) with an analytic Jacobian and backtracking on max|R| (bounds f < f_lim, q ≥ 0, ε̄ ≥ ε̄_n);
-after every step ln f is re-solved from R₁ = 0 by a bracketed safeguarded Newton (R₁ at f_n has the sign of −sinh β,
-and R₁ → −σ₀ f_n Φ_q < 0 as f → 0, so a compressive point has a root in (0, f_n); a tensile point is bracketed upwards,
-and no root below f_lim is a failure). At hydrostatic points (q* ≤ 1e-14 σ₀; R₁ replaced by Δε_q = 0) ln f takes the
-Newton step, clipped to |Δ ln f| ≤ 4. f = 0 is absorbing (Φ_m = 0 at f = 0): at points with f_n < 1e-20 the porosity
-is set to 0 at a plastic step, R₁ is replaced by ln f (a dummy) and Δε_v = 0 (mass identity error ≤ 1e-20). A point
-is plastic if Φ* > ``local_tol``.
+with an analytic Jacobian, backtracking on max|R| and the bounds 0 ≤ f < f_lim, q ≥ 0, ε̄ ≥ ε̄_n. f = 0 is absorbing
+(Φ_m = 0 at f = 0): at points with f_n < 1e-20 the porosity is set to 0 at a plastic step, R₁ → Δε_v and R₃ → f
+(mass identity error ≤ 1e-20). At a hydrostatic trial state (q* ≤ 1e-14 σ₀) R₁ → Δε_q. A point is plastic if
+Φ* > ``local_tol``.
 
-Disclosed history (ASM D2b run 1, implementation defects). The first version solved for (Δε_v, Δε_q, f, ε̄) together:
-with f_n = 0 a roundoff Δε_v ≈ −1e-21 made f negative, and under a mean stress of about −8 GPa a Newton step put
-Δε_v below −f_n, where no f > 0 satisfies the growth law; the line search then failed. Newton in ln f with Δε_v
-eliminated then overshot (f ≈ 1e-258) or stalled where the Jacobian is nearly singular in ln f (f → 0); the
-bracketed re-solve of ln f removes both.
+Fallback (used only when the primary solve fails; diagnostic ``fallback_solve``): the growth law is solved for
+Δε_v = (f − f_n)/(1 − f) (f > 0 implies Δε_v > −f_n), Newton on (Δε_q, ε̄) for R₂, R₄, and after every step ln f is
+re-solved from R₁ = 0 by a bracketed safeguarded Newton (R₁ at f_n has the sign of −sinh β, and R₁ → −σ₀ f_n Φ_q < 0 as
+f → 0, so a compressive point has a root in (0, f_n); a tensile point is bracketed upwards, and no root below f_lim is
+a failure); at hydrostatic points ln f takes the Newton step, clipped to |Δ ln f| ≤ 4. Both solve the same equations;
+the tangent is always formed from the primary Jacobian at the solution.
 
-**Algorithmic tangent** (derived here). With c = d(Δε_v, Δε_q)/d(σ_m*, q*) (2 × 2) from −J⁻¹ [∂R/∂σ_m*, ∂R/∂q*]
-(dΔε_v = (dΔε_v/d ln f) d ln f), dσ_m* = K 1:dε, dq* = 2G N:dε and
-dN = (2G/q*)((3/2) I_dev − N⊗N):dε,
+Disclosed history (ASM D2b runs 1–2, implementation defects). Run 1: the primary solve alone failed with f_n = 0 (a
+roundoff Δε_v ≈ −1e-21 made f negative) and under a mean stress of about −8 GPa (a Newton step put Δε_v below −f_n,
+where no f > 0 satisfies the growth law). Run 2 used only the reduced solve (first with Newton in ln f, which overshot
+to f ≈ 1e-258 or stalled where the Jacobian is nearly singular in ln f, then with the bracketed re-solve): it fixed
+those paths but failed near hydrostatic states, where R₁ hardly depends on ln f. Hence the primary/fallback split.
+
+**Algorithmic tangent** (derived here). With c = −J⁻¹ [∂R/∂σ_m*, ∂R/∂q*] (4 × 2, primary system),
+dσ_m* = K 1:dε, dq* = 2G N:dε and dN = (2G/q*)((3/2) I_dev − N⊗N):dε,
 
     ℂ = K(1 − K c₀₀) 1⊗1 − 2GK c₀₁ 1⊗N − 2GK c₁₀ N⊗1 + ((4G/3)(1 − q/q*) − 4G² c₁₁) N⊗N + 2G (q/q*) I_dev,
 
@@ -171,6 +173,91 @@ class GTN:
         return small_strain_history_evaluate(self, kin, committed, request)
 
     # ------------------------------------------------------------------------------------------------ local system
+    def _system4(self, x: np.ndarray, sm_t: np.ndarray, q_t: np.ndarray, f_n: np.ndarray, e_n: np.ndarray,
+                hyd: np.ndarray, jac: bool = True) -> tuple[np.ndarray, np.ndarray | None, np.ndarray | None]:
+        """Primary local system: residual (n, 4), Jacobian (n, 4, 4) and ∂R/∂(σ_m*, q*) (n, 4, 2) at
+        x = (Δε_v, Δε_q, f, ε̄). At points with f_n < 1e-20 (absorbing zero porosity) R₁ → Δε_v and R₃ → f."""
+        zf = f_n < _F_MIN
+        a, b, f, e = x[:, 0], x[:, 1], x[:, 2], x[:, 3]
+        K, G, H, s0 = self.K, self.G, self.H, self.s0
+        sm = sm_t - K * a
+        q = q_t - 3.0 * G * b
+        sf = self.s0 + H * e
+        d = self._derivs(sm, q, f, sf)
+        R = np.empty((len(a), 4))
+        R[:, 0] = np.where(hyd, b, np.where(zf, a, s0 * (a * d["q"] - b * d["m"])))
+        R[:, 1] = d["phi"]
+        R[:, 2] = np.where(zf, f, f - f_n - (1.0 - f) * a)
+        R[:, 3] = ((1.0 - f) * sf * (e - e_n) - sm * a - q * b) / s0
+        if not jac:
+            return R, None, None
+        J = np.zeros((len(a), 4, 4))
+        J[:, 0, 0] = np.where(hyd, 0.0, np.where(zf, 1.0, s0 * (d["q"] + b * K * d["mm"])))
+        J[:, 0, 1] = np.where(hyd, 1.0, np.where(zf, 0.0, s0 * (-3.0 * G * a * d["qq"] - d["m"])))
+        J[:, 0, 2] = np.where(hyd | zf, 0.0, -s0 * b * d["mf"])
+        J[:, 0, 3] = np.where(hyd | zf, 0.0, s0 * H * (a * d["qs"] - b * d["ms"]))
+        J[:, 1, 0] = -K * d["m"]
+        J[:, 1, 1] = -3.0 * G * d["q"]
+        J[:, 1, 2] = d["f"]
+        J[:, 1, 3] = H * d["s"]
+        J[:, 2, 0] = np.where(zf, 0.0, -(1.0 - f))
+        J[:, 2, 2] = np.where(zf, 1.0, 1.0 + a)
+        J[:, 3, 0] = (-sm + K * a) / s0
+        J[:, 3, 1] = (-q + 3.0 * G * b) / s0
+        J[:, 3, 2] = -sf * (e - e_n) / s0
+        J[:, 3, 3] = (1.0 - f) * (sf + H * (e - e_n)) / s0
+        D = np.zeros((len(a), 4, 2))
+        D[:, 0, 0] = np.where(hyd | zf, 0.0, -s0 * b * d["mm"])
+        D[:, 0, 1] = np.where(hyd | zf, 0.0, s0 * a * d["qq"])
+        D[:, 1, 0] = d["m"]
+        D[:, 1, 1] = d["q"]
+        D[:, 3, 0] = -a / s0
+        D[:, 3, 1] = -b / s0
+        return R, J, D
+
+    def _admissible4(self, x: np.ndarray, q_t: np.ndarray, e_n: np.ndarray) -> np.ndarray:
+        return (np.all(np.isfinite(x), axis=1) & (x[:, 2] >= 0.0) & (x[:, 2] < self.f_lim)
+                & (q_t - 3.0 * self.G * x[:, 1] >= 0.0) & (x[:, 3] >= e_n))
+
+    def _solve4(self, sm_t: np.ndarray, q_t: np.ndarray, f_n: np.ndarray, e_n: np.ndarray, hyd: np.ndarray
+               ) -> tuple[np.ndarray, np.ndarray]:
+        n = len(sm_t)
+        x = np.column_stack([np.zeros(n), np.zeros(n), np.where(f_n < _F_MIN, 0.0, f_n), e_n])
+        its = np.zeros(n)
+        with np.errstate(over="ignore", invalid="ignore"):
+            for k in range(self.local_max_iter + 1):
+                R, J, _ = self._system4(x, sm_t, q_t, f_n, e_n, hyd)
+                r = np.abs(R).max(axis=1)
+                if not np.all(np.isfinite(r)):
+                    raise ReturnMappingFailure("GTN return mapping: non-finite residual (cosh overflow or invalid "
+                                               "state)")
+                act = r > self.local_tol
+                if not act.any():
+                    return x, its
+                if k == self.local_max_iter:
+                    raise ReturnMappingFailure(f"GTN return mapping not converged in {self.local_max_iter} local "
+                                               f"iterations (max residual {r.max():.3e})")
+                assert J is not None
+                A = np.flatnonzero(act)
+                dx = -np.linalg.solve(J[A], R[A][:, :, None])[:, :, 0]
+                t: np.ndarray = np.ones(len(A))
+                for _ in range(40):
+                    xt = x[A] + t[:, None] * dx
+                    ok = self._admissible4(xt, q_t[A], e_n[A])
+                    Rt = self._system4(xt, sm_t[A], q_t[A], f_n[A], e_n[A], hyd[A], jac=False)[0]
+                    rt = np.where(ok, np.abs(Rt).max(axis=1), np.inf)
+                    good = rt < r[A] * (1.0 - 1e-4 * t) + 1e-300
+                    if np.all(good):
+                        break
+                    t = np.where(good, t, 0.5 * t)
+                else:
+                    raise ReturnMappingFailure("GTN return mapping: line search failed (porosity bound or no "
+                                               "decrease)")
+                x[A] = x[A] + t[:, None] * dx
+                its[A] += 1
+        raise ReturnMappingFailure("GTN return mapping: unreachable")             # pragma: no cover
+
+    # fallback (reduced system with the growth law eliminated; module notes)
     @staticmethod
     def _porosity(z: np.ndarray, zf: np.ndarray) -> np.ndarray:
         with np.errstate(over="ignore"):
@@ -353,16 +440,26 @@ class GTN:
         f = f_n.copy()
         e = e_n.copy()
         its = np.zeros(n)
+        fb = np.zeros(n)
         C6 = np.broadcast_to(self.Ce6, (n, 6, 6)).copy() if request.tangent else None
         if plastic.any():
             P = np.flatnonzero(plastic)
-            y, its[P] = self._solve(sm_t[P], q_t[P], f_n[P], e_n[P], hyd[P])
-            _, aP, J, D, ap = self._system(y, sm_t[P], q_t[P], f_n[P], e_n[P], hyd[P])
-            a[P], b[P], f[P], e[P] = aP, y[:, 0], self._porosity(y[:, 1], f_n[P] < _F_MIN), y[:, 2]
+            args = (sm_t[P], q_t[P], f_n[P], e_n[P], hyd[P])
+            try:
+                x, its[P] = self._solve4(*args)
+                fallback = np.zeros(len(P))
+            except ReturnMappingFailure:
+                y, its[P] = self._solve(*args)
+                aP = self._system(y, *args, jac=False)[1]
+                x = np.column_stack([aP, y[:, 0], self._porosity(y[:, 1], f_n[P] < _F_MIN), y[:, 2]])
+                fallback = np.ones(len(P))
+            fb[P] = fallback
+            a[P], b[P], f[P], e[P] = x[:, 0], x[:, 1], x[:, 2], x[:, 3]
             if request.tangent:
-                assert C6 is not None and J is not None and D is not None
-                cy = -np.linalg.solve(J, D)                                              # d(b, z, e)/d(σ_m*, q*)
-                c = np.stack([ap[:, None] * cy[:, 1], cy[:, 0]], axis=1)                 # rows: Δε_v, Δε_q
+                assert C6 is not None
+                _, J, D = self._system4(x, *args)
+                assert J is not None and D is not None
+                c = -np.linalg.solve(J, D)                                               # (p, 4, 2)
                 NP = N[P]
                 qP = q_t[P] - 3.0 * G * b[P]
                 outer = lambda A, B: np.einsum("nij,nkl->nijkl", A, B)                  # noqa: E731
@@ -392,6 +489,7 @@ class GTN:
             energy = 0.5 * _ddot(sig, eps - ep) if request.energy else None
             dissipation = wp
         diag = {"yield_residual": np.where(plastic, self.yield_value(sm, q, f, e), phi_t),
-                "plastic": plastic.astype(float), "local_iterations": its, "delta_ev": a, "delta_eq": b,
+                "plastic": plastic.astype(float), "local_iterations": its, "fallback_solve": fb,
+                "delta_ev": a, "delta_eq": b,
                 "plastic_work": wp, "mean_stress": sm, "equivalent_stress": q}
         return HistoryUpdate(sig, C6, {"plastic_strain": ep, "alpha": e, "porosity": f}, diag, energy, dissipation)
