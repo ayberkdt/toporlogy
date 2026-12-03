@@ -1460,6 +1460,13 @@
    "backend": "gmsh / OpenCASCADE (ayrı yorumlayıcı, TOPORLOGY_STEP_READER)",
    "covers": "STEP dosyasının bağımsız okunması: hacim, yüz sayısı, birim (ST4, ST5, ST9'un OpenCASCADE yarısı)",
    "status_when_skipped": "NOT VERIFIED"
+  },
+  {
+   "file": "tests/toporlogy/test_fatigue.py",
+   "site": "pytest.importorskip(\"aerokit.structures.fatigue\", reason=\"optional oracle (aerokit is not part of this repository)\")",
+   "backend": "aerokit (depo dışı)",
+   "covers": "yağmur akışı sayımının aerokit kâhinine karşı denetimi (L01c); L02a, L02b, L04, L05 içindeki aerokit karşılaştırmaları da aerokit yoksa yapılmaz",
+   "status_when_skipped": "NOT VERIFIED"
   }
  ]
 }

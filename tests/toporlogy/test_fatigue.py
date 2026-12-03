@@ -10,8 +10,13 @@ import numpy as np
 import pytest
 from scipy.integrate import solve_ivp
 
-from aerokit.structures import fatigue as ak
 from toporlogy.core import fatigue as fa
+
+try:                                     # optional oracle: aerokit is gitignored, absent from a clean checkout
+    from aerokit.structures import fatigue as ak
+except ImportError:
+    ak = None  # type: ignore[assignment]
+ORACLE = "aerokit" if ak is not None else "aerokit not installed, oracle not checked:"
 
 RNG = np.random.default_rng(20261203)
 
@@ -89,6 +94,8 @@ def test_l01b_invariants() -> None:
 
 
 def test_l01c_oracle_aerokit() -> None:
+    pytest.importorskip("aerokit.structures.fatigue", reason="optional oracle (aerokit is not part of this repository)")
+    assert ak is not None
     bad = 0
     for h in _histories():
         r = fa.rainflow(h)
@@ -116,9 +123,11 @@ def test_l02a_basquin() -> None:
     sa = np.geomspace(1e-3, 0.99, 40) * SF
     life = fa.basquin_life(sa, SF, B)
     e1 = float(np.max(np.abs(fa.basquin_amplitude(life.cycles, SF, B) / sa - 1)))
-    ref = np.array([ak.basquin_life(s, SF, B) for s in sa])
-    e2 = float(np.max(np.abs(life.cycles / ref - 1)))
-    print(f"L02a round trip {e1:.2e} aerokit {e2:.2e}")
+    e2 = 0.0
+    if ak is not None:
+        ref = np.array([ak.basquin_life(s, SF, B) for s in sa])
+        e2 = float(np.max(np.abs(life.cycles / ref - 1)))
+    print(f"L02a round trip {e1:.2e} {ORACLE} {e2:.2e}")
     assert e1 <= 1e-14 and e2 <= 1e-13
 
 
@@ -126,16 +135,19 @@ def test_l02b_strain_life_and_swt() -> None:
     ea = np.geomspace(2.5e-4, 0.3, 30)
     life = fa.strain_life(ea, E, SF, B, EF, C)
     e1 = float(np.max(np.abs(fa.strain_life_amplitude(life.reversals, E, SF, B, EF, C) / ea - 1)))
-    ref = np.array([ak.coffin_manson_life(x, E, SF, B, EF, C) for x in ea])
-    e2 = float(np.max(np.abs(life.cycles / ref - 1)))
+    e2 = 0.0
+    if ak is not None:
+        ref = np.array([ak.coffin_manson_life(x, E, SF, B, EF, C) for x in ea])
+        e2 = float(np.max(np.abs(life.cycles / ref - 1)))
     e3 = e4 = 0.0
     for smax in (200e6, 600e6):
         ls = fa.strain_life(ea, E, SF, B, EF, C, sigma_max=smax, method="swt")
         ok = ~np.isnan(ls.reversals)
         e3 = max(e3, float(np.max(np.abs(fa.swt_parameter(ls.reversals[ok], E, SF, B, EF, C) / (smax * ea[ok]) - 1))))
-        rs = np.array([ak.coffin_manson_life(x, E, SF, B, EF, C, smax, "swt") for x in ea[ok]])
-        e4 = max(e4, float(np.max(np.abs(ls.cycles[ok] / rs - 1))))
-    print(f"L02b curve {e1:.2e} aerokit {e2:.2e}; SWT curve {e3:.2e} aerokit {e4:.2e}")
+        if ak is not None:
+            rs = np.array([ak.coffin_manson_life(x, E, SF, B, EF, C, smax, "swt") for x in ea[ok]])
+            e4 = max(e4, float(np.max(np.abs(ls.cycles[ok] / rs - 1))))
+    print(f"L02b curve {e1:.2e} {ORACLE} {e2:.2e}; SWT curve {e3:.2e} {ORACLE} {e4:.2e}")
     assert e1 <= 1e-12 and e2 <= 1e-10 and e3 <= 1e-12 and e4 <= 1e-10
 
 
@@ -174,18 +186,18 @@ def test_l04_mean_stress() -> None:
         fa.goodman_amplitude(sa, SU, SU, compressive_mean="zero")
     with pytest.raises(TypeError):
         fa.goodman_amplitude(sa, 0.0, SU)  # type: ignore[call-arg]
-    e2 = max(abs(float(fa.goodman_amplitude(s, m, SU, compressive_mean="zero")) /
-                 ak.equivalent_fully_reversed(s, m, "goodman", Sut=SU) - 1)
-             for s in sa for m in (0.0, 200e6, 500e6))
+    e2 = 0.0 if ak is None else max(abs(float(fa.goodman_amplitude(s, m, SU, compressive_mean="zero")) /
+                                        ak.equivalent_fully_reversed(s, m, "goodman", Sut=SU) - 1)
+                                    for s in sa for m in (0.0, 200e6, 500e6))
     s0 = fa.swt_amplitude(sa, 0.0)
     e3 = float(np.max(np.abs(s0 / sa - 1)))
     with pytest.raises(ValueError):
         fa.swt_amplitude(100e6, -100e6)
-    e4 = max(abs(float(fa.swt_amplitude(s, m)) / ak.equivalent_fully_reversed(s, m, "swt") - 1)
-             for s in sa for m in (-50e6, 0.0, 200e6))
+    e4 = 0.0 if ak is None else max(abs(float(fa.swt_amplitude(s, m)) / ak.equivalent_fully_reversed(s, m, "swt") - 1)
+                                    for s in sa for m in (-50e6, 0.0, 200e6))
     unc, cor, eq = fa.stress_life(sa, 0.0, SF, B, "goodman", SU, "zero")
     unc2, cor2, eq2 = fa.stress_life(sa, 200e6, SF, B, "swt")
-    print(f"L04 Goodman formula {e1:.2e} aerokit {e2:.2e}; SWT {e3:.2e} aerokit {e4:.2e}; "
+    print(f"L04 Goodman formula {e1:.2e} {ORACLE} {e2:.2e}; SWT {e3:.2e} {ORACLE} {e4:.2e}; "
           f"corrected/uncorrected life at 200 MPa (SWT) {cor2.cycles / unc2.cycles}")
     assert e1 <= 1e-15 and e2 <= 1e-15 and e3 <= 1e-15 and e4 <= 1e-15
     assert np.array_equal(unc.cycles, cor.cycles) and np.all(cor2.cycles < unc2.cycles)
@@ -212,10 +224,13 @@ def test_l05_miner() -> None:
     r = fa.rainflow(h)
     pos = r.amplitude > 0
     Dm = fa.miner_damage(r.count[pos], fa.basquin_life(r.amplitude[pos], SF, B).cycles)
-    Da = ak.miner_damage([(a, c) for a, c in zip(r.amplitude, r.count, strict=True)],
-                         lambda s: ak.basquin_life(s, SF, B))
-    print(f"L05 D = {D!r} (0.37), permutation {perm:.2e}, pipeline {Dm:.6e} vs aerokit {abs(Dm / Da - 1):.2e}")
-    assert abs(D / 0.37 - 1) <= 1e-15 and perm <= 1e-15 and abs(Dm / Da - 1) <= 1e-12
+    ea_ = 0.0
+    if ak is not None:
+        Da = ak.miner_damage([(a, c) for a, c in zip(r.amplitude, r.count, strict=True)],
+                             lambda s: ak.basquin_life(s, SF, B))
+        ea_ = abs(Dm / Da - 1)
+    print(f"L05 D = {D!r} (0.37), permutation {perm:.2e}, pipeline {Dm:.6e} vs {ORACLE} {ea_:.2e}")
+    assert abs(D / 0.37 - 1) <= 1e-15 and perm <= 1e-15 and ea_ <= 1e-12
 
 
 # ======================================================================================================== L07–L08

@@ -90,3 +90,16 @@ reading); the rainflow routine reproduces six hand-derived histories and the aer
 predicted m = 3 life (≈ 7.07e5) was met (706 944). Level: L1 (formula and algorithm verification). Not shown: ASTM
 E1049 compliance (standard not read), any material data, multiaxial or FE-history use (L06), J-integral (L09),
 creep-fatigue (L3), fatigue phase field (L4). V: none.
+
+### Correction (2026-12-03, found by the clean-worktree fast suite before ASM handoff)
+
+`tests/toporlogy/test_fatigue.py` imported `aerokit` at module level. `aerokit` is gitignored (`.gitignore:13`,
+`/src/*`), so a clean checkout failed to collect the file: the full fast suite in a clean worktree at `18605f3`
+stopped with 1 collection error. The aerokit oracle is now optional:
+
+- L01c, which is oracle-only, uses `pytest.importorskip`, with a ledger skip entry.
+- The aerokit comparisons inside L02a, L02b, L04 and L05 run only when aerokit is importable. Otherwise the test
+  prints "oracle not checked".
+- All other checks and thresholds are unchanged.
+
+With aerokit present the file still gives 14 passed. In the clean worktree it gives 13 passed and 1 skipped.
