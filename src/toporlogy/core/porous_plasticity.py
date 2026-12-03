@@ -81,7 +81,7 @@ nucleation under triaxial loading (DN04, DN05): with A ≈ 8 near ε_N the Newto
 approached a fold where the Jacobian is singular with R ≠ 0, and with coalescence they chattered at f = f_c; in both
 cases a solution exists (continuation in f_N reaches it with a condition number of about 1.6e4).
 
-Not provided: finite-strain nucleation or coalescence (``FiniteGTNHencky`` is growth only), stress-controlled
+Not provided (``FiniteGTNHencky`` passes nucleation and coalescence through, ASM D2d): stress-controlled
 nucleation, a smoothed f*, temperature or rate dependence, kinematic hardening, Lemaitre damage, and any localisation
 regularisation; a structural failure claim needs the latter (package file 06). Triaxiality dependence is not validated
 against data.

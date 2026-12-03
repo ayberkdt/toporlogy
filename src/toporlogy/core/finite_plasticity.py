@@ -211,21 +211,27 @@ class FinitePerzynaHencky(_HenckyExponentialMap):
 class FiniteGTNHencky(_HenckyExponentialMap):
     """Finite-strain porous plasticity (ASM D2b slice; ``docs/foundations/prereg/ASM_D2b_finite_gtn.md``): Hencky
     elasticity, multiplicative F = Fe Fp with the exponential update Fp_{n+1} = Fe_tr⁻¹ exp(Δεp) F, and the return of
-    :class:`toporlogy.core.porous_plasticity.GTN` (same parameters, growth only) in (½ ln be_tr, τ), the Kirchhoff
+    :class:`toporlogy.core.porous_plasticity.GTN` (same parameters) in (½ ln be_tr, τ), the Kirchhoff
     stress taking the place of σ in Φ. The GTN increment Δεp = Δε_v 1/3 + Δε_q N is coaxial with εe_tr (N ∥ dev εe_tr
     by isotropy), so the reduction of the module notes holds; tr Δεp ≠ 0, so det Fp_{n+1} = det Fp_n exp(Δε_v) (plastic
     volume change of the voided aggregate, not det Fp = 1). The porosity follows the backward Euler growth of GTN in
     the log strain, 1 − f = (1 − f_n)/(1 + Δε_v), which differs from det Fp = (1 − f₀)/(1 − f) at first order in the
-    step. State: ``Fp`` (n, 3, 3), ``p`` = ε̄ (n,), ``porosity`` (n,). Not provided: nucleation, coalescence,
-    temperature, rate, regularisation; energy and dissipation only for H = 0 (as GTN)."""
+    step. Optional ``nucleation`` and ``coalescence`` are those of GTN (ASM D2d,
+    ``docs/foundations/prereg/ASM_D2d_finite_gtn_nucleation_coalescence.md``): the nucleated porosity depends on
+    ε̄ = ``p`` and f* enters Φ only, so the reduction is unchanged. State: ``Fp`` (n, 3, 3), ``p`` = ε̄ (n,),
+    ``porosity`` (n,). Not provided: temperature, rate, regularisation; energy and dissipation only for H = 0 (as
+    GTN)."""
 
     name = "finite_gtn_hencky"
     state_fields: tuple[str, ...] = ("Fp", "p", "porosity")
     extra_state: tuple[str, ...] = ("porosity",)
 
     def __init__(self, K: float, G: float, yield_stress: float, q1: float, q2: float, q3: float, porosity: float,
-                 hardening: float = 0.0, local_tol: float = 1e-12, local_max_iter: int = 60) -> None:
-        self.small = GTN(K, G, yield_stress, q1, q2, q3, porosity, hardening, local_tol, local_max_iter)
+                 hardening: float = 0.0, local_tol: float = 1e-12, local_max_iter: int = 60,
+                 nucleation: tuple[float, float, float] | None = None,
+                 coalescence: tuple[float, float] | None = None) -> None:
+        self.small = GTN(K, G, yield_stress, q1, q2, q3, porosity, hardening, local_tol, local_max_iter,
+                         nucleation=nucleation, coalescence=coalescence)
         self.K, self.G = self.small.K, self.small.G
 
 
