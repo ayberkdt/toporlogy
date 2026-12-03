@@ -1,0 +1,13 @@
+command: PYTHONPATH=src python -m pytest tests/toporlogy/test_fea_gtn.py -q -s -rfEX -p no:randomly -p no:cacheprovider (HEAD 28d0317), start 18:10:17
+
+DX01 FE bar (H8 2 x 1 x 1, rollers), 30 steps to eps_xx = 0.03: sigma_xx and |sigma_other| vs stress-controlled material point 9.5e-13 sigma_0; lateral strain 1.1e-12; porosity 1.2e-16; end reaction vs sigma_xx A 3.9e-13 (f end 0.040711, ebar end 0.02764, sigma_xx end 301.068 MPa)
+.x
+DX02b clamped bar (H8 6 x 2 x 2), 200 steps to nominal strain 0.02: Newton iterations per step max 4, last 4; reaction balance 2.1e-11; porosity at 192 Gauss points in [0.020899, 0.041366] (spread 2.05e-02), 160 above f_c; global tangent vs central differences of f_int at step 200 2.3e-10
+.
+----------------------------- verification status -----------------------------
+pardiso  NOT VERIFIED  no test of this backend was selected
+gmsh     NOT VERIFIED  no test of this backend was selected
+cuda     NOT VERIFIED  no test of this backend was selected
+-------------------- aerokit numerical checks: 0/0 passed ---------------------
+2 passed, 1 xfailed in 97.63s (0:01:37)
+exit 0 end 18:12:17

@@ -23,3 +23,27 @@ Run: `python -m pytest tests/toporlogy/test_fea_gtn.py -q -s -rfEX -p no:randoml
 
 Not claimed: localisation, mesh objectivity or regularisation (the clamped bar is not a softening study), failure,
 finite-strain FE with the options, triaxiality validation (D12), experimental validity.
+
+## Result
+
+The record was committed in `0060538` at 18:05:45 +0300, before the first run.
+
+**Run 1** (HEAD `0060538`, log `docs/olcumler/asm_d2e_ilk_kosu.txt`): 1 passed (DX01), 1 failed. DX02: the first
+step (nominal strain 1e-3) was rejected (`StepRejected` from a GTN cosh overflow). Diagnosis (script, not a test):
+`HistoryProblem` evaluates the material first at the boundary-only displacement, 0.006 uniaxial strain in the end
+layer (σ_m ≈ 1 GPa, strongly porous-plastic), and its Newton has no line search; the iterate strains grew 0.006,
+0.021, 0.042, 1.9. With 200 steps (increment 1e-4) every step converged in at most 4 iterations. Finding: strict xfail
+(ledger kind "pre-registered check failed", open: a line search or a Dirichlet predictor in `HistoryProblem`); post
+hoc DX02b with 200 steps and the preregistered thresholds, committed in `28d0317` before its run.
+
+**Run 2** (HEAD `28d0317`, log `docs/olcumler/asm_d2e_kosu2.txt`): **2 passed, 1 xfailed**.
+
+| ID | Measured (run 2) |
+|---|---|
+| DX01 | 30 steps to ε_xx = 0.03: σ_xx and \|σ_other\| against the stress-controlled material point 9.5e-13 σ₀; lateral strain 1.1e-12; porosity 1.2e-16; end reaction against σ_xx A 3.9e-13; f at the end 0.040711 (above f_c), ε̄ 0.02764, σ_xx 301.068 MPa |
+| DX02 | strict xfail (finding, run 1) |
+| DX02b | 200 steps: at most 4 Newton iterations per step; reaction balance 2.1e-11; porosity at 192 Gauss points between 0.020899 and 0.041366 (160 above f_c); assembled tangent against central differences of f_int 2.3e-10 |
+
+Scope: GTN with nucleation and coalescence works in the small-strain FE history solver on a homogeneous and a
+clamped (non-homogeneous) bar with a consistent global tangent. The global Newton needs small increments here (no line
+search). Localisation, regularisation, finite-strain FE with the options and failure remain open.
