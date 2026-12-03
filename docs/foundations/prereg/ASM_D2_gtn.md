@@ -72,3 +72,10 @@ code, tests or thresholds.
 Scope: material point, small strain, growth only, matrix with linear hardening. D11 is met for f → 0, hydrostatic and
 shear responses and porosity bounds; D12 (triaxiality against data) is NOT VALIDATED. Nucleation, coalescence, finite
 strain, FE use and regularisation remain open.
+
+**Code change after run 1** (ASM_D2b): the GTN local solve was changed in `07a600b`, `5f0cd45` and `dca12a2`. The
+primary solve is again the 4 × 4 Newton, now with an absorbing f = 0 below 1e-20 and exact zero volumetric and
+porosity increments there; a reduced solve (Δε_v eliminated, ln f re-solved from the consistency residual) is a
+fallback used only when the primary fails. `test_gtn.py` was re-run with each change; at `8dff169`
+(`docs/olcumler/asm_d2b_kosu4.txt`) all nine checks pass with the run 1 numbers above. In ASM_D2b run 3, DG01 failed
+on a 1e-26 roundoff volumetric increment at an absorbing point (the threshold is exactly 0), which `dca12a2` fixed.

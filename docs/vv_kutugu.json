@@ -1366,6 +1366,26 @@
    "nodeid": "tests/toporlogy/test_friction.py::test_ZF04_coulomb_conditions_dissipation_energy_identity_and_hysteresis",
    "reason": "the reverse-slip clause tests SLIP_NEG during unloading, but with t = (n_y, -n_x) the pull in -x slips SLIP_NEG while loading and SLIP_POS while unloading; every other clause passed (0 Coulomb violations, energy identity 8.4e-16, cycle dissipation 2.0e-3 J/m, residual slip 4.2e-7 m)",
    "resolution": "post hoc test_ZF04b_post_hoc_coulomb_conditions_and_reverse_slip_with_the_whole_pull: reverse slip = status opposite to loading (SLIP_POS seen), energy identity 1.8e-14, cycle dissipation 1.64e-2 J/m, on the whole-pull fixture"
+  },
+  {
+   "kind": "pre-registered check failed (test design)",
+   "model_backend": "core.finite_plasticity.FiniteGTNHencky on core.porous_plasticity.GTN (CPU)",
+   "risk": "low",
+   "record": "docs/foundations/prereg/ASM_D2b_finite_gtn.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_finite_gtn.py::test_DF07_homogeneous_fe_uniaxial_bar_against_stress_controlled_material_point",
+   "reason": "the reference brentq call used rtol = 4e-16, below scipy's minimum 4 eps = 8.9e-16, so it raised ValueError before any comparison (run 1)",
+   "resolution": "post hoc test_DF07b_post_hoc_fe_bar_with_a_valid_brentq_tolerance (rtol 1e-15, same thresholds), itself a test-design xfail; then test_DF07c_post_hoc_fe_bar_with_a_local_bracket: 2.6e-11 sigma_0, lateral stretch 8.2e-14, porosity 1.2e-14"
+  },
+  {
+   "kind": "pre-registered check failed (test design)",
+   "model_backend": "core.finite_plasticity.FiniteGTNHencky on core.porous_plasticity.GTN (CPU)",
+   "risk": "low",
+   "record": "docs/foundations/prereg/ASM_D2b_finite_gtn.md",
+   "slow": false,
+   "nodeid": "tests/toporlogy/test_finite_gtn.py::test_DF07b_post_hoc_fe_bar_with_a_valid_brentq_tolerance",
+   "reason": "the fixed brentq bracket end lateral stretch 0.95 asks the reference material point for a 5 % lateral strain jump from the committed state, where the GTN local solve does not converge (ReturnMappingFailure in the reference, not in the FE; run 3)",
+   "resolution": "post hoc test_DF07c_post_hoc_fe_bar_with_a_local_bracket (bracket [lt_prev - 0.005, lt_prev + 1e-9]): tau11 and |S_other| 2.6e-11 sigma_0, lateral stretch 8.2e-14, porosity 1.2e-14 (run 4); large-increment robustness of the GTN local solve stays open"
   }
  ],
  "skips": [
